@@ -44,7 +44,7 @@ export function ProfileSecuritySection() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `psy-manager-export-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `calendia-export-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 0);
         toast.success("Dados exportados com sucesso!");

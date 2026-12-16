@@ -1,6 +1,6 @@
 import { useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
-import { Brain } from "lucide-react";
+import { CalendiaMark, CalendiaWordmark } from "@/components/brand/calendia-mark";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { PageLoader } from "@/components/page-loader";
@@ -38,10 +38,8 @@ export function LandingPage() {
                 <div className="mx-auto max-w-5xl px-6 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-4 overflow-x-auto">
                         <div className="flex items-center gap-2.5 py-4 shrink-0">
-                            <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                                <Brain className="size-4" />
-                            </div>
-                            <span className="font-bold tracking-tight">psy-manager</span>
+                            <CalendiaMark className="size-9" />
+                            <CalendiaWordmark className="text-xl" />
                         </div>
 
                         <nav className="flex items-center">
@@ -81,13 +79,11 @@ export function LandingPage() {
             <footer className="border-t">
                 <div className="mx-auto max-w-5xl px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
                     <div className="flex items-center gap-2">
-                        <div className="flex aspect-square size-5 items-center justify-center rounded bg-primary text-primary-foreground">
-                            <Brain className="size-3" />
-                        </div>
-                        <span>psy-manager</span>
+                        <CalendiaMark className="size-6" />
+                        <CalendiaWordmark className="text-sm text-foreground" />
                     </div>
                     <div className="flex items-center gap-4">
-                        <p>Gestão clínica para psicólogos brasileiros.</p>
+                        <p>Gestão clínica para psicólogas brasileiras.</p>
                         <Link to="/politica-de-privacidade" className="hover:text-foreground transition-colors">
                             Privacidade
                         </Link>

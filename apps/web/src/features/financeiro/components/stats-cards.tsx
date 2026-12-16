@@ -35,13 +35,13 @@ export function StatsCards({ transactions, isLoading }: StatsCardsProps) {
             label: "Balanço Total",
             value: formatCurrency(balance),
             icon: Wallet,
-            color: balance >= 0 ? "text-sky-600 bg-sky-500/10" : "text-rose-600 bg-rose-500/10",
+            color: balance >= 0 ? "text-primary bg-primary/10" : "text-rose-600 bg-rose-500/10",
         },
         {
             label: "Transações",
             value: String(transactions.length),
             icon: Calendar,
-            color: "text-violet-600 bg-violet-500/10",
+            color: "text-muted-foreground bg-secondary",
         },
     ];
 

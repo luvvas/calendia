@@ -48,7 +48,7 @@ export function GoogleCallbackPage() {
                 <Loader2 className="size-10 animate-spin text-primary" />
                 <h1 className="text-xl font-bold tracking-tight">Conectando sua Agenda...</h1>
                 <p className="text-sm text-muted-foreground">
-                    Aguarde enquanto autenticamos e integramos sua conta do Google com o psy-manager.
+                    Aguarde enquanto autenticamos e integramos sua conta do Google com a Calendia.
                 </p>
             </div>
         </div>

@@ -1,3 +1,4 @@
+import { CalendiaMark, CalendiaWordmark } from "@/components/brand/calendia-mark";
 import { AppSheet } from "@/components/layout/app-sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -17,7 +18,6 @@ import {
 import { useSession } from "@/lib/auth-client";
 import { signOutAndReset } from "@/lib/session";
 import {
-    Brain,
     Building2,
     CalendarDays,
     Home,
@@ -100,16 +100,11 @@ export function AppSidebar() {
                     <div className="flex items-center justify-between px-1 group-data-[collapsible=icon]:justify-center">
                         <SidebarMenu className="group-data-[collapsible=icon]:hidden">
                             <SidebarMenuItem>
-                                <SidebarMenuButton size="lg" asChild tooltip="psy-manager">
+                                <SidebarMenuButton size="lg" asChild tooltip="Calendia">
                                     <Link to="/">
-                                        <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                                            <Brain className="size-4" />
-                                        </div>
-                                        <div className="grid flex-1 text-left text-sm leading-tight">
-                                            <span className="truncate font-semibold">psy-manager</span>
-                                            <span className="truncate text-xs text-muted-foreground">
-                                                Gestão clínica
-                                            </span>
+                                        <CalendiaMark className="size-8!" />
+                                        <div className="grid flex-1 text-left leading-tight">
+                                            <CalendiaWordmark className="truncate text-lg" />
                                         </div>
                                     </Link>
                                 </SidebarMenuButton>
@@ -132,6 +127,7 @@ export function AppSidebar() {
                                             asChild
                                             isActive={location.pathname.startsWith(item.url)}
                                             tooltip={item.title}
+                                            className="data-active:font-semibold data-active:[&_svg]:text-sidebar-primary"
                                         >
                                             <Link
                                                 to={item.url}
@@ -141,7 +137,7 @@ export function AppSidebar() {
                                                 <item.icon />
                                                 <span>{item.title}</span>
                                                 {!item.ready && (
-                                                    <span className="ml-auto rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground group-data-[collapsible=icon]:hidden">
+                                                    <span className="ml-auto rounded-md bg-sidebar-accent px-1.5 py-0.5 text-[10px] font-medium text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden">
                                                         Em breve
                                                     </span>
                                                 )}
@@ -175,13 +171,13 @@ export function AppSidebar() {
                                     className="flex-1"
                                 >
                                     <Avatar className="size-8 shrink-0">
-                                        <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
+                                        <AvatarFallback className="bg-sidebar-accent text-sidebar-accent-foreground text-xs font-semibold">
                                             {userInitials}
                                         </AvatarFallback>
                                     </Avatar>
                                     <div className="grid flex-1 text-left text-sm leading-tight overflow-hidden">
                                         <span className="truncate font-semibold">{session?.user?.name || "Psicólogo"}</span>
-                                        <span className="truncate text-xs text-muted-foreground">
+                                        <span className="truncate text-xs text-sidebar-foreground/65">
                                             {session?.user?.email || "Carregando..."}
                                         </span>
                                     </div>
@@ -191,7 +187,7 @@ export function AppSidebar() {
                                     onClick={handleLogout}
                                     title="Sair"
                                     aria-label="Sair"
-                                    className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                                    className="flex size-9 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
                                 >
                                     <LogOut className="size-4" />
                                 </button>

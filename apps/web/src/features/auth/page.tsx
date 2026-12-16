@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
-import { CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuthShell } from "./components/auth-shell";
@@ -11,71 +10,64 @@ import { RegisterForm } from "./components/register-form";
 import { ForgotPasswordForm } from "./components/forgot-password-form";
 
 type View = "auth" | "forgot" | "forgot-sent";
+type Tab = "login" | "register";
+
+const TAB_COPY: Record<Tab, { title: string; description: string }> = {
+    login: { title: "Boas-vindas de volta", description: "Entre com seu email e senha para acessar seu consultório." },
+    register: { title: "Crie sua conta", description: "Leva menos de um minuto. Durante o beta, use o email informado na inscrição." },
+};
 
 export function AuthPage() {
     const [searchParams] = useSearchParams();
     const [view, setView] = useState<View>("auth");
+    const [tab, setTab] = useState<Tab>(searchParams.get("tab") === "register" ? "register" : "login");
     const backToLogin = () => setView("auth");
 
     if (view === "forgot") {
         return (
-            <AuthShell>
-                <CardHeader className="pb-4">
-                    <button
-                        type="button"
-                        onClick={backToLogin}
-                        className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3"
-                    >
-                        <ArrowLeft className="size-4" />
-                        Voltar para o login
-                    </button>
-                    <h2 className="text-lg font-semibold">Recuperar senha</h2>
-                    <p className="text-sm text-muted-foreground">
-                        Informe seu email e enviaremos um link para redefinir sua senha.
-                    </p>
-                </CardHeader>
-                <CardContent>
-                    <ForgotPasswordForm onSent={() => setView("forgot-sent")} />
-                </CardContent>
+            <AuthShell
+                title="Recuperar senha"
+                description="Informe seu email e enviaremos um link para redefinir sua senha."
+            >
+                <ForgotPasswordForm onSent={() => setView("forgot-sent")} />
+                <button
+                    type="button"
+                    onClick={backToLogin}
+                    className="mt-6 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                    <ArrowLeft className="size-4" />
+                    Voltar para o login
+                </button>
             </AuthShell>
         );
     }
 
     if (view === "forgot-sent") {
         return (
-            <AuthShell>
-                <CardHeader className="pb-4">
-                    <h2 className="text-lg font-semibold">Email enviado</h2>
-                    <p className="text-sm text-muted-foreground">
-                        Se esse email estiver cadastrado, você receberá um link para redefinir sua senha em instantes.
-                    </p>
-                </CardHeader>
-                <CardContent>
-                    <Button variant="outline" className="w-full" onClick={backToLogin}>
-                        Voltar para o login
-                    </Button>
-                </CardContent>
+            <AuthShell
+                title="Email enviado"
+                description="Se esse email estiver cadastrado, você receberá um link para redefinir sua senha em instantes."
+            >
+                <Button variant="outline" className="w-full" onClick={backToLogin}>
+                    Voltar para o login
+                </Button>
             </AuthShell>
         );
     }
 
     return (
-        <AuthShell>
-            <Tabs defaultValue={searchParams.get("tab") === "register" ? "register" : "login"} className="w-full">
-                <CardHeader className="pb-4">
-                    <TabsList className="grid w-full grid-cols-2 mb-2">
-                        <TabsTrigger value="login">Entrar</TabsTrigger>
-                        <TabsTrigger value="register">Cadastrar</TabsTrigger>
-                    </TabsList>
-                </CardHeader>
-                <CardContent>
-                    <TabsContent value="login" className="mt-0">
-                        <LoginForm onForgotPassword={() => setView("forgot")} />
-                    </TabsContent>
-                    <TabsContent value="register" className="mt-0">
-                        <RegisterForm />
-                    </TabsContent>
-                </CardContent>
+        <AuthShell title={TAB_COPY[tab].title} description={TAB_COPY[tab].description}>
+            <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="w-full gap-6">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="login">Entrar</TabsTrigger>
+                    <TabsTrigger value="register">Cadastrar</TabsTrigger>
+                </TabsList>
+                <TabsContent value="login" className="mt-0">
+                    <LoginForm onForgotPassword={() => setView("forgot")} />
+                </TabsContent>
+                <TabsContent value="register" className="mt-0">
+                    <RegisterForm />
+                </TabsContent>
             </Tabs>
         </AuthShell>
     );

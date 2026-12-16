@@ -1,4 +1,4 @@
-import { Brain } from "lucide-react";
+import { CalendiaMark, CalendiaWordmark } from "@/components/brand/calendia-mark";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
@@ -23,10 +23,8 @@ export function LegalLayout({ title, updatedAt, children }: LegalLayoutProps) {
             <header className="border-b bg-background/95 backdrop-blur sticky top-0 z-10">
                 <div className="mx-auto max-w-3xl px-6 py-4 flex items-center gap-3">
                     <Link to="/" className="flex items-center gap-2.5">
-                        <div className="flex aspect-square size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                            <Brain className="size-4" />
-                        </div>
-                        <span className="font-bold tracking-tight">psy-manager</span>
+                        <CalendiaMark className="size-8" />
+                        <CalendiaWordmark className="text-lg" />
                     </Link>
                     <span className="text-muted-foreground text-sm">/ {title}</span>
                 </div>

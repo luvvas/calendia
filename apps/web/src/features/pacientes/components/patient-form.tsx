@@ -1,3 +1,4 @@
+import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { logger } from "@/lib/logger";
 import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -432,7 +433,7 @@ export function NewPatientForm({ onSave, onCancel, initialData }: NewPatientForm
                 </TabsContent>
             </Tabs>
 
-            <div className="flex justify-end gap-2 border-t pt-4 mt-4 w-full bg-background z-10">
+            <AppSheetFooter>
                 <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
                     Cancelar
                 </Button>
@@ -440,7 +441,7 @@ export function NewPatientForm({ onSave, onCancel, initialData }: NewPatientForm
                     {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
                     Salvar Cadastro
                 </Button>
-            </div>
+            </AppSheetFooter>
         </form>
     );
 }

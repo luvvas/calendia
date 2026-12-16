@@ -5,14 +5,14 @@ export function TermsOfUsePage() {
         <LegalLayout title="Termos de Uso" updatedAt="maio de 2026">
             <p className="text-sm text-muted-foreground leading-relaxed">
                 Ao criar uma conta ou utilizar o{" "}
-                <strong className="text-foreground">psy-manager</strong>, você concorda com
+                <strong className="text-foreground">Calendia</strong>, você concorda com
                 estes Termos de Uso. Leia-os com atenção. Caso não concorde, não utilize a
                 plataforma. Recomendamos que você armazene ou imprima uma cópia deste documento.
             </p>
 
             <Section title="1. Descrição do serviço">
                 <p>
-                    O psy-manager é uma plataforma de gestão clínica voltada para psicólogos
+                    A Calendia é uma plataforma de gestão clínica voltada para psicólogos
                     brasileiros, que disponibiliza os seguintes módulos:
                 </p>
                 <ul className="list-disc list-inside space-y-1 pl-2">
@@ -25,13 +25,13 @@ export function TermsOfUsePage() {
                     <li>Sincronização com Google Calendar (opcional).</li>
                 </ul>
                 <p>
-                    Em nenhuma hipótese o psy-manager presta serviços psicológicos,
+                    Em nenhuma hipótese a Calendia presta serviços psicológicos,
                     laboratoriais, de aconselhamento, de saúde ou correlatos. A plataforma não
                     determina diagnósticos, tratamentos ou procedimentos clínicos — apenas
                     possibilita o registro e controle pelo profissional.
                 </p>
                 <p>
-                    O psy-manager não se responsabiliza por decisões clínicas, condutas
+                    A Calendia não se responsabiliza por decisões clínicas, condutas
                     profissionais ou qualquer prática do psicólogo que utiliza a plataforma.
                     A atuação clínica é totalmente independente da plataforma e de
                     responsabilidade exclusiva do profissional.
@@ -39,7 +39,7 @@ export function TermsOfUsePage() {
             </Section>
 
             <Section title="2. Elegibilidade">
-                <p>Para utilizar o psy-manager você deve:</p>
+                <p>Para utilizar a Calendia você deve:</p>
                 <ul className="list-disc list-inside space-y-1 pl-2">
                     <li>Ser maior de 18 anos.</li>
                     <li>
@@ -60,10 +60,10 @@ export function TermsOfUsePage() {
                     as atividades realizadas sob sua conta. Em caso de uso não autorizado,
                     notifique-nos imediatamente em{" "}
                     <a
-                        href="mailto:contato@psy-manager.com.br"
+                        href="mailto:contato@calendia.app.br"
                         className="text-primary underline underline-offset-4"
                     >
-                        contato@psy-manager.com.br
+                        contato@calendia.app.br
                     </a>
                     .
                 </p>
@@ -76,7 +76,7 @@ export function TermsOfUsePage() {
 
             <Section title="4. Uso aceitável">
                 <p>
-                    Você concorda em utilizar o psy-manager apenas para fins lícitos e éticos.
+                    Você concorda em utilizar a Calendia apenas para fins lícitos e éticos.
                     É vedado:
                 </p>
                 <ul className="list-disc list-inside space-y-1 pl-2">
@@ -95,7 +95,7 @@ export function TermsOfUsePage() {
                     </li>
                     <li>Compartilhar credenciais de acesso com terceiros não autorizados.</li>
                     <li>
-                        Responsabilizar o psy-manager por condutas de outros usuários cadastrados
+                        Responsabilizar a Calendia por condutas de outros usuários cadastrados
                         na plataforma.
                     </li>
                 </ul>
@@ -109,7 +109,7 @@ export function TermsOfUsePage() {
                 <p>
                     O psicólogo é o <strong className="text-foreground">controlador</strong>{" "}
                     dos dados pessoais e clínicos de seus pacientes inseridos na plataforma,
-                    conforme definido pela LGPD. O psy-manager atua como{" "}
+                    conforme definido pela LGPD. A Calendia atua como{" "}
                     <strong className="text-foreground">operador</strong> desses dados,
                     processando-os exclusivamente conforme as instruções do psicólogo e as
                     finalidades da plataforma.
@@ -132,13 +132,13 @@ export function TermsOfUsePage() {
                     <li>
                         Estar ciente de que a guarda dos dados dos pacientes é obrigação do
                         profissional imposta pelo conselho profissional (Resolução CFP nº
-                        001/2009 — guarda mínima de 5 anos para prontuários). O psy-manager
+                        001/2009 — guarda mínima de 5 anos para prontuários). A Calendia
                         fornece o armazenamento como ferramenta, mas a responsabilidade legal
                         pela guarda é do psicólogo.
                     </li>
                 </ul>
                 <p>
-                    O psy-manager não acessa, lê nem processa o conteúdo clínico dos pacientes.
+                    A Calendia não acessa, lê nem processa o conteúdo clínico dos pacientes.
                     Todos os dados sensíveis são armazenados com criptografia AES-256-GCM em
                     repouso, acessíveis apenas pelo psicólogo autenticado.
                 </p>
@@ -147,8 +147,8 @@ export function TermsOfUsePage() {
             <Section title="6. Integração com Google Calendar">
                 <p>
                     A integração com o Google Calendar é opcional. Ao conectar sua conta Google,
-                    você autoriza o psy-manager a ler, criar e atualizar eventos de calendário
-                    vinculados às suas consultas. O psy-manager não acessa, modifica ou exclui
+                    você autoriza a Calendia a ler, criar e atualizar eventos de calendário
+                    vinculados às suas consultas. A Calendia não acessa, modifica ou exclui
                     outros eventos ou dados do Google fora do escopo autorizado.
                 </p>
                 <p>
@@ -186,7 +186,7 @@ export function TermsOfUsePage() {
                     urgência técnica ou legal.
                 </p>
                 <p>
-                    O psy-manager reserva-se o direito de modificar unilateralmente a
+                    A Calendia reserva-se o direito de modificar unilateralmente a
                     plataforma, sua configuração, apresentação ou funcionalidades. A
                     continuidade de uso após publicação de alterações confirma a aceitação
                     das novas condições.
@@ -195,7 +195,7 @@ export function TermsOfUsePage() {
 
             <Section title="8. Propriedade intelectual">
                 <p>
-                    Todo o código-fonte, design, marcas e conteúdo do psy-manager são
+                    Todo o código-fonte, design, marcas e conteúdo da Calendia são
                     propriedade de seus desenvolvedores. O uso da plataforma não transfere
                     nenhum direito de propriedade intelectual ao usuário.
                 </p>
@@ -212,7 +212,7 @@ export function TermsOfUsePage() {
             </Section>
 
             <Section title="9. Isenção e limitação de responsabilidade">
-                <p>O psy-manager não se responsabiliza por:</p>
+                <p>A Calendia não se responsabiliza por:</p>
                 <ul className="list-disc list-inside space-y-1 pl-2">
                     <li>Condutas, diagnósticos ou qualquer prática clínica do psicólogo.</li>
                     <li>Uso inadequado da plataforma pelo psicólogo.</li>
@@ -226,12 +226,12 @@ export function TermsOfUsePage() {
                         de credenciais pelo usuário.
                     </li>
                     <li>
-                        Eventual indisponibilidade da plataforma não causada diretamente pelo
-                        psy-manager.
+                        Eventual indisponibilidade da plataforma não causada diretamente pela
+                        Calendia.
                     </li>
                 </ul>
                 <p>
-                    O psy-manager é fornecido "no estado em que se encontra". Nossa
+                    A Calendia é fornecida "no estado em que se encontra". Nossa
                     responsabilidade total, em qualquer hipótese, fica limitada ao valor pago
                     pelo serviço nos últimos 12 meses (ou zero, caso o serviço seja gratuito).
                 </p>
@@ -272,20 +272,20 @@ export function TermsOfUsePage() {
                 <p>
                     Dúvidas sobre estes Termos:{" "}
                     <a
-                        href="mailto:contato@psy-manager.com.br"
+                        href="mailto:contato@calendia.app.br"
                         className="text-primary underline underline-offset-4"
                     >
-                        contato@psy-manager.com.br
+                        contato@calendia.app.br
                     </a>
                     .
                 </p>
                 <p>
                     Para assuntos de privacidade e proteção de dados:{" "}
                     <a
-                        href="mailto:privacidade@psy-manager.com.br"
+                        href="mailto:privacidade@calendia.app.br"
                         className="text-primary underline underline-offset-4"
                     >
-                        privacidade@psy-manager.com.br
+                        privacidade@calendia.app.br
                     </a>
                     .
                 </p>

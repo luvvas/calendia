@@ -187,7 +187,7 @@ Use sempre `@/components/data-table` (busca, header com cor de tema, estado vazi
 
 Ver `templates/form.tsx`.
 
-- O formulário abre no `AppSheet` (`@/components/layout/app-sheet`, desliza da direita),
+- O formulário abre no `AppSheet` (`@/components/layout/app-sheet`, modal centralizado),
   título "Novo X" / "Editar X". Passe `key={editing ? editing.id : "new"}` ao formulário
   para reiniciar o estado ao trocar de registro.
 - Schema com `import * as z from "zod/v3"` e mensagens em pt-BR; tipo exportado

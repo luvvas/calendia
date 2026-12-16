@@ -80,8 +80,8 @@ export function DataTable<T extends { id: string | number }>({
                                         key={colIndex}
                                         className={col.className}
                                         style={{
-                                            backgroundColor: "var(--table-header-bg, var(--sidebar))",
-                                            color: "var(--table-header-fg, var(--sidebar-foreground))",
+                                            backgroundColor: "var(--table-header-bg, var(--table-header))",
+                                            color: "var(--table-header-fg, var(--table-header-foreground))",
                                         }}
                                     >
                                         {col.header}

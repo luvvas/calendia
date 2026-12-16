@@ -1,3 +1,4 @@
+import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { useMemo, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -247,11 +248,10 @@ export function NewAppointmentForm({ onSave, onCancel, initialData, onDelete, re
                 )}
             </div>
 
-            <div className="mt-auto space-y-3">
-                {videoAppointmentId && (
-                    <VideoCallButton appointmentId={videoAppointmentId} meetingUrl={initialData?.meetingUrl} />
-                )}
-                <div className="flex justify-end gap-2 border-t pt-3 w-full">
+            {videoAppointmentId && (
+                <VideoCallButton appointmentId={videoAppointmentId} meetingUrl={initialData?.meetingUrl} />
+            )}
+            <AppSheetFooter>
                     {onDelete && !readOnly && (
                         <Button type="button" variant="destructive" onClick={onDelete} className="mr-auto">
                             Excluir
@@ -266,8 +266,7 @@ export function NewAppointmentForm({ onSave, onCancel, initialData, onDelete, re
                             Salvar
                         </Button>
                     )}
-                </div>
-            </div>
+            </AppSheetFooter>
         </form>
     );
 }

@@ -34,25 +34,25 @@ export function StatsCards({ appointments, selectedDate, isLoading }: StatsCards
             label: "Sessões hoje",
             value: todayCount,
             icon: CalendarDays,
-            color: "text-emerald-600 bg-emerald-500/10",
+            color: "text-accent-foreground bg-accent",
         },
         {
             label: "Total na semana",
             value: weekCount,
             icon: Clock,
-            color: "text-sky-600 bg-sky-500/10",
+            color: "text-primary bg-primary/10",
         },
         {
             label: "Confirmadas na semana",
             value: confirmed,
             icon: UserCheck,
-            color: "text-violet-600 bg-violet-500/10",
+            color: "text-muted-foreground bg-secondary",
         },
         {
             label: "Pendentes na semana",
             value: pending,
             icon: AlertCircle,
-            color: "text-amber-600 bg-amber-500/10",
+            color: "text-highlight-foreground bg-highlight",
         },
     ];
 

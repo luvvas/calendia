@@ -8,8 +8,69 @@
   `AppSheet`.
 - Use lucide-react icons where icons are needed.
 - Use existing shadcn/Radix UI primitives from `apps/web/src/components/ui/`.
-- Keep forms in side sheets when that matches existing feature behavior.
+- Create/edit forms open in `AppSheet`, which is a centered modal dialog (same look
+  as "Enviar feedback"), not a side panel; the name was kept to avoid churn.
 - Show success/error feedback through Sonner toasts, matching nearby code.
+
+## Design System (Calendia)
+
+The product is **Calendia** (the repo and package names stay `psy-manager`). The
+look is shadcn/ui with the default tokens replaced in `apps/web/src/index.css`.
+Audience: mostly women psychologists, so the target is the calm, earthy look of a
+psychologist's Instagram, professional and never childish.
+
+- Palette "linho e sálvia" (the cozy take on "areia rosada e sálvia"): the keyword
+  is **cozy**. Linen base (`--background` `#F8F2EB`), ivory cards and popovers
+  (`#FFFCF8`, never pure white), cocoa ink `#3B2C24`, olive-leaning sage for accents
+  (`--accent` with dark sage text), terracotta
+  coral only for actions (`--primary` `#A95A45`, 4.8:1 with the ivory text), and
+  honey (`--highlight` / `--highlight-foreground`, `bg-highlight
+  text-highlight-foreground`) for highlights such as the landing eyebrow pill and
+  stat icons. Dark mode is warm brown graphite, not neutral grey.
+- Stat and quick-link icons use brand tints only: sage (`bg-accent
+  text-accent-foreground`), coral (`bg-primary/10 text-primary`), taupe
+  (`bg-secondary text-muted-foreground`) and honey (`bg-highlight`). Income/expense
+  green and rose stay semantic.
+- Rejected and not to bring back: Claude-like look (terracotta + yellow cream +
+  serif display font, thin orange petals radiating), dark forest green as the main
+  color (too corporate), saturated gradients, emojis, wavy dividers, all-pill
+  buttons and pastel overload (read as childish).
+- Logo colors stay: petal orange `#E07A1F`, light petal gold `#F4B860`, core brown
+  `#6B3410`, leaf sage `#5E7D5A` (`brand-*` tokens, for brand art only).
+- Sidebar: linen (`--sidebar`); hover and active item in darker linen
+  (`--sidebar-accent`, never sage: green hover looked odd), active item bold with a
+  terracotta icon (`text-sidebar-primary`), dark text. Text in the
+  sidebar uses `text-sidebar-foreground/65`, never `text-muted-foreground` (users can
+  pick a custom sidebar color in `lib/theme.ts`).
+- `DataTable` headers use `--table-header` / `--table-header-foreground` (white with
+  muted text); the user's custom color (`--table-header-bg`) wins.
+- Landing hero: light background, and a row of calendulas (`hero-meadow.tsx`, V5
+  petal geometry, a few buds, no grass) sitting right on top of the carousel card,
+  stems growing from behind its top edge. No closing CTA section; the FAQ is the
+  last block. Landing screenshots live in `apps/web/src/assets/screenshots/` (WebP,
+  1920×909, captured from the seeded dev account); retake them when the UI changes. The login/register/reset screens (`AuthShell`) are
+  just the form centered on the light background, with the logo at the top left. A key phrase of each headline is in
+  `text-primary`. No gradients, glows or full-bleed colored bands.
+- Watermarks use `CalendiaWatermark` (the logo's outer contour plus a soft fill and a
+  subtle front-petal contour, built with SVG masks so overlapping petals don't show)
+  with `text-brand-watermark opacity-20`–`30`. Opacity goes on the whole svg, never
+  an alpha color (overlaps would get darker). Composition per area: one large
+  anchor cropped at a corner, one medium cropped at the opposite side edge (head
+  visible, never cut at the top), two or three small ones; all upright (±30°), with
+  `strokeWidth` scaled down as the size goes up.
+- The landing hero has an autoplay carousel of feature previews
+  (`hero-carousel.tsx`, no controls, pauses on hover, stops under
+  `prefers-reduced-motion`).
+- Fonts are self-hosted with `@fontsource-variable` (CSP `font-src 'self'`; never
+  link Google Fonts): Plus Jakarta Sans for all UI text; Quicksand (semibold) only
+  for the "Calendia" wordmark via `--font-brand`. No serif.
+- Status badges (emerald paid, rose cancelled, sky scheduled, amber pending, violet)
+  are hardcoded Tailwind palette classes on purpose; keep them semantic.
+- Logo: `CalendiaMark`, `CalendiaWatermark` and `CalendiaWordmark` in
+  `apps/web/src/components/brand/calendia-mark.tsx` (version V5: seven wide petals);
+  `apps/web/public/favicon.svg` is the same drawing with fixed colors. Never redraw
+  the flower inline. Inside a `SidebarMenuButton` the `[&_svg]:size-4` rule shrinks
+  every svg, so size the mark with an important class (`size-8!`).
 
 ## Feature Structure
 

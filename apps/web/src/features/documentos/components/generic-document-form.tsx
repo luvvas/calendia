@@ -1,3 +1,4 @@
+import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PdfFileField } from "@/components/pdf-file-field";
@@ -76,7 +77,7 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
     };
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 h-full py-2">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 h-full pt-2">
             <div className="flex-1 space-y-4 overflow-y-auto px-1">
                 <div className="space-y-1.5">
                     <Label htmlFor="title">Título do Arquivo</Label>
@@ -141,7 +142,7 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
                 />
             </div>
 
-            <div className="flex justify-end gap-2 border-t pt-4">
+            <AppSheetFooter>
                 <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
                     Cancelar
                 </Button>
@@ -149,7 +150,7 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
                     {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
                     Salvar
                 </Button>
-            </div>
+            </AppSheetFooter>
         </form>
     );
 }

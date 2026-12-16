@@ -1,17 +1,22 @@
+import { XIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-    SheetDescription,
-} from "@/components/ui/sheet";
-import { Separator } from "@/components/ui/separator";
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog";
 
 interface AppSheetProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     title: string;
     description?: string;
+    trigger?: React.ReactNode;
     children: React.ReactNode;
 }
 
@@ -20,26 +25,47 @@ export function AppSheet({
     onOpenChange,
     title,
     description,
+    trigger,
     children,
 }: AppSheetProps) {
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent side="right" className="sm:max-w-[450px] md:max-w-[700px] lg:max-w-[800px] xl:max-w-[900px] p-0">
-                <div className="flex flex-col h-full">
-                    <SheetHeader className="px-6 py-4">
-                        <SheetTitle className="text-lg font-semibold">{title}</SheetTitle>
-                        {description && (
-                            <SheetDescription className="text-xs text-muted-foreground mt-1">
-                                {description}
-                            </SheetDescription>
-                        )}
-                    </SheetHeader>
-                    <Separator />
-                    <div className="flex-1 overflow-y-auto px-6 py-4">
-                        {children}
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+            <DialogContent
+                showCloseButton={false}
+                className="flex h-[min(85dvh,48rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
+            >
+                <DialogHeader className="border-b px-6 py-4">
+                    <div className="flex items-center justify-between gap-4">
+                        <DialogTitle className="text-base font-semibold">{title}</DialogTitle>
+                        <DialogClose asChild>
+                            <Button variant="ghost" size="icon-sm" className="-mr-2 shrink-0">
+                                <XIcon />
+                                <span className="sr-only">Fechar</span>
+                            </Button>
+                        </DialogClose>
                     </div>
-                </div>
-            </SheetContent>
-        </Sheet>
+                    {description && (
+                        <DialogDescription className="text-xs text-muted-foreground">
+                            {description}
+                        </DialogDescription>
+                    )}
+                </DialogHeader>
+                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-5 *:flex-1">{children}</div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+export function AppSheetFooter({ className, children }: { className?: string; children: React.ReactNode }) {
+    return (
+        <div
+            className={cn(
+                "sticky bottom-0 z-10 -mx-6 mt-auto flex justify-end gap-2 border-t bg-popover px-6 py-4",
+                className,
+            )}
+        >
+            {children}
+        </div>
     );
 }

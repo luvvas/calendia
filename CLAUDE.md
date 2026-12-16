@@ -1,5 +1,6 @@
 # psy-manager
 
+**Calendia** (nome do produto; o repositório e os pacotes seguem `psy-manager`):
 SaaS de gestão para psicólogas: agenda, pacientes, prontuário, documentos, financeiro,
 clínicas e teleconsulta. Monorepo Bun com `apps/api` (Hono + tRPC + Drizzle/Postgres,
 CQRS em paciente e agendamento) e `apps/web` (React 19 + Vite SPA + React Router +
@@ -17,7 +18,7 @@ Leia só o que a tarefa pede:
 | Camadas, fluxo de dados, storage | `ai/context/architecture.md` |
 | Procedures tRPC e rotas do web | o próprio código: `apps/api/src/routes/`, `apps/web/src/app.tsx` e `route-modules.ts` |
 | Entidades, regras de posse e de negócio | `ai/context/domain-model.md` |
-| Padrões de UI, dados e formulários no web | `ai/context/frontend-guidelines.md` |
+| Padrões de UI, dados e formulários no web; design system (cores, fontes, logo) | `ai/context/frontend-guidelines.md` |
 | Padrões de routers, services e CQRS | `ai/context/backend-guidelines.md` |
 | Deploy, Docker, CI, Cloudflare | `ai/context/deployment.md` |
 | Estado atual, riscos conhecidos, o que **não** "consertar" | `ai/memory/current-state.md` |
