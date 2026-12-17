@@ -1,6 +1,7 @@
 # Task: Rotação de segredos (VPS + Cloudflare)
 
-Status: ready — Fase 2 em review (PR), Fase 1 pendente
+Status: ready — Fase 2 mergeada no PR #69 (16/12/2026); Fase 1 pendente. Quando o envio de
+e-mail entrar, o API token do Cloudflare Email Sending (`SMTP_PASS`) entra na tabela.
 
 > Reescrita em 2026-11-03 após a saída da AWS. A versão anterior (SSM, OIDC, IAM,
 > Secrets Manager, KMS) está no histórico do git e não se aplica mais.

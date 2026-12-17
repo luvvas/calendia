@@ -1,6 +1,7 @@
 # Task: Agendador de tarefas e lembrete de sessão por e-mail
 
-Status: review
+Status: done — código mergeado no PR #70 (16/12/2026). Em produção só sai quando o envio
+de e-mail estiver configurado (`task-envio-de-email.md`).
 
 ## Goal
 
@@ -56,8 +57,8 @@ bun run test:e2e
 
 ## Follow-ups
 
-- Ativação em produção bloqueada: SMTP nunca configurado e domínio definitivo ainda não
-  existe (`task-go-to-market.md`). Passos em `ai/context/deployment.md`
+- Ativação em produção: depende só de `task-envio-de-email.md` (o domínio
+  `calendia.app.br` já existe). Passos em `ai/context/deployment.md`
   ("Activating E-mail In Production").
 - Agendamentos criados pela sincronização do Google Agenda não herdam a preferência
   padrão de lembrete (só o formulário usa).
