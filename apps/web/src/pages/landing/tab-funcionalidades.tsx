@@ -13,6 +13,7 @@ import consultaImg from "@/assets/screenshots/consulta.webp";
 import documentosImg from "@/assets/screenshots/documentos.webp";
 import financeiroImg from "@/assets/screenshots/financeiro.webp";
 import pacientesImg from "@/assets/screenshots/pacientes.webp";
+import prontuarioImg from "@/assets/screenshots/prontuario.webp";
 import {
     BarChart3,
     Calendar,
@@ -44,7 +45,7 @@ const featureSlides: FeatureSlide[] = [
         subtitle: "Calendário visual com múltiplas visões",
         description:
             "Visualize sua agenda no formato diário, semanal ou mensal. Crie, edite e cancele consultas diretamente no calendário, com sincronização ao Google Agenda.",
-        image: { src: agendamentoImg, width: 1918, height: 909 },
+        image: { src: agendamentoImg, width: 1920, height: 909 },
     },
     {
         icon: Users,
@@ -52,7 +53,7 @@ const featureSlides: FeatureSlide[] = [
         subtitle: "Cadastro e histórico completos",
         description:
             "Gerencie todos os seus pacientes em um só lugar. Acesse informações de contato, histórico de atendimentos e linha do tempo clínica com rapidez.",
-        image: { src: pacientesImg, width: 1901, height: 910 },
+        image: { src: pacientesImg, width: 1920, height: 909 },
     },
     {
         icon: FileText,
@@ -60,6 +61,7 @@ const featureSlides: FeatureSlide[] = [
         subtitle: "Registros clínicos organizados por sessão",
         description:
             "Escreva prontuários com status de rascunho ou finalizado. Anexe PDFs, organize por data e mantenha o histórico clínico seguro e acessível.",
+        image: { src: prontuarioImg, width: 1920, height: 909 },
     },
     {
         icon: BarChart3,
@@ -67,7 +69,7 @@ const featureSlides: FeatureSlide[] = [
         subtitle: "Fluxo de caixa e receitas em tempo real",
         description:
             "Acompanhe receitas e despesas, visualize gráficos de fluxo de caixa e importe lançamentos via CSV para manter suas finanças organizadas.",
-        image: { src: financeiroImg, width: 1902, height: 908 },
+        image: { src: financeiroImg, width: 1920, height: 909 },
     },
     {
         icon: FolderOpen,
@@ -75,14 +77,14 @@ const featureSlides: FeatureSlide[] = [
         subtitle: "Biblioteca de modelos e arquivos PDF",
         description:
             "Armazene contratos, modelos de anamnese e outros documentos PDF. Visualize, baixe e edite metadados diretamente na plataforma.",
-        image: { src: documentosImg, width: 1916, height: 909 },
+        image: { src: documentosImg, width: 1920, height: 909 },
     },
     {
         icon: Video,
         title: "Consulta Online",
         subtitle: "Sessões de vídeo integradas",
         description:
-            "Realize atendimentos online diretamente pela plataforma. Envie um link de convite ao paciente e conduza a sessão sem sair do psy-manager.",
+            "Realize atendimentos online diretamente pela plataforma. Envie um link de convite ao paciente e conduza a sessão sem sair da Calendia.",
         image: { src: consultaImg, width: 1918, height: 907 },
     },
 ];
@@ -107,7 +109,7 @@ export function TabFuncionalidades() {
             <div className="text-center mb-12">
                 <h2 className="text-2xl font-bold tracking-tight mb-2">Veja o sistema em ação</h2>
                 <p className="text-muted-foreground">
-                    Navegue pelos módulos e conheça a interface do psy-manager.
+                    Navegue pelos módulos e conheça a interface da Calendia.
                 </p>
             </div>
 
@@ -146,7 +148,7 @@ export function TabFuncionalidades() {
                                                 <span className="size-3 rounded-full bg-muted-foreground/20" />
                                                 <span className="size-3 rounded-full bg-muted-foreground/20" />
                                                 <div className="ml-3 flex-1 rounded bg-muted h-5 max-w-xs text-[14px] text-muted-foreground/50 flex items-center px-2">
-                                                    app.psy-manager.com.br/{slide.title.toLowerCase()}
+                                                    calendia.app.br/{slide.title.toLowerCase()}
                                                 </div>
                                             </div>
 

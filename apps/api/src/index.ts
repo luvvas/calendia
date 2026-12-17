@@ -13,7 +13,7 @@ const app = createApp();
 
 const port = Number(process.env.API_PORT) || 3001;
 
-console.log(`🚀 psy-manager API running on http://localhost:${port}`);
+console.log(`🚀 Calendia API running on http://localhost:${port}`);
 console.log(`📡 tRPC endpoint: http://localhost:${port}/trpc`);
 console.log(`🔐 Auth endpoint: http://localhost:${port}/api/auth`);
 console.log(`🎥 WS signaling: ws://localhost:${port}/ws/signaling/:sessionId`);

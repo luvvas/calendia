@@ -40,6 +40,9 @@ O app já roda em `app.<dominio>` via Tunnel (domínio da migração; ver
 
 ### 2. E-mail de suporte
 - [ ] `suporte@dominio` via **Cloudflare Email Routing** (grátis, só recebe e encaminha)
+- [ ] `privacidade@calendia.app.br` e `contato@calendia.app.br` precisam existir antes do
+      lançamento: a política de privacidade (canal do encarregado, LGPD) e os termos de uso
+      já apontam para eles
 - Responder "como" o domínio exige um provedor de envio (passo 3).
 
 ### 3. SMTP
@@ -49,7 +52,7 @@ O app já roda em `app.<dominio>` via Tunnel (domínio da migração; ver
 
 ### 4. Formulário de beta
 - [ ] Criar o form com nome, URL e e-mail de suporte (rascunho em
-      `docs/go-to-market/beta-form.md`)
+      `~/Documents/calendia-promo/formulario/beta-form.md`, fora do repo)
 - [ ] Perguntas de triagem (CRP, especialidade, volume de pacientes)
 
 ### 4a. Liberação do beta por convite

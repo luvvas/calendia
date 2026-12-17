@@ -166,14 +166,14 @@ export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientB
     };
 
     const stats = [
-        { label: "Em aberto", value: formatCurrency(openTotal), icon: Wallet, color: "text-sky-600 bg-sky-500/10" },
-        { label: "Sessões em aberto", value: String(openCount), icon: Clock, color: "text-amber-600 bg-amber-500/10" },
-        { label: "Total pago", value: formatCurrency(paidTotal), icon: CheckCircle2, color: "text-emerald-600 bg-emerald-500/10" },
+        { label: "Em aberto", value: formatCurrency(openTotal), icon: Wallet, color: "text-primary bg-primary/10" },
+        { label: "Sessões em aberto", value: String(openCount), icon: Clock, color: "text-highlight-foreground bg-highlight" },
+        { label: "Total pago", value: formatCurrency(paidTotal), icon: CheckCircle2, color: "text-accent-foreground bg-accent" },
         {
             label: "Valor da sessão",
             value: data?.patient.valorSessao ? formatCurrency(data.patient.valorSessao) : "—",
             icon: Receipt,
-            color: "text-violet-600 bg-violet-500/10",
+            color: "text-muted-foreground bg-secondary",
         },
     ];
 

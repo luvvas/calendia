@@ -28,7 +28,7 @@ export function ReceivablesTab() {
             label: "A receber",
             value: formatCurrency(summary?.toReceive ?? 0),
             icon: Wallet,
-            color: "text-sky-600 bg-sky-500/10",
+            color: "text-primary bg-primary/10",
         },
         {
             label: "Em atraso",
@@ -46,7 +46,7 @@ export function ReceivablesTab() {
             label: "Pacientes com saldo",
             value: String(summary?.patientsWithBalance ?? 0),
             icon: Users,
-            color: "text-violet-600 bg-violet-500/10",
+            color: "text-muted-foreground bg-secondary",
         },
     ];
 

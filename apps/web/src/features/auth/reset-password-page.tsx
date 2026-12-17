@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod/v3";
 import { toast } from "sonner";
 
-import { CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -101,31 +100,21 @@ export function ResetPasswordPage() {
 
     if (!token) {
         return (
-            <AuthShell>
-                <CardHeader className="pb-4">
-                    <h2 className="text-lg font-semibold">Link inválido</h2>
-                    <p className="text-sm text-muted-foreground">
-                        Este link de redefinição é inválido ou expirou. Solicite um novo link na tela de login.
-                    </p>
-                </CardHeader>
-                <CardContent>
-                    <LoginLinkButton variant="outline" />
-                </CardContent>
+            <AuthShell
+                title="Link inválido"
+                description="Este link de redefinição é inválido ou expirou. Solicite um novo link na tela de login."
+            >
+                <LoginLinkButton variant="outline" />
             </AuthShell>
         );
     }
 
     return (
-        <AuthShell>
-            <CardHeader className="pb-4">
-                <h2 className="text-lg font-semibold">Redefinir senha</h2>
-                <p className="text-sm text-muted-foreground">
-                    {done ? "Sua senha foi redefinida com sucesso." : "Escolha uma nova senha para sua conta."}
-                </p>
-            </CardHeader>
-            <CardContent>
-                {done ? <LoginLinkButton /> : <ResetPasswordForm token={token} onDone={() => setDone(true)} />}
-            </CardContent>
+        <AuthShell
+            title="Redefinir senha"
+            description={done ? "Sua senha foi redefinida com sucesso." : "Escolha uma nova senha para sua conta."}
+        >
+            {done ? <LoginLinkButton /> : <ResetPasswordForm token={token} onDone={() => setDone(true)} />}
         </AuthShell>
     );
 }

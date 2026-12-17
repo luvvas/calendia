@@ -16,28 +16,28 @@ const LINKS: QuickLink[] = [
         description: "Agenda da semana e novas sessões",
         url: "/agendamento",
         icon: CalendarDays,
-        color: "text-emerald-600 bg-emerald-500/10",
+        color: "text-accent-foreground bg-accent",
     },
     {
         title: "Pacientes",
         description: "Cadastros e prontuários",
         url: "/pacientes",
         icon: Users,
-        color: "text-violet-600 bg-violet-500/10",
+        color: "text-muted-foreground bg-secondary",
     },
     {
         title: "Financeiro",
         description: "Receitas, despesas e balanço",
         url: "/financeiro",
         icon: DollarSign,
-        color: "text-amber-600 bg-amber-500/10",
+        color: "text-highlight-foreground bg-highlight",
     },
     {
         title: "Documentos",
         description: "Contratos, laudos e modelos",
         url: "/documentos",
         icon: FileText,
-        color: "text-sky-600 bg-sky-500/10",
+        color: "text-primary bg-primary/10",
     },
 ];
 

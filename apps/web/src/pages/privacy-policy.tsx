@@ -4,7 +4,7 @@ export function PrivacyPolicyPage() {
     return (
         <LegalLayout title="Política de Privacidade" updatedAt="maio de 2026">
             <p className="text-sm text-muted-foreground leading-relaxed">
-                O <strong className="text-foreground">psy-manager</strong> ("nós", "nosso") é uma
+                A <strong className="text-foreground">Calendia</strong> ("nós", "nosso") é uma
                 plataforma de gestão clínica para psicólogos brasileiros. Esta Política de
                 Privacidade descreve como coletamos, usamos, armazenamos e protegemos seus dados
                 pessoais, em conformidade com a{" "}
@@ -20,19 +20,19 @@ export function PrivacyPolicyPage() {
 
             <Section title="1. Quem somos">
                 <p>
-                    O psy-manager é operado por seus desenvolvedores e disponibilizado como serviço
+                    A Calendia é operada por seus desenvolvedores e disponibilizada como serviço
                     web e desktop. Para questões relacionadas a esta política ou ao tratamento de
                     seus dados, entre em contato com nosso Encarregado de Dados (DPO) pelo e-mail:{" "}
                     <a
-                        href="mailto:privacidade@psy-manager.com.br"
+                        href="mailto:privacidade@calendia.app.br"
                         className="text-primary underline underline-offset-4"
                     >
-                        privacidade@psy-manager.com.br
+                        privacidade@calendia.app.br
                     </a>
                     .
                 </p>
                 <p>
-                    Em nenhuma hipótese o psy-manager presta serviços psicológicos, de
+                    Em nenhuma hipótese a Calendia presta serviços psicológicos, de
                     aconselhamento, de saúde ou correlatos. A plataforma é exclusivamente uma
                     ferramenta de gestão administrativa e clínica para uso do profissional.
                 </p>
@@ -43,12 +43,12 @@ export function PrivacyPolicyPage() {
                     <li>
                         <strong className="text-foreground">Controlador:</strong> pessoa ou empresa
                         que decide como os dados pessoais serão tratados. O psicólogo é o
-                        controlador dos dados de seus pacientes; o psy-manager é controlador dos
+                        controlador dos dados de seus pacientes; a Calendia é controladora dos
                         dados de cadastro do psicólogo.
                     </li>
                     <li>
                         <strong className="text-foreground">Operador:</strong> quem trata dados em
-                        nome do controlador. O psy-manager atua como operador dos dados clínicos
+                        nome do controlador. A Calendia atua como operador dos dados clínicos
                         dos pacientes inseridos pelo psicólogo.
                     </li>
                     <li>
@@ -140,7 +140,7 @@ export function PrivacyPolicyPage() {
             <Section title="5. Dados de pacientes — responsabilidade do psicólogo">
                 <p>
                     O psicólogo é o <strong className="text-foreground">controlador</strong> dos
-                    dados pessoais e clínicos de seus pacientes, conforme a LGPD. O psy-manager
+                    dados pessoais e clínicos de seus pacientes, conforme a LGPD. A Calendia
                     atua como <strong className="text-foreground">operador</strong>, tratando esses
                     dados exclusivamente conforme as instruções do psicólogo e as finalidades da
                     plataforma.
@@ -152,7 +152,7 @@ export function PrivacyPolicyPage() {
                         criptografia AES-256-GCM em repouso
                     </strong>
                     , de modo que apenas o psicólogo dono dos dados pode visualizá-los
-                    autenticado na plataforma. O psy-manager não lê nem processa o conteúdo
+                    autenticado na plataforma. A Calendia não lê nem processa o conteúdo
                     clínico dos pacientes.
                 </p>
                 <p>
@@ -193,8 +193,8 @@ export function PrivacyPolicyPage() {
 
             <Section title="7. Integração com Google Calendar">
                 <p>
-                    O psy-manager oferece integração opcional com o Google Calendar. Ao conectar
-                    sua conta Google, você autoriza o psy-manager a:
+                    A Calendia oferece integração opcional com o Google Calendar. Ao conectar
+                    sua conta Google, você autoriza a Calendia a:
                 </p>
                 <ul className="list-disc list-inside space-y-1 pl-2">
                     <li>Ler seus eventos de calendário para sincronização de agendamentos.</li>
@@ -339,10 +339,10 @@ export function PrivacyPolicyPage() {
                     Para exercer seus direitos, acesse o Perfil na plataforma ou envie um e-mail
                     para{" "}
                     <a
-                        href="mailto:privacidade@psy-manager.com.br"
+                        href="mailto:privacidade@calendia.app.br"
                         className="text-primary underline underline-offset-4"
                     >
-                        privacidade@psy-manager.com.br
+                        privacidade@calendia.app.br
                     </a>
                     . Atendemos em até 15 dias úteis.
                 </p>
@@ -414,10 +414,10 @@ export function PrivacyPolicyPage() {
                 <p>
                     Dúvidas, solicitações ou reclamações relacionadas a privacidade:{" "}
                     <a
-                        href="mailto:privacidade@psy-manager.com.br"
+                        href="mailto:privacidade@calendia.app.br"
                         className="text-primary underline underline-offset-4"
                     >
-                        privacidade@psy-manager.com.br
+                        privacidade@calendia.app.br
                     </a>
                     .
                 </p>

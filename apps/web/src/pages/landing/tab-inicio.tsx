@@ -2,21 +2,25 @@ import { Button } from "@/components/ui/button";
 import {
     ArrowRight,
     BarChart3,
+    BookOpen,
     Building2,
     Calendar,
-    CheckCircle2,
     ChevronDown,
     ChevronUp,
     FileText,
     FolderOpen,
+    Globe,
     KeyRound,
+    Scale,
     Server,
     ShieldCheck,
     Users,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import multitaskImg from "@/assets/images/multitask.svg";
+import { HeroCarousel } from "./hero-carousel";
+import { HeroMeadow } from "./hero-meadow";
 
 const features = [
     {
@@ -57,11 +61,10 @@ const features = [
     },
 ];
 
-const benefits = [
-    "Dados clínicos protegidos e privados",
-    "Acesso via navegador — sem instalação",
-    "Interface em português brasileiro",
-    "Integração com Google Agenda",
+const featureTones = [
+    "bg-brand-petal/15 text-primary",
+    "bg-brand-leaf/15 text-brand-leaf",
+    "bg-brand-petal-light/25 text-brand-core dark:text-brand-petal-light",
 ];
 
 const securityItems = [
@@ -91,16 +94,39 @@ const securityItems = [
     },
 ];
 
+const norms: { icon: LucideIcon; title: string; description: string }[] = [
+    {
+        icon: Scale,
+        title: "LGPD",
+        description: "Lei nº 13.709/2018. Dados de saúde são sensíveis; você pode acessar, copiar e apagar os seus.",
+    },
+    {
+        icon: Globe,
+        title: "Marco Civil da Internet",
+        description: "Lei nº 12.965/2014. Privacidade das comunicações e proteção dos dados de quem usa a internet.",
+    },
+    {
+        icon: BookOpen,
+        title: "Código de Ética do Psicólogo",
+        description: "Resolução CFP nº 010/2005. O sigilo vale também para o que fica guardado no sistema.",
+    },
+    {
+        icon: FileText,
+        title: "Resolução CFP nº 001/2009",
+        description: "Registro documental obrigatório (prontuário), com guarda mínima de 5 anos.",
+    },
+];
+
 const faqItems = [
     {
-        question: "O psy-manager é gratuito?",
+        question: "A Calendia é gratuita?",
         answer:
-            "Sim. Basta criar uma conta para começar a usar. Não há nenhum tipo de cobrança para cadastro ou uso dos módulos atuais.",
+            "Durante o beta, sim: não há cobrança para cadastro ou uso dos módulos. Depois do beta, a Calendia terá um valor acessível, pensado para cobrir os custos de manter o sistema no ar. O valor e a data são combinados com quem participa do beta e avisados com antecedência.",
     },
     {
         question: "Preciso instalar algum programa?",
         answer:
-            "Não. O psy-manager roda inteiramente no navegador — Chrome, Firefox, Edge ou Safari atualizado. Porém, também há a possibilidade de baixar o aplicativo.",
+            "Não. A Calendia roda inteiramente no navegador — Chrome, Firefox, Edge ou Safari atualizado. Porém, também há a possibilidade de baixar o aplicativo.",
     },
     {
         question: "Meus dados ficam visíveis para outros psicólogos?",
@@ -120,7 +146,7 @@ const faqItems = [
     {
         question: "Existe integração com o Google Agenda?",
         answer:
-            "Sim. No módulo de Agendamento você pode conectar sua conta Google e importar eventos existentes. Os agendamentos criados no psy-manager também podem ser sincronizados.",
+            "Sim. No módulo de Agendamento você pode conectar sua conta Google e importar eventos existentes. Os agendamentos criados na Calendia também podem ser sincronizados.",
     },
 ];
 
@@ -152,17 +178,21 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
 export function TabInicio() {
     return (
         <>
-            <section className="mx-auto max-w-5xl px-6 pt-20 pb-16">
-                <div className="flex flex-col-reverse items-center gap-10 lg:flex-row lg:gap-16">
-                    <div className="flex-1 text-center lg:text-left">
-                        <h1 className="text-3xl font-bold tracking-tight leading-tight mb-4 sm:text-4xl">
-                            Gerencie seu consultório, com a sua identidade
-                        </h1>
-                        <p className="text-md text-muted-foreground mb-8 leading-relaxed">
-                            Agendamento, prontuários, financeiro e documentos em um só lugar.
-                            Simples, seguro e feito para psicólogos.
+            <section className="relative overflow-hidden">
+                <div className="mx-auto grid max-w-5xl items-center gap-14 px-6 pt-14 pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:pt-20 lg:pb-24">
+                    <div className="text-center lg:text-left">
+                        <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-highlight px-3 py-1 text-xs font-medium text-highlight-foreground">
+                            <span className="size-1.5 rounded-full bg-brand-petal" aria-hidden="true" />
+                            Beta fechado · gratuito nesta fase
                         </p>
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 lg:justify-start">
+                        <h1 className="mb-5 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
+                            Gerencie seu consultório, com a <span className="text-primary">sua identidade</span>
+                        </h1>
+                        <p className="mb-8 text-lg leading-relaxed text-muted-foreground">
+                            Agendamento, prontuários, financeiro e documentos em um só lugar.
+                            Simples, seguro e feito para psicólogas.
+                        </p>
+                        <div className="flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
                             <Button asChild size="lg" className="gap-2">
                                 <Link to="/login?tab=register">
                                     Começar gratuitamente
@@ -174,29 +204,11 @@ export function TabInicio() {
                             </Button>
                         </div>
                     </div>
-                    <div className="flex-1 w-full max-w-md lg:max-w-none">
-                        <img
-                            src={multitaskImg}
-                            width={960}
-                            height={500}
-                            fetchPriority="high"
-                            alt="Ilustração de gerenciamento de consultório"
-                            className="w-full h-auto"
-                        />
-                    </div>
-                </div>
-            </section>
 
-            <section className="border-y bg-muted/40">
-                <div className="mx-auto max-w-5xl px-6 py-5">
-                    <ul className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:justify-center sm:gap-6">
-                        {benefits.map((b) => (
-                            <li key={b} className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <CheckCircle2 className="size-4 shrink-0 text-primary" />
-                                {b}
-                            </li>
-                        ))}
-                    </ul>
+                    <div className="relative mx-auto w-full max-w-md pt-28">
+                        <HeroMeadow className="absolute inset-x-2 top-0 h-[7.75rem]" />
+                        <HeroCarousel />
+                    </div>
                 </div>
             </section>
 
@@ -206,15 +218,19 @@ export function TabInicio() {
                     <p className="text-muted-foreground">Cada recurso pensado para a rotina clínica real.</p>
                 </div>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {features.map(({ icon: Icon, title, description }) => (
+                    {features.map(({ icon: Icon, title, description }, index) => (
                         <div
                             key={title}
                             className="rounded-xl border bg-card p-6 space-y-3 hover:border-primary/40 transition-colors"
                         >
-                            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                <Icon className="size-5" />
+                            <div className="flex items-center gap-3">
+                                <div
+                                    className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${featureTones[index % featureTones.length]}`}
+                                >
+                                    <Icon className="size-5" />
+                                </div>
+                                <h3 className="font-semibold">{title}</h3>
                             </div>
-                            <h3 className="font-semibold">{title}</h3>
                             <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
                         </div>
                     ))}
@@ -226,7 +242,7 @@ export function TabInicio() {
                     <div className="text-center mb-12">
                         <h2 className="text-2xl font-bold tracking-tight mb-2">Segurança dos dados</h2>
                         <p className="text-muted-foreground max-w-xl mx-auto">
-                            Dados clínicos são sensíveis. Cada camada do psy-manager foi pensada para
+                            Dados clínicos são sensíveis. Cada camada da Calendia foi pensada para
                             manter suas informações e as dos seus pacientes protegidas.
                         </p>
                     </div>
@@ -243,11 +259,38 @@ export function TabInicio() {
                             </div>
                         ))}
                     </div>
+                    <div className="mt-14 space-y-6">
+                        <h3 className="text-center text-lg font-semibold">Leis e normas que guiam o sistema</h3>
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            {norms.map(({ icon: Icon, title, description }) => (
+                                <div key={title} className="rounded-xl border bg-card p-5 space-y-2">
+                                    <div className="flex items-center gap-3">
+                                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                                            <Icon className="size-4" aria-hidden="true" />
+                                        </div>
+                                        <h4 className="text-sm font-semibold">{title}</h4>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
+                                </div>
+                            ))}
+                        </div>
+                        <p className="text-center text-sm text-muted-foreground">
+                            Tudo por escrito na{" "}
+                            <Link to="/politica-de-privacidade" className="text-primary underline-offset-4 hover:underline">
+                                política de privacidade
+                            </Link>{" "}
+                            e nos{" "}
+                            <Link to="/termos-de-uso" className="text-primary underline-offset-4 hover:underline">
+                                termos de uso
+                            </Link>
+                            .
+                        </p>
+                    </div>
                 </div>
             </section>
 
             <section className="border-t">
-                <div className="mx-auto max-w-3xl px-6 py-20">
+                <div className="mx-auto max-w-5xl px-6 py-20">
                     <div className="text-center mb-10">
                         <h2 className="text-2xl font-bold tracking-tight mb-2">Perguntas frequentes</h2>
                         <p className="text-muted-foreground">Dúvidas comuns antes de criar uma conta.</p>
@@ -260,20 +303,6 @@ export function TabInicio() {
                 </div>
             </section>
 
-            <section className="border-t bg-muted/40">
-                <div className="mx-auto max-w-5xl px-6 py-16 text-center">
-                    <h2 className="text-2xl font-bold tracking-tight mb-3">
-                        Pronto para organizar seu consultório?
-                    </h2>
-                    <p className="text-muted-foreground mb-8">Crie sua conta e comece a usar hoje mesmo.</p>
-                    <Button asChild size="lg" className="gap-2">
-                        <Link to="/login?tab=register">
-                            Criar conta gratuita
-                            <ArrowRight className="size-4" />
-                        </Link>
-                    </Button>
-                </div>
-            </section>
         </>
     );
 }

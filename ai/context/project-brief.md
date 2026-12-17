@@ -2,7 +2,8 @@
 
 ## Product
 
-`psy-manager` is a clinic management application for psychologists, with a
+**Calendia** (repository and packages: `psy-manager`) is a clinic management
+application for psychologists, with a
 Brazilian Portuguese user experience. It helps psychologists manage scheduling,
 patients, clinics, finance, documents, and clinical records.
 

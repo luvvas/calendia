@@ -17,13 +17,13 @@ interface CategoryPieChartProps {
 
 const PALETTES: Record<TransactionTypeFilter, string[]> = {
     all: [
-        "var(--color-sky-500)",
-        "var(--color-sky-400)",
-        "var(--color-sky-300)",
-        "var(--color-sky-600)",
-        "var(--color-sky-700)",
-        "var(--color-sky-200)",
-        "var(--color-sky-900)",
+        "var(--chart-1)",
+        "var(--chart-2)",
+        "var(--chart-3)",
+        "var(--chart-4)",
+        "var(--chart-5)",
+        "color-mix(in oklch, var(--chart-2) 55%, white)",
+        "color-mix(in oklch, var(--chart-1) 70%, black)",
     ],
     income: [
         "var(--color-emerald-500)",
@@ -112,6 +112,7 @@ export function CategoryPieChart({ transactions }: CategoryPieChartProps) {
                                 data={chartData}
                                 dataKey="amount"
                                 nameKey="category"
+                                stroke="var(--card)"
                                 strokeWidth={2}
                             />
                         </PieChart>

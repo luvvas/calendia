@@ -1,3 +1,4 @@
+import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useForm, useWatch } from "react-hook-form";
@@ -130,7 +131,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
     };
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-1">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col space-y-4 pt-1">
             <div className="space-y-1.5">
                 <div className="grid grid-cols-2 gap-2">
                     {CATEGORIES.map((c) => (
@@ -211,7 +212,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
                 />
             </div>
 
-            <div className="flex justify-end gap-2 border-t pt-4">
+            <AppSheetFooter>
                 <Button
                     type="button"
                     variant="outline"
@@ -224,7 +225,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
                     {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
                     Enviar feedback
                 </Button>
-            </div>
+            </AppSheetFooter>
         </form>
     );
 }

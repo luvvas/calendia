@@ -1,3 +1,4 @@
+import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -419,7 +420,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                 </TabsContent>
             </Tabs>
 
-            <div className="mt-4 flex justify-end gap-2 border-t pt-4">
+            <AppSheetFooter>
                 <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
                     Cancelar
                 </Button>
@@ -427,7 +428,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                     {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
                     Salvar
                 </Button>
-            </div>
+            </AppSheetFooter>
         </form>
     );
 }

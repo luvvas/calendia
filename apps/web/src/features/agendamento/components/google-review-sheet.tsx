@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AppSheet } from "@/components/layout/app-sheet";
+import { AppSheet, AppSheetFooter } from "@/components/layout/app-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,63 +72,65 @@ export function GoogleReviewSheet({ pending, open, onOpenChange, onResolved }: G
             title="Revisar eventos do Google"
             description="Escolha a paciente de cada evento. Eventos recorrentes são decididos uma vez para a série inteira, e o que você ignorar não aparece de novo."
         >
-            <div className="flex flex-col gap-3">
-                {pending.map((event) => {
-                    const choice = choices[event.key];
-                    return (
-                        <div key={event.key} className="flex flex-col gap-2 rounded-lg border p-3">
-                            <div className="flex items-start justify-between gap-3">
-                                <p className="min-w-0 break-words text-sm font-medium">{event.title}</p>
-                                {event.occurrences > 1 && (
-                                    <Badge variant="secondary" className="shrink-0">
-                                        {event.occurrences} sessões
-                                    </Badge>
-                                )}
-                            </div>
-                            <p className="text-xs text-muted-foreground">{whenLabel(event)}</p>
-                            <div className="grid gap-2">
-                                <Select value={choice?.value ?? LATER} onValueChange={(value) => update(event.key, { value })}>
-                                    <SelectTrigger aria-label={`Paciente de ${event.title}`} className="w-full">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value={LATER}>Decidir depois</SelectItem>
-                                        <SelectItem value={IGNORE}>
-                                            {event.recurring ? "Ignorar a série" : "Ignorar evento"}
-                                        </SelectItem>
-                                        <SelectItem value={NEW_PATIENT}>Cadastrar nova paciente</SelectItem>
-                                        {patients && patients.length > 0 && <SelectSeparator />}
-                                        {patients?.map((p) => (
-                                            <SelectItem key={p.id} value={p.id}>
-                                                {p.nome}
+            <div className="flex flex-col">
+                <div className="flex flex-col gap-3">
+                    {pending.map((event) => {
+                        const choice = choices[event.key];
+                        return (
+                            <div key={event.key} className="flex flex-col gap-2 rounded-lg border p-3">
+                                <div className="flex items-start justify-between gap-3">
+                                    <p className="min-w-0 break-words text-sm font-medium">{event.title}</p>
+                                    {event.occurrences > 1 && (
+                                        <Badge variant="secondary" className="shrink-0">
+                                            {event.occurrences} sessões
+                                        </Badge>
+                                    )}
+                                </div>
+                                <p className="text-xs text-muted-foreground">{whenLabel(event)}</p>
+                                <div className="grid gap-2">
+                                    <Select value={choice?.value ?? LATER} onValueChange={(value) => update(event.key, { value })}>
+                                        <SelectTrigger aria-label={`Paciente de ${event.title}`} className="w-full">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value={LATER}>Decidir depois</SelectItem>
+                                            <SelectItem value={IGNORE}>
+                                                {event.recurring ? "Ignorar a série" : "Ignorar evento"}
                                             </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {choice?.value === NEW_PATIENT && (
-                                    <Input
-                                        aria-label="Nome da nova paciente"
-                                        value={choice.newName}
-                                        onChange={(e) => update(event.key, { newName: e.target.value })}
-                                        placeholder="Nome da paciente"
-                                    />
-                                )}
+                                            <SelectItem value={NEW_PATIENT}>Cadastrar nova paciente</SelectItem>
+                                            {patients && patients.length > 0 && <SelectSeparator />}
+                                            {patients?.map((p) => (
+                                                <SelectItem key={p.id} value={p.id}>
+                                                    {p.nome}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {choice?.value === NEW_PATIENT && (
+                                        <Input
+                                            aria-label="Nome da nova paciente"
+                                            value={choice.newName}
+                                            onChange={(e) => update(event.key, { newName: e.target.value })}
+                                            placeholder="Nome da paciente"
+                                        />
+                                    )}
+                                </div>
                             </div>
-                        </div>
-                    );
-                })}
-            </div>
-            <div className="sticky bottom-0 mt-4 flex justify-end gap-2 bg-background py-3">
-                <Button variant="outline" onClick={() => onOpenChange(false)}>
-                    Fechar
-                </Button>
-                <Button
-                    onClick={() => resolve.mutate({ decisions })}
-                    disabled={decisions.length === 0 || resolve.isPending}
-                    id="btn-google-review-save"
-                >
-                    {resolve.isPending ? "Importando..." : `Salvar ${decisions.length} ${decisions.length === 1 ? "decisão" : "decisões"}`}
-                </Button>
+                        );
+                    })}
+                </div>
+                <AppSheetFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                        Fechar
+                    </Button>
+                    <Button
+                        onClick={() => resolve.mutate({ decisions })}
+                        disabled={decisions.length === 0 || resolve.isPending}
+                        id="btn-google-review-save"
+                    >
+                        {resolve.isPending ? "Importando..." : `Salvar ${decisions.length} ${decisions.length === 1 ? "decisão" : "decisões"}`}
+                    </Button>
+                </AppSheetFooter>
             </div>
         </AppSheet>
     );

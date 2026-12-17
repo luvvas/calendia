@@ -1,3 +1,4 @@
+import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { logger } from "@/lib/logger";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -99,7 +100,7 @@ export function NewClinicForm({
     };
 
     return (
-        <Tabs defaultValue="dados" className="flex flex-col h-full w-full space-y-4">
+        <Tabs defaultValue="dados" className="flex flex-col h-full w-full gap-4">
             <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="dados">Dados</TabsTrigger>
                 <TabsTrigger value="salas" disabled={!initialData?.id}>
@@ -110,12 +111,12 @@ export function NewClinicForm({
                 </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="salas" className="flex-1 overflow-y-auto pt-1">
+            <TabsContent value="salas" className="flex-1 pt-1">
                 {initialData?.id && <ClinicRooms clinicId={initialData.id} rooms={initialData.rooms ?? []} />}
             </TabsContent>
 
-            <TabsContent value="dados" className="flex-1 overflow-y-auto">
-                <form onSubmit={handleSubmit(onSubmitForm)} className="flex flex-col space-y-4 pt-1">
+            <TabsContent value="dados" className="flex flex-1 flex-col">
+                <form onSubmit={handleSubmit(onSubmitForm)} className="flex flex-1 flex-col space-y-4 pt-1">
                     <div className="space-y-4">
                         <div className="space-y-1.5">
                             <Label htmlFor="name">Nome da Clínica</Label>
@@ -211,7 +212,7 @@ export function NewClinicForm({
                         </div>
                     </div>
 
-                    <div className="flex justify-end gap-2 border-t pt-4 w-full">
+                    <AppSheetFooter>
                         <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
                             Cancelar
                         </Button>
@@ -219,7 +220,7 @@ export function NewClinicForm({
                             {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
                             Salvar
                         </Button>
-                    </div>
+                    </AppSheetFooter>
                 </form>
             </TabsContent>
 

@@ -55,7 +55,7 @@ export function RegisterForm() {
                 setError(error.message || "Erro ao criar conta. Verifique os dados.");
                 return;
             }
-            toast.success("Conta criada com sucesso! Boas-vindas ao psy-manager.");
+            toast.success("Conta criada com sucesso! Boas-vindas à Calendia.");
             queryClient.clear();
             navigate("/inicio", { replace: true });
         } catch (err) {

@@ -1,3 +1,4 @@
+import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod/v3";
@@ -66,7 +67,7 @@ export function TransactionForm({ defaultType, initialData, onSave, onCancel }: 
     };
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-2">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col space-y-4 pt-2">
             <div className="space-y-1.5">
                 <Label htmlFor="type">Tipo</Label>
                 <Controller
@@ -169,7 +170,7 @@ export function TransactionForm({ defaultType, initialData, onSave, onCancel }: 
                 </div>
             </div>
 
-            <div className="flex justify-end gap-2 border-t pt-4 mt-4">
+            <AppSheetFooter>
                 <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
                     Cancelar
                 </Button>
@@ -177,7 +178,7 @@ export function TransactionForm({ defaultType, initialData, onSave, onCancel }: 
                     {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Salvar
                 </Button>
-            </div>
+            </AppSheetFooter>
         </form>
     );
 }

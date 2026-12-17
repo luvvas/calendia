@@ -16,25 +16,25 @@ export function StatsCards({ sessionsToday, sessionsWeek, patientCount, monthInc
             label: "Sessões hoje",
             value: sessionsToday,
             icon: CalendarDays,
-            color: "text-emerald-600 bg-emerald-500/10",
+            color: "text-accent-foreground bg-accent",
         },
         {
             label: "Sessões na semana",
             value: sessionsWeek,
             icon: CalendarRange,
-            color: "text-sky-600 bg-sky-500/10",
+            color: "text-primary bg-primary/10",
         },
         {
             label: "Pacientes",
             value: patientCount,
             icon: Users,
-            color: "text-violet-600 bg-violet-500/10",
+            color: "text-muted-foreground bg-secondary",
         },
         {
             label: "Receitas do mês",
             value: formatCurrency(monthIncome),
             icon: TrendingUp,
-            color: "text-amber-600 bg-amber-500/10",
+            color: "text-highlight-foreground bg-highlight",
         },
     ];
 

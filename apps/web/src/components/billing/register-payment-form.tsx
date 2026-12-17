@@ -1,3 +1,4 @@
+import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -74,7 +75,7 @@ export function RegisterPaymentForm({ patientId, onDone, onCancel }: RegisterPay
     const isSubmitting = registerMutation.isPending;
 
     return (
-        <form onSubmit={handleSubmit} className="flex flex-col h-full gap-4 py-2">
+        <form onSubmit={handleSubmit} className="flex flex-col h-full gap-4 pt-2">
             <div className="flex-1 space-y-4">
                 <div className="space-y-1.5">
                     <p className="text-sm font-medium">{data?.patient.nome ?? "Paciente"}</p>
@@ -137,7 +138,7 @@ export function RegisterPaymentForm({ patientId, onDone, onCancel }: RegisterPay
                 </p>
             </div>
 
-            <div className="flex justify-end gap-2 border-t pt-4">
+            <AppSheetFooter>
                 <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
                     Cancelar
                 </Button>
@@ -145,7 +146,7 @@ export function RegisterPaymentForm({ patientId, onDone, onCancel }: RegisterPay
                     {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
                     Registrar pagamento
                 </Button>
-            </div>
+            </AppSheetFooter>
         </form>
     );
 }
