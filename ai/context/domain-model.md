@@ -208,6 +208,39 @@ for e-mails not on the list (403, code `BETA_INVITE_REQUIRED`, message in pt-BR 
 by the register form). Existing accounts are not affected. Dev, tests and e2e leave
 it off.
 
+## App Access Log (Marco Civil)
+
+Table `app_access_log`, insert-only: `id`, `user_id` (text, nullable, **no FK**),
+`event` (`login`, `logout`, `login_falhou`, `acesso`), `email` (only for
+`login_falhou`: the e-mail typed, trimmed and lowercased), `ip` (full, from
+`cf-connecting-ip`, then `x-forwarded-for`, via `clientIp` in `lib/rate-limit.ts`),
+`porta` (source port, null unless `ACCESS_LOG_PORT_HEADER` is set), `user_agent`
+(cut at 512 chars), `created_at`. It is the provider's legal access record (Marco
+Civil art. 5º, VIII, and art. 15), not the clinical-record read log planned in
+`task-2fa-e-log-de-acesso.md`.
+
+- `login`: Better Auth `databaseHooks.session.create.after` (sign-in and sign-up,
+  which also opens a session).
+- `logout`: `databaseHooks.session.delete.after` when the endpoint path is
+  `/sign-out` (expired-session cleanup and account deletion do not count).
+- `login_falhou`: `hooks.after` on `/sign-in/email` when the endpoint returned an
+  `APIError` (wrong password, unknown e-mail, invalid body). Never the password.
+  Requests cut by the sign-in rate limiter (429) never reach Better Auth and are not
+  recorded.
+- `acesso`: `createContext` (tRPC) records at most one row per session id every 30
+  minutes (`AccessThrottle`, in memory; a login marks its session so the first
+  request after it does not repeat). An API restart can add one extra row per active
+  session; that is acceptable.
+- Writes go through `accessLogService.record`, which swallows and logs any error:
+  the record never breaks login, logout or a request.
+- Never stores the password, the session token, patient or clinical data.
+- Account deletion keeps the rows (no cascade); the daily cleanup in
+  `access-log.service.ts` deletes rows older than 6 months
+  (`ACCESS_LOG_RETENTION_MONTHS`), counted from `created_at`.
+- No tRPC procedure or route reads it, and `exportData` does not include it. Access
+  is only for whoever operates the server (SQL on the VPS), and disclosure only by
+  court order (art. 15, §3º).
+
 ## Event Store
 
 Table: `event_store`

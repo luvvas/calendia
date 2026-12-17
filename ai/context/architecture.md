@@ -33,7 +33,10 @@ Typical route pattern:
 ## Authentication And Authorization
 
 - Better Auth uses Drizzle and the auth tables in `schema.ts`.
-- `createContext` loads the current Better Auth session from request headers.
+- `createContext` loads the current Better Auth session from request headers and,
+  for a valid session, records an `acesso` row in `app_access_log` (at most one per
+  session every 30 minutes). Login, failed login and logout are recorded by Better
+  Auth hooks in `lib/auth.ts`. See "App Access Log" in `domain-model.md`.
 - `protectedProcedure` rejects unauthenticated requests.
 - Most business data should be scoped by `ctx.session.user.id`.
 - Be careful with clinic actions and shared clinic data; do not expose or mutate
@@ -64,6 +67,11 @@ would not double-send. The lock is released with `pg_advisory_unlock` at the end
 not start it, so the integration tests drive `runCycle(now)` by hand. Follow-up
 jobs (WhatsApp reminders, recurring instruments) should reuse this loop and lock
 pattern.
+
+`accessLogService.start()` (`apps/api/src/services/access-log.service.ts`) follows the
+same pattern for the access log cleanup: runs once at boot and then every 24 h,
+takes `pg_try_advisory_lock(ACCESS_LOG_CLEANUP_LOCK_KEY)` and deletes
+`app_access_log` rows older than 6 months. Tests drive `runCleanup(now)` by hand.
 
 ## Service-Based Modules
 
