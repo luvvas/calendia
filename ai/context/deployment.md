@@ -43,11 +43,122 @@ bun run dev
 - Sign-up is invite-only in production (`BETA_INVITE_ONLY`, default `true` in
   `docker-compose.prod.yml`). Invite with
   `docker compose -f docker-compose.prod.yml exec api bun src/db/beta-invite.ts add <email>`.
-- E-mail: forgot-password needs the `SMTP_*` variables in `PROD_ENV_FILE`; without
-  `SMTP_HOST` the API only logs `[email] SMTP não configurado` and the user still
-  sees the success message.
+- E-mail: forgot-password and session reminders need the `SMTP_*` variables in
+  `PROD_ENV_FILE`. **SMTP is not configured in production yet**, so neither is sent
+  today. Without `SMTP_HOST` the forgot-password flow only logs
+  `[email] SMTP não configurado` (the user still sees the success message), and the
+  reminder scheduler logs `[lembrete] SMTP não configurado` once at startup and
+  `[email] SMTP não configurado. Lembrete do agendamento <id> ...` once per
+  appointment, never marks `reminderSentAt` and keeps retrying until the session
+  starts. See "Activating e-mail in production" below.
 - Backups: `scripts/backup-db.sh` (cron, 03:00) → `pg_dump | gzip [| age]` →
   separate R2 bucket with a 90-day lifecycle rule.
+
+## Activating E-mail In Production
+
+Pending: it depends on the final domain, which depends on the app name
+(`ai/tasks/task-go-to-market.md`). No value below is decided yet.
+
+1. Pick an SMTP provider with no new paid service (the task's constraint: a free
+   tier or a mailbox the project already has).
+2. Fill in `PROD_ENV_FILE` (template `.env.prod.example`): `SMTP_HOST`,
+   `SMTP_PORT`, `SMTP_SECURE` (`true` only for implicit TLS, usually port 465),
+   `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` with an address on the final domain.
+   `docker-compose.prod.yml` already passes them to the API; the next deploy picks
+   them up.
+3. Once the domain exists, in the Cloudflare DNS for it:
+   - SPF: a `TXT` on the sending domain with the `include:` the provider documents,
+     ending in `~all` or `-all`. One SPF record per name.
+   - DKIM: the `TXT`/`CNAME` selector records the provider generates.
+   - DMARC: a `TXT` at `_dmarc.<domain>`, starting with `p=none` and an `rua=`
+     mailbox to read reports, then moving to `quarantine`/`reject`.
+   - DNS only (grey cloud) on those records; they are not proxied.
+4. Check: request a password reset for your own account and turn a reminder on for a
+   test patient with your own e-mail; look at the API logs
+   (`docker compose -f docker-compose.prod.yml logs api`) and at the headers of the
+   received message (SPF/DKIM/DMARC `pass`).
+
+Until then the scheduler runs harmlessly: it only reads due appointments and logs.
+
+## Secret Rotation
+
+The runbook for every secret is still pending (phase 1 of
+`ai/tasks/task-key-rotation.md`, to be validated against the VPS). Only
+`ENCRYPTION_KEY` is covered so far.
+
+### `ENCRYPTION_KEY` (key ring + `db:reencrypt`)
+
+`apps/api/src/lib/encryption.ts` reads `ENCRYPTION_KEYS` (comma-separated,
+newest first) or, when it is empty, the single `ENCRYPTION_KEY`. Setting both is
+a boot error (`env-check.ts`), so an old key can never be silently shadowed.
+`encrypt()` always uses the first key; `decrypt()` tries each key in order (the
+AES-GCM tag rejects a wrong key). The ciphertext format did not change (`v1:`,
+no key id).
+
+`bun run db:reencrypt` (`apps/api/src/db/reencrypt.ts`, logic in
+`src/lib/reencrypt.ts`) rewrites every encrypted value that is not on the first
+key. What it covers — every column the app encrypts, not only patient and
+appointment, because any value left on the old key blocks its removal:
+
+- `patient` (all PII columns), `appointment.notes`;
+- `event_store.data.__enc` (the whole event payload is one ciphertext);
+- `user.cpf`, `document.title/content`, `clinical_record.title/text_content`,
+  `financial_transaction.description`, `account.access_token/refresh_token`.
+
+**Projection and events are both rewritten.** Aggregates are rehydrated by
+decrypting every past event on each command (`cqrsEventStore.getEvents`), so
+events left on the old key would make that key permanent: removing it would
+break every patient/appointment command. The rewrite only replaces the
+`__enc` envelope (same plaintext JSON, same id, version, type, metadata and
+`created_at`), so the events still record the same facts and replay gives the
+same state. It is a storage-level operation, not a domain write, which is why it
+bypasses the CQRS commands; projections are re-encrypted in place, not rebuilt
+by replay.
+
+Safety: one transaction that takes `SHARE ROW EXCLUSIVE` locks on those tables
+(`lock_timeout` 10s), counts rows and values per
+key, aborts without writing if any value that looks encrypted decrypts with no
+key, rewrites, verifies each new ciphertext round-trips on key 1, recounts
+(same rows, same encrypted/plaintext counts, all on key 1) and only then
+commits. Any problem rolls everything back. It is idempotent (values already on
+key 1 are skipped). `--dry-run` runs the same scan in a read-only transaction.
+Values that do not look encrypted (legacy plaintext) are counted and left
+alone (only `v1:` values, or legacy 3-part values with a 12-byte IV and 16-byte
+tag, count as ciphertext). Output never prints values, only table, column, row
+id and an 8-hex `sha256` fingerprint of each key, so the operator can confirm
+key 1 is the new one.
+
+While the transaction runs, writes to those tables wait, and enough waiting
+writes can exhaust the API's connection pool (postgres-js default 10) and stall
+reads too. Run it outside office hours; with today's volume it takes seconds.
+
+Procedure (never swap the key in one step):
+
+1. Generate the new key: `openssl rand -base64 32`. Keep it, and later the old
+   one, in the personal vault — never in the repo or CI logs.
+2. In `PROD_ENV_FILE`, **replace** the `ENCRYPTION_KEY=` line with
+   `ENCRYPTION_KEYS=<new>,<old>` and deploy. From now on new writes use the new
+   key and both decrypt.
+3. Backup: `bash ~/psy-manager/scripts/backup-db.sh` and confirm the object in R2.
+4. On the VPS:
+   `docker compose -f docker-compose.prod.yml exec api bun src/db/reencrypt.ts --dry-run`
+   — expect zero failures and the counts on key 2. Check that the printed
+   fingerprint of key 1 matches the new key:
+   `printf %s '<new>' | base64 -d | sha256sum | cut -c1-8`. If it shows the old
+   one, the order is wrong: stop and fix `ENCRYPTION_KEYS`.
+5. Outside office hours, the same command without `--dry-run`. Expect "Conferência ok" and everything on key 1.
+6. Run `--dry-run` again: "Valores a regravar: 0".
+7. In `PROD_ENV_FILE`, set `ENCRYPTION_KEYS=<new>` (or go back to
+   `ENCRYPTION_KEY=<new>`), deploy, and open a patient, an appointment, a
+   clinical record and a document to confirm they read.
+8. Keep the old key in the vault for 90 days: backups taken before step 5 (R2
+   lifecycle) only restore with it.
+
+Before the first production run, rehearse on a restored dump locally:
+`ENCRYPTION_KEY= ENCRYPTION_KEYS=<new>,<old> DATABASE_URL=<local> bun run db:reencrypt --dry-run`,
+then without the flag, then `--dry-run` with only `<new>`. The empty
+`ENCRYPTION_KEY=` matters locally: the script loads the root `.env`, and dotenv
+does not override a variable that is already set, even to empty.
 
 ## GitHub Actions
 

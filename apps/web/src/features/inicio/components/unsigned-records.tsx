@@ -41,7 +41,7 @@ export function UnsignedRecords({ records, hiddenCount, isLoading }: UnsignedRec
                             className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50"
                             title="Abrir prontuário"
                         >
-                            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600">
+                            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                 <ClipboardList className="size-4" />
                             </div>
                             <div className="min-w-0 flex-1">

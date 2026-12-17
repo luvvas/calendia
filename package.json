@@ -24,6 +24,7 @@
     "db:push": "bun run --filter @psy-manager/api db:push",
     "db:studio": "bun run --filter @psy-manager/api db:studio",
     "db:seed": "bun run --filter @psy-manager/api db:seed",
+    "db:reencrypt": "bun run --filter @psy-manager/api db:reencrypt --",
     "beta:convidar": "bun run --filter @psy-manager/api beta:convidar",
     "beta:desconvidar": "bun run --filter @psy-manager/api beta:desconvidar",
     "beta:convidados": "bun run --filter @psy-manager/api beta:convidados",
@@ -36,6 +37,7 @@
     "typescript": "^5.8.3"
   },
   "overrides": {
-    "shell-quote": "1.8.4"
+    "shell-quote": "1.8.4",
+    "cross-spawn": "7.1.2"
   }
 }
