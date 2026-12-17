@@ -29,20 +29,20 @@ NOME DO APP  (decisão de produto)
 - [ ] Verificar domínio (`.com.br` / `.com`) e conflito de marca antes de fechar
 
 ### 1. Domínio
-O app já roda em `app.<dominio>` via Tunnel (domínio da migração; ver
-`docs/progress/15-saida-aws-cloudflare.md`, passo 1).
-- [ ] Se o domínio definitivo for outro: registrar (Cloudflare Registrar = preço de
-      custo), adicionar à Cloudflare, nova rota pública no Tunnel, e trocar
-      `BETTER_AUTH_URL`, `PUBLIC_URL`, `ALLOWED_ORIGINS`, `GOOGLE_REDIRECT_URI` no
-      `PROD_ENV_FILE`, o CORS do bucket R2 e a URI autorizada no Google Cloud
-- [ ] Redirecionar o domínio antigo (Redirect Rule) por um tempo
+- [x] `calendia.app.br` registrado no registro.br (vence em 16/12/2027), zona na
+      Cloudflare, rotas no Tunnel (`calendia.app.br`, `www`, `ssh`), `PROD_ENV_FILE`,
+      CORS do R2 e OAuth do Google trocados (17/12/2026). Detalhes em
+      `ai/context/deployment.md`.
+- [x] Domínio antigo: ninguém usava, então foi desligado em vez de redirecionado. O
+      `lucasmachado.cloud` não aponta mais para a VPS.
+- [ ] `usecalendia.com.br` para divulgação (opcional).
 - TLS é automático na Cloudflare; não há certificado para emitir.
 
 ### 2. E-mail de suporte
 - [ ] `suporte@dominio` via **Cloudflare Email Routing** (grátis, só recebe e encaminha)
-- [ ] `privacidade@calendia.app.br` e `contato@calendia.app.br` precisam existir antes do
-      lançamento: a política de privacidade (canal do encarregado, LGPD) e os termos de uso
-      já apontam para eles
+- [x] `privacidade@calendia.app.br` e `contato@calendia.app.br` encaminham para o
+      mantenedor (Email Routing); `noreply@` descarta. São os endereços citados na
+      política de privacidade e nos termos de uso.
 - Responder "como" o domínio exige um provedor de envio (passo 3).
 
 ### 3. SMTP

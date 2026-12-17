@@ -37,17 +37,21 @@ e o que falta.
       item ativo, coral só nos botões; telas públicas em nude liso com marca d'água da
       flor. Antes foram descartados: verde-escuro, terracota/creme (cara de Claude) e
       paletas com degradê/pastel (infantis).
-- [ ] Registrar `calendia.app.br` (e `usecalendia.com.br`) no registro.br.
-- [ ] Cloudflare: adicionar a zona, rota do Tunnel `app.calendia.app.br`, Access do
-      SSH no novo hostname, SSL/HSTS/WAF/rate limit como na zona atual.
-- [ ] `PROD_ENV_FILE`: URLs públicas (auth, web, CORS) e `SMTP_FROM` de produção.
-- [ ] Google OAuth: origens e redirect novos; tela de consentimento com nome
+- [x] Registrar `calendia.app.br` no registro.br (17/12/2026). `usecalendia.com.br`
+      ficou para depois.
+- [x] Cloudflare: zona, rotas do Tunnel (`calendia.app.br`, `www`, `ssh`), Access do
+      SSH no novo hostname, SSL/HSTS/WAF/rate limit como na zona antiga. O app ficou
+      no domínio raiz, sem `app.`.
+- [x] `PROD_ENV_FILE`: URLs públicas (auth, web, CORS, Google). `SMTP_FROM` espera
+      o provedor de envio.
+- [x] Google OAuth: origem e redirect novos; tela de consentimento com nome
       "Calendia" e logo.
-- [ ] CORS do bucket de documentos no R2 para a nova origem.
-- [ ] Redirecionar `app.lucasmachado.cloud` para o novo domínio por um período.
-- [ ] E-mail: caixas `contato@`, `privacidade@` e `noreply@` (Cloudflare Email
-      Routing é grátis), SPF/DKIM/DMARC para o remetente. Até lá, os endereços
-      citados nos Termos e na Política não recebem nada.
+- [x] CORS do bucket de documentos no R2 para a nova origem.
+- [x] `app.lucasmachado.cloud` desligado (sem usuários, não precisou de redirect).
+- [x] E-mail: `contato@` e `privacidade@` encaminham pelo Cloudflare Email Routing,
+      `noreply@` descarta.
+- [ ] Envio: provedor SMTP, SPF com o `include:` dele, DKIM e DMARC. O Cloudflare
+      Email Sending (plano gratuito do Workers) é uma opção a avaliar.
 
 ### 2. Ícones, instalação e compartilhamento
 
