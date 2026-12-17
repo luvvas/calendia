@@ -19,18 +19,42 @@ bun run dev
 
 > Production left AWS in November 2026 (PR #45; runbook in the maintainer's local notes,
 > outside git). Nothing runs on AWS anymore.
+>
+> Domain: `calendia.app.br` since December 2026 (registro.br, nameservers on
+> Cloudflare). The old `lucasmachado.cloud` no longer routes anything to the VPS;
+> it is the maintainer's personal domain now.
 
 - One VPS (Hostinger KVM 1, São Paulo, Ubuntu 24.04) running Docker Compose:
   `db` (`postgres:17-alpine`), `api` and `web` (nginx serving the Vite build and
   proxying `/api`, `/trpc`, `/ws` to the API).
 - **No inbound ports.** `cloudflared` runs as a host systemd service (not in
-  Compose, so SSH survives a broken Docker) and routes `app.<domain>` →
-  `localhost:8080` (the only published port, bound to 127.0.0.1) and
-  `ssh.<domain>` → `localhost:22`, the latter behind Cloudflare Access.
+  Compose, so SSH survives a broken Docker). The tunnel is managed in the
+  Cloudflare dashboard (tunnel `psy-manager`, Published application routes):
+  `calendia.app.br` and `www.calendia.app.br` → `http://localhost:8080` (the only
+  published port, bound to 127.0.0.1) and `ssh.calendia.app.br` →
+  `ssh://localhost:22`, the latter behind a Cloudflare Access application.
+- Deploy reaches the VPS through `ssh.calendia.app.br` (`VPS_SSH_HOST`) with an
+  Access service token (`CF_ACCESS_CLIENT_ID`/`CF_ACCESS_CLIENT_SECRET`).
+  `VPS_SSH_KNOWN_HOSTS` holds the host key under that exact name, so renaming
+  the SSH hostname means updating both secrets. A maintainer machine needs
+  `ProxyCommand cloudflared access ssh --hostname %h` for that host in
+  `~/.ssh/config`; a plain `ssh` hangs because port 22 is not reachable.
 - SPA and API share one origin, which keeps the session cookie `SameSite=Lax`.
   The web build leaves `VITE_API_URL` empty on purpose.
-- Cloudflare in front: TLS, WAF managed rules, Bot Fight Mode, a rate-limit rule
-  on sign-in, cache rules (bypass `/api`, `/trpc`, `/ws`).
+- Cloudflare in front (zone `calendia.app.br`, Free plan): Always Use HTTPS, HSTS
+  (1 month, includeSubDomains, no preload), minimum TLS 1.2, the free managed
+  WAF ruleset, Bot Fight Mode, one rate-limit rule on `/api/auth/sign-in`, a
+  cache rule that bypasses `/api`, `/trpc`, `/ws`, and a 301 redirect rule
+  `www` → apex that keeps path and query string.
+- The public origin `https://calendia.app.br` appears in four places that must
+  change together: `BETTER_AUTH_URL`, `PUBLIC_URL`, `ALLOWED_ORIGINS` and
+  `GOOGLE_REDIRECT_URI` in `PROD_ENV_FILE`; the Google OAuth client (JavaScript
+  origin and `/google-callback` redirect); and the CORS policy of the R2
+  documents bucket. Better Auth trusts only `BETTER_AUTH_URL`, so after a switch
+  the old origin gets 403 on sign-in.
+- Mailboxes: Cloudflare Email Routing forwards `contato@` and `privacidade@` to
+  the maintainer and drops `noreply@`. It only receives; sending is the SMTP
+  section below.
 - Client IP comes from `cf-connecting-ip` (trusted because the origin is only
   reachable through the Tunnel).
 - Documents: Cloudflare R2 through the S3 SDK (`S3_*` env vars, token scoped to
@@ -56,21 +80,24 @@ bun run dev
 
 ## Activating E-mail In Production
 
-Pending: it depends on the final domain, which depends on the app name
-(`ai/tasks/task-go-to-market.md`). No value below is decided yet.
+Pending: the domain exists (`calendia.app.br`), the SMTP provider is not chosen
+yet. The zone already has Email Routing records: 3 MX, an SPF `TXT`
+(`v=spf1 include:_spf.mx.cloudflare.net ~all`) and a DKIM `TXT`
+(`cf2024-1._domainkey`). A sending provider must be added to that same SPF record,
+never a second one.
 
 1. Pick an SMTP provider with no new paid service (the task's constraint: a free
    tier or a mailbox the project already has).
 2. Fill in `PROD_ENV_FILE` (template `.env.prod.example`): `SMTP_HOST`,
    `SMTP_PORT`, `SMTP_SECURE` (`true` only for implicit TLS, usually port 465),
-   `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` with an address on the final domain.
+   `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` (`"Calendia <noreply@calendia.app.br>"`).
    `docker-compose.prod.yml` already passes them to the API; the next deploy picks
    them up.
-3. Once the domain exists, in the Cloudflare DNS for it:
-   - SPF: a `TXT` on the sending domain with the `include:` the provider documents,
-     ending in `~all` or `-all`. One SPF record per name.
+3. In the Cloudflare DNS of `calendia.app.br`:
+   - SPF: add the provider's `include:` to the existing record, keeping
+     `include:_spf.mx.cloudflare.net`.
    - DKIM: the `TXT`/`CNAME` selector records the provider generates.
-   - DMARC: a `TXT` at `_dmarc.<domain>`, starting with `p=none` and an `rua=`
+   - DMARC: a `TXT` at `_dmarc.calendia.app.br`, starting with `p=none` and an `rua=`
      mailbox to read reports, then moving to `quarantine`/`reject`.
    - DNS only (grey cloud) on those records; they are not proxied.
 4. Check: request a password reset for your own account and turn a reminder on for a
