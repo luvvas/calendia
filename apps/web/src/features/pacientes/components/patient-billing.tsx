@@ -161,7 +161,7 @@ export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientB
             city: me?.city,
             address: me ? professionalAddress(me) : null,
         });
-        if (ok && !me?.cpf) toast.info("Cadastre seu CPF no perfil para ele sair no recibo.");
+        if (ok && !me?.cpf) toast.info("Cadastre seu CPF em Perfil → Recibos para ele sair no recibo.");
         if (!ok) toast.error("O navegador bloqueou a janela do recibo. Permita pop-ups para este site.");
     };
 

@@ -68,8 +68,8 @@ Google Calendar support lives in:
 - `apps/web/src/features/agendamento/page.tsx`
 
 The sync reads the primary calendar over a per-psychologist window
-(`user.googleSyncDaysBack`/`googleSyncDaysAhead`, default 30/90, set in the
-profile's Expediente tab) and never imports on its own guess. Each series (`recurringEventId`, or the
+(`user.googleSyncDaysBack`/`googleSyncDaysAhead`, default 30/90, set in
+"Período da sincronização" in the agenda's Google menu, `google-sync-period-dialog.tsx`) and never imports on its own guess. Each series (`recurringEventId`, or the
 event id for single events) gets one decision in `google_event_link`: a patient
 (imports every occurrence, now and in later syncs) or `patientId: null`
 (ignored, never shown again). Undecided series come back as `pending` for the

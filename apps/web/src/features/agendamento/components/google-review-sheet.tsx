@@ -79,14 +79,18 @@ export function GoogleReviewSheet({ pending, open, onOpenChange, onResolved }: G
                         return (
                             <div key={event.key} className="flex flex-col gap-2 rounded-lg border p-3">
                                 <div className="flex items-start justify-between gap-3">
-                                    <p className="min-w-0 break-words text-sm font-medium">{event.title}</p>
+                                    <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
+                                        <span className="break-words font-medium">{event.title}</span>
+                                        <span className="whitespace-nowrap text-xs text-muted-foreground">
+                                            {whenLabel(event)}
+                                        </span>
+                                    </p>
                                     {event.occurrences > 1 && (
                                         <Badge variant="secondary" className="shrink-0">
                                             {event.occurrences} sessões
                                         </Badge>
                                     )}
                                 </div>
-                                <p className="text-xs text-muted-foreground">{whenLabel(event)}</p>
                                 <div className="grid gap-2">
                                     <Select value={choice?.value ?? LATER} onValueChange={(value) => update(event.key, { value })}>
                                         <SelectTrigger aria-label={`Paciente de ${event.title}`} className="w-full">
