@@ -1,10 +1,24 @@
+import type { Page } from "@playwright/test";
 import { expect, test, trpc } from "./fixtures";
+
+async function boardPixelIsInk(target: Page, x: number, y: number) {
+    return target.getByRole("img", { name: "Quadro" }).evaluate(
+        (canvas, [px, py]) => {
+            const el = canvas as HTMLCanvasElement;
+            const ctx = el.getContext("2d");
+            if (!ctx) return false;
+            const [r, g, b] = ctx.getImageData(Math.floor(px * el.width), Math.floor(py * el.height), 1, 1).data;
+            return r < 128 && g < 128 && b < 128;
+        },
+        [x, y] as const
+    );
+}
 
 function hhmm(date: Date) {
     return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-test("teleconsulta: psicóloga inicia, paciente entra pelo link público e a sessão é encerrada", async ({ page, browser, psychologist }) => {
+test("teleconsulta: psicóloga inicia, paciente entra pelo link público, conversam pelo chat, veem o quadro e a sessão é encerrada", async ({ page, browser, psychologist }) => {
     const now = new Date();
     test.skip(now.getHours() === 0 || now.getHours() === 23, "janela perto da meia-noite");
 
@@ -35,6 +49,8 @@ test("teleconsulta: psicóloga inicia, paciente entra pelo link público e a ses
 
     const patientContext = await browser.newContext({
         permissions: ["camera", "microphone"],
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
         extraHTTPHeaders: { "cf-connecting-ip": "10.250.0.1" },
     });
     const patient = await patientContext.newPage();
@@ -45,6 +61,88 @@ test("teleconsulta: psicóloga inicia, paciente entra pelo link público e a ses
 
     await expect(page.getByText("Aguardando conexão...")).toBeHidden({ timeout: 20_000 });
     await expect(patient.getByText(/Aguardando conexão|Conectando/)).toBeHidden({ timeout: 20_000 });
+
+    const selfView = page.getByRole("button", { name: /^Sua câmera/ });
+    await expect(selfView).toHaveAttribute("data-corner", "bottom-right");
+    const box = await selfView.boundingBox();
+    if (!box) throw new Error("miniatura sem posição");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(120, 140, { steps: 8 });
+    await page.mouse.up();
+    await expect(selfView).toHaveAttribute("data-corner", "top-left");
+    expect(await page.evaluate(() => localStorage.getItem("calendia:consulta:self-view"))).toContain("top-left");
+
+    const before = await selfView.boundingBox();
+    if (!before) throw new Error("miniatura sem posição");
+    await selfView.hover();
+    await page.mouse.move(before.x + before.width - 8, before.y + before.height - 8);
+    await page.mouse.down();
+    await page.mouse.move(before.x + before.width + 92, before.y + before.height - 8, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(async () => (await selfView.boundingBox())?.width ?? 0).toBeGreaterThan(before.width + 80);
+    await expect(selfView).toHaveAttribute("data-corner", "top-left");
+
+    await page.getByRole("button", { name: "Layout" }).click();
+    await page.getByRole("menuitem", { name: "Lado a lado" }).click();
+    await expect(selfView).toHaveCount(0);
+    await expect(page.locator("video")).toHaveCount(2);
+    await page.getByRole("button", { name: "Layout" }).click();
+    await page.getByRole("menuitem", { name: "Destaque" }).click();
+    await expect(selfView).toBeVisible();
+
+    await expect(patient.getByRole("button", { name: "Compartilhar a tela" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Compartilhar a tela" }).click();
+    await expect(page.getByText("A aba do navegador não pode ser compartilhada.")).toBeVisible();
+    await page.getByRole("button", { name: "Escolher o que compartilhar" }).click();
+    await expect(page.getByText("Você está compartilhando a tela")).toBeVisible();
+    await expect(patient.locator("video").first()).toHaveClass(/object-contain/);
+    await page.getByRole("button", { name: "Parar de compartilhar a tela" }).click();
+    await expect(page.getByText("Você está compartilhando a tela")).toBeHidden();
+    await expect(patient.locator("video").first()).toHaveClass(/object-cover/);
+
+    await page.getByRole("button", { name: "Chat", exact: true }).click();
+    await expect(page.getByText("As mensagens não são salvas e somem quando a chamada termina.")).toBeVisible();
+    await page.getByLabel("Mensagem", { exact: true }).fill("Oi, Paula! Material em https://cvv.org.br");
+    await page.getByRole("button", { name: "Enviar mensagem" }).click();
+
+    await expect(patient.getByRole("button", { name: "Chat, 1 nova(s)" })).toBeVisible();
+    await patient.getByRole("button", { name: /^Chat/ }).click();
+    await expect(patient.getByRole("link", { name: "https://cvv.org.br" })).toHaveAttribute("href", "https://cvv.org.br");
+    await patient.getByLabel("Mensagem", { exact: true }).fill("Recebi, obrigada!");
+    await patient.getByLabel("Mensagem", { exact: true }).press("Enter");
+    await expect(page.getByText("Recebi, obrigada!")).toBeVisible();
+    await patient.getByRole("button", { name: "Fechar chat" }).click();
+    await page.getByRole("button", { name: "Fechar chat" }).click();
+
+    await expect(patient.getByRole("button", { name: "Abrir quadro" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Abrir quadro" }).click();
+    const canvas = page.getByRole("img", { name: "Quadro" });
+    const area = await canvas.boundingBox();
+    if (!area) throw new Error("quadro sem posição");
+    await page.mouse.move(area.x + area.width * 0.2, area.y + area.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(area.x + area.width * 0.8, area.y + area.height * 0.5, { steps: 12 });
+    await page.mouse.up();
+
+    await expect(patient.getByRole("img", { name: "Quadro" })).toBeVisible();
+    await expect.poll(() => boardPixelIsInk(patient, 0.5, 0.5), { timeout: 2_000 }).toBe(true);
+    expect(await boardPixelIsInk(patient, 0.5, 0.2)).toBe(false);
+    await expect(patient.getByRole("button", { name: "Limpar" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Limpar" }).click();
+    await expect.poll(() => boardPixelIsInk(patient, 0.5, 0.5)).toBe(false);
+    await page.getByRole("button", { name: "Fechar quadro" }).first().click();
+    await expect(patient.getByRole("img", { name: "Quadro" })).toBeHidden();
+
+    await patient.getByRole("button", { name: "Encerrar" }).click();
+    await patient.getByRole("button", { name: "Entrar na consulta" }).click();
+    await expect(patient.getByText(/Aguardando conexão|Conectando/)).toBeHidden({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Chat", exact: true }).click();
+    await expect(page.getByText("Recebi, obrigada!")).toBeVisible();
+    await page.getByLabel("Mensagem", { exact: true }).fill("Voltou?");
+    await page.getByLabel("Mensagem", { exact: true }).press("Enter");
+    await expect(patient.getByRole("button", { name: "Chat, 1 nova(s)" })).toBeVisible();
 
     await page.getByRole("button", { name: "Encerrar" }).click();
     await expect(page).toHaveURL(/\/agendamento$/);

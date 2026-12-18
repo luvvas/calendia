@@ -22,7 +22,20 @@ export function PsychologistPage() {
 
     const endMutation = trpc.videoSession.end.useMutation();
 
-    const { localStream, remoteStream, status, errorMessage, startCall, endCall, switchDevice } = useWebRtcCall({
+    const {
+        localStream,
+        remoteStream,
+        status,
+        errorMessage,
+        startCall,
+        endCall,
+        switchDevice,
+        channel,
+        isSharingScreen,
+        remoteSharingScreen,
+        startScreenShare,
+        stopScreenShare,
+    } = useWebRtcCall({
         sessionId: sessionId!,
         role: "psychologist",
         joinToken: wsAuthToken,
@@ -79,10 +92,16 @@ export function PsychologistPage() {
 
     return (
         <ConsultaRoom
+            role="psychologist"
             localStream={localStream}
             remoteStream={remoteStream}
             status={status}
             errorMessage={errorMessage}
+            channel={channel}
+            isSharingScreen={isSharingScreen}
+            remoteSharingScreen={remoteSharingScreen}
+            onStartScreenShare={startScreenShare}
+            onStopScreenShare={stopScreenShare}
             patientJoinUrl={patientJoinUrl}
             onSwitchAudioDevice={(deviceId) => switchDevice("audioinput", deviceId)}
             onSwitchVideoDevice={(deviceId) => switchDevice("videoinput", deviceId)}
