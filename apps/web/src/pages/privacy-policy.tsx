@@ -172,10 +172,24 @@ export function PrivacyPolicyPage() {
                 </p>
                 <ul className="list-disc list-inside space-y-1 pl-2">
                     <li>
-                        <strong className="text-foreground">AWS (Amazon Web Services):</strong>{" "}
-                        hospedagem de arquivos (S3) e banco de dados (RDS PostgreSQL), localizados
-                        na região us-east-1 (EUA). Dados transferidos internacionalmente com base
-                        no art. 33, IX da LGPD — necessário para execução do serviço.
+                        <strong className="text-foreground">Hostinger:</strong> servidor (VPS)
+                        onde rodam a aplicação e o banco de dados, localizado em São Paulo
+                        (Brasil).
+                    </li>
+                    <li>
+                        <strong className="text-foreground">Cloudflare:</strong> armazenamento dos
+                        arquivos enviados (PDFs) e das cópias de backup do banco (R2), proteção e
+                        acesso de rede ao servidor, retransmissão das videochamadas quando a
+                        conexão direta não é possível (TURN) e recebimento dos e-mails de
+                        contato. A Cloudflare opera infraestrutura global, então pode haver
+                        transferência internacional, com base no art. 33, IX da LGPD (necessária
+                        para a execução do serviço).
+                    </li>
+                    <li>
+                        <strong className="text-foreground">Resend:</strong> envio dos e-mails do
+                        sistema (redefinição de senha, troca de e-mail e lembretes de sessão),
+                        pela região de São Paulo. A empresa é dos EUA, o que pode envolver
+                        transferência internacional (art. 33, IX da LGPD).
                     </li>
                     <li>
                         <strong className="text-foreground">Sentry:</strong> monitoramento de
@@ -268,10 +282,12 @@ export function PrivacyPolicyPage() {
                 <ul className="list-disc list-inside space-y-1 pl-2">
                     <li>Dados de conta são mantidos enquanto a conta estiver ativa.</li>
                     <li>
-                        Após a exclusão da conta, todos os dados pessoais são removidos em até{" "}
-                        <strong className="text-foreground">30 dias</strong> dos sistemas de
-                        produção e backups rotativos — incluindo arquivos armazenados em S3. Ficam
-                        ressalvadas as retenções por obrigação legal descritas abaixo.
+                        Após a exclusão da conta, todos os dados pessoais, incluindo os arquivos
+                        enviados, são removidos dos sistemas de produção em até{" "}
+                        <strong className="text-foreground">30 dias</strong> e das cópias de
+                        backup em até <strong className="text-foreground">90 dias</strong>,
+                        quando elas expiram. Ficam ressalvadas as retenções por obrigação legal
+                        descritas abaixo.
                     </li>
                     <li>
                         Prontuários <em>finalizados</em> estão sujeitos à obrigação legal de
@@ -411,7 +427,7 @@ export function PrivacyPolicyPage() {
                         <strong className="text-foreground">
                             URLs pré-assinadas de curta duração
                         </strong>{" "}
-                        (AWS S3), nunca por links públicos permanentes.
+                        (Cloudflare R2), nunca por links públicos permanentes.
                     </li>
                     <li>
                         Dados de cada psicólogo{" "}
