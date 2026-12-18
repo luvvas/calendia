@@ -11,6 +11,7 @@ import {
 } from "../src/features/consulta/lib/call-protocol";
 import { splitChatLinks } from "../src/features/consulta/lib/chat-links";
 import { fitBoard } from "../src/features/consulta/lib/draw-board";
+import { sameView, visibleFrame } from "../src/features/consulta/lib/framing";
 import {
     DEFAULT_SELF_VIEW,
     SELF_VIEW_MAX_WIDTH,
@@ -63,6 +64,13 @@ describe("parseChannelMessage", () => {
         expect(parseChannelMessage(JSON.stringify({ t: "clear" }))).toEqual({ t: "clear" });
         expect(parseChannelMessage(JSON.stringify({ t: "screen", active: false }))).toEqual({ t: "screen", active: false });
         expect(parseChannelMessage(JSON.stringify({ t: "bye" }))).toEqual({ t: "bye" });
+        expect(parseChannelMessage(JSON.stringify({ t: "view", aspect: 0.46213, fit: "cover" }))).toEqual({
+            t: "view",
+            aspect: 0.462,
+            fit: "cover",
+        });
+        expect(parseChannelMessage(JSON.stringify({ t: "view", aspect: 40, fit: "cover" }))).toBeNull();
+        expect(parseChannelMessage(JSON.stringify({ t: "view", aspect: 1, fit: "stretch" }))).toBeNull();
     });
 });
 
@@ -141,5 +149,33 @@ describe("posição da própria câmera", () => {
         expect(fitWidthToStage(200, 1280)).toBe(200);
         expect(fitWidthToStage(200, 0)).toBe(200);
         expect(clampWidth(Number.NaN)).toBe(DEFAULT_SELF_VIEW.width);
+    });
+});
+
+describe("moldura do enquadramento", () => {
+    test("celular em pé vendo câmera 16:9 cortada: faixa central na miniatura 16:9", () => {
+        const frame = visibleFrame(16 / 9, 16 / 9, 9 / 16, "cover");
+        expect(frame?.width).toBeCloseTo(0.3164, 3);
+        expect(frame?.height).toBe(1);
+        expect(frame?.left).toBeCloseTo((1 - 0.3164) / 2, 3);
+        expect(frame?.top).toBe(0);
+    });
+
+    test("câmera 4:3 numa miniatura 16:9 desconta o que a própria miniatura já corta", () => {
+        const frame = visibleFrame(4 / 3, 16 / 9, 390 / 844, "cover");
+        expect(frame?.width).toBeCloseTo(0.3466, 3);
+        expect(frame?.height).toBe(1);
+    });
+
+    test("sem moldura quando o outro lado vê a imagem inteira ou quase inteira", () => {
+        expect(visibleFrame(16 / 9, 16 / 9, 9 / 16, "contain")).toBeNull();
+        expect(visibleFrame(16 / 9, 16 / 9, 1.6, "cover")).toBeNull();
+        expect(visibleFrame(16 / 9, 16 / 9, Number.NaN, "cover")).toBeNull();
+    });
+
+    test("sameView ignora variações pequenas de tamanho", () => {
+        expect(sameView(null, { aspect: 1, fit: "cover" })).toBe(false);
+        expect(sameView({ aspect: 1, fit: "cover" }, { aspect: 1.01, fit: "cover" })).toBe(true);
+        expect(sameView({ aspect: 1, fit: "cover" }, { aspect: 1, fit: "contain" })).toBe(false);
     });
 });

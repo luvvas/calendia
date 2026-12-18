@@ -12,6 +12,7 @@ import {
     ChevronUp,
     Columns2,
     Copy,
+    Expand,
     LayoutGrid,
     Loader2,
     Maximize2,
@@ -23,22 +24,29 @@ import {
     MonitorX,
     PenLine,
     PhoneOff,
+    Shrink,
     UserX,
-    ShieldAlert,
     Video,
     VideoOff,
 } from "lucide-react";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
 import { cn } from "@/lib/utils";
 import { useCallChat } from "../hooks/use-call-chat";
+import { useElementAspect } from "../hooks/use-element-aspect";
+import { isFloatingWindowSupported, useFloatingWindow } from "../hooks/use-floating-window";
 import { useSelfViewPrefs } from "../hooks/use-self-view-prefs";
 import { useWhiteboard } from "../hooks/use-whiteboard";
-import type { CallChannel, CallStatus, ScreenShareResult } from "../hooks/use-webrtc-call";
+import type { CallChannel, CallStatus, ScreenShareResult, ScreenSurface } from "../hooks/use-webrtc-call";
+import { sameView, visibleFrame, type VideoFit } from "../lib/framing";
 import { SIZE_PRESETS, type SizePreset } from "../lib/self-view-position";
 import { ChatPanel } from "./chat-panel";
+import { FloatingCallWindow } from "./floating-call-window";
+import { FramingGuide } from "./framing-guide";
+import { ScreenShareChooser } from "./screen-share-chooser";
 import { SelfView } from "./self-view";
+import { SharingPreview } from "./sharing-preview";
 import { Whiteboard } from "./whiteboard";
 
 interface ConsultaRoomProps {
@@ -50,8 +58,9 @@ interface ConsultaRoomProps {
     patientJoinUrl?: string;
     channel: CallChannel;
     isSharingScreen: boolean;
+    screenStream: MediaStream | null;
     remoteSharingScreen: boolean;
-    onStartScreenShare: () => Promise<ScreenShareResult>;
+    onStartScreenShare: (surface: ScreenSurface) => Promise<ScreenShareResult>;
     onStopScreenShare: () => Promise<void>;
     onEndCall: () => void;
     onSwitchAudioDevice?: (deviceId: string) => Promise<void>;
@@ -64,6 +73,17 @@ const SIZE_LABELS: Record<SizePreset, string> = { small: "Pequena", medium: "Mé
 
 function canShareScreen() {
     return typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
+}
+
+const SELF_VIEW_ASPECT = 16 / 9;
+
+type PeerView = { aspect: number; fit: VideoFit };
+
+function trackAspect(stream: MediaStream | null) {
+    const settings = stream?.getVideoTracks()[0]?.getSettings();
+    if (settings?.aspectRatio) return settings.aspectRatio;
+    if (settings?.width && settings?.height) return settings.width / settings.height;
+    return SELF_VIEW_ASPECT;
 }
 
 const STATUS_LABELS: Partial<Record<CallStatus, string>> = {
@@ -82,6 +102,7 @@ export function ConsultaRoom({
     patientJoinUrl,
     channel,
     isSharingScreen,
+    screenStream,
     remoteSharingScreen,
     onStartScreenShare,
     onStopScreenShare,
@@ -89,7 +110,7 @@ export function ConsultaRoom({
     onSwitchAudioDevice,
     onSwitchVideoDevice,
 }: ConsultaRoomProps) {
-    const remoteVideoRef = useRef<HTMLVideoElement>(null);
+    const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
     const localVideoRef = useRef<HTMLVideoElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
 
@@ -99,7 +120,18 @@ export function ConsultaRoom({
     const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
     const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
     const [chatOpen, setChatOpen] = useState(false);
-    const [screenNoticeOpen, setScreenNoticeOpen] = useState(false);
+    const [chooserOpen, setChooserOpen] = useState(false);
+    const [remoteFit, setRemoteFit] = useState<VideoFit>("cover");
+    const [peerView, setPeerView] = useState<PeerView | null>(null);
+    const [mainVideo, setMainVideo] = useState<HTMLVideoElement | null>(null);
+    const [sideLocalCell, setSideLocalCell] = useState<HTMLDivElement | null>(null);
+    const mainAspect = useElementAspect(mainVideo);
+    const sideLocalAspect = useElementAspect(sideLocalCell);
+    const lastSentViewRef = useRef<PeerView | null>(null);
+    const [ownVideoAspect, setOwnVideoAspect] = useState<number | null>(null);
+    const { floatingWindow, open: openFloating, close: closeFloating } = useFloatingWindow();
+    const canFloat = isFloatingWindowSupported();
+    const { open: channelOpen, send: sendChannel, subscribe } = channel;
     const { prefs: selfViewPrefs, updatePrefs: updateSelfViewPrefs } = useSelfViewPrefs();
     const sideBySide = selfViewPrefs.layout === "side-by-side";
     const showSwapped = swapped && !sideBySide;
@@ -109,6 +141,67 @@ export function ConsultaRoom({
     const keepSession = isPsychologist || callActive;
     const chat = useCallChat(channel, chatOpen, keepSession);
     const board = useWhiteboard(channel, isPsychologist, keepSession);
+
+    const attachMainVideo = useCallback((element: HTMLVideoElement | null) => {
+        remoteVideoRef.current = element;
+        setMainVideo(element);
+    }, []);
+
+    const mainFit: VideoFit = remoteSharingScreen ? "contain" : remoteFit;
+
+    const viewForPeer = useMemo<PeerView | null>(() => {
+        if (showSwapped) return { aspect: SELF_VIEW_ASPECT, fit: "cover" };
+        if (!mainAspect) return null;
+        return { aspect: mainAspect, fit: mainFit };
+    }, [showSwapped, mainAspect, mainFit]);
+
+    useEffect(() => {
+        if (!channelOpen) {
+            lastSentViewRef.current = null;
+            return;
+        }
+        if (!viewForPeer || sameView(lastSentViewRef.current, viewForPeer)) return;
+        if (sendChannel({ t: "view", aspect: viewForPeer.aspect, fit: viewForPeer.fit })) {
+            lastSentViewRef.current = viewForPeer;
+        }
+    }, [channelOpen, sendChannel, viewForPeer]);
+
+    useEffect(
+        () =>
+            subscribe((message) => {
+                if (message.t === "view") setPeerView({ aspect: message.aspect, fit: message.fit });
+            }),
+        [subscribe]
+    );
+
+    const ownAspect = ownVideoAspect ?? trackAspect(localStream);
+    const guideLabel = isPsychologist ? "O paciente vê esta área" : "A psicóloga vê esta área";
+    const showGuide = status === "active" && !isSharingScreen && peerView !== null;
+    const selfFrame = showGuide ? visibleFrame(ownAspect, SELF_VIEW_ASPECT, peerView.aspect, peerView.fit) : null;
+    const sideFrame =
+        showGuide && sideLocalAspect
+            ? visibleFrame(ownAspect, sideLocalAspect, peerView.aspect, peerView.fit)
+            : null;
+
+    useEffect(() => {
+        const element = localVideoRef.current;
+        if (!element || showSwapped) return;
+        const measure = () => {
+            if (element.videoWidth > 0 && element.videoHeight > 0) {
+                setOwnVideoAspect(element.videoWidth / element.videoHeight);
+            }
+        };
+        element.addEventListener("loadedmetadata", measure);
+        element.addEventListener("resize", measure);
+        return () => {
+            element.removeEventListener("loadedmetadata", measure);
+            element.removeEventListener("resize", measure);
+        };
+    }, [showSwapped, sideBySide, localStream]);
+
+    useEffect(() => {
+        if (!isSharingScreen) closeFloating();
+    }, [isSharingScreen, closeFloating]);
 
     useEffect(() => {
         if (remoteVideoRef.current) remoteVideoRef.current.srcObject = showSwapped ? localStream : remoteStream;
@@ -205,19 +298,35 @@ export function ConsultaRoom({
             onStopScreenShare().catch(handleScreenShareError);
             return;
         }
-        setScreenNoticeOpen(true);
+        setChooserOpen(true);
     }, [isSharingScreen, onStopScreenShare, handleScreenShareError]);
 
-    const confirmScreenShare = useCallback(() => {
-        setScreenNoticeOpen(false);
-        onStartScreenShare()
-            .then((result) => {
-                if (result === "browser-tab") {
-                    toast.error("Escolha uma janela ou a tela inteira. A aba do navegador não pode ser compartilhada.");
-                }
-            })
-            .catch(handleScreenShareError);
-    }, [onStartScreenShare, handleScreenShareError]);
+    const stopSharing = useCallback(() => {
+        onStopScreenShare().catch(handleScreenShareError);
+    }, [onStopScreenShare, handleScreenShareError]);
+
+    const openFloatingWindow = useCallback(() => {
+        openFloating().catch((error: unknown) => {
+            logger.error("Erro ao abrir a janela flutuante", error);
+            toast.error("Não foi possível abrir a janela flutuante");
+        });
+    }, [openFloating]);
+
+    const chooseSurface = useCallback(
+        (surface: ScreenSurface) => {
+            setChooserOpen(false);
+            onStartScreenShare(surface)
+                .then((result) => {
+                    if (result === "browser-tab") {
+                        toast.error(
+                            "Escolha uma janela ou a tela inteira. A aba do navegador não pode ser compartilhada."
+                        );
+                    }
+                })
+                .catch(handleScreenShareError);
+        },
+        [onStartScreenShare, handleScreenShareError]
+    );
 
     const showOverlay = status !== "active";
     const label = STATUS_LABELS[status];
@@ -233,31 +342,34 @@ export function ConsultaRoom({
                 {sideBySide ? (
                     <div className="absolute inset-0 grid grid-rows-2 gap-2 px-2 pt-12 pb-24 landscape:grid-cols-2 landscape:grid-rows-1">
                         <video
-                            ref={remoteVideoRef}
+                            ref={attachMainVideo}
                             autoPlay
                             playsInline
                             className={cn(
                                 "h-full w-full min-h-0 rounded-xl bg-zinc-900",
-                                remoteSharingScreen ? "object-contain" : "object-cover"
+                                mainFit === "contain" ? "object-contain" : "object-cover"
                             )}
                         />
-                        <video
-                            ref={localVideoRef}
-                            autoPlay
-                            playsInline
-                            muted
-                            className="h-full w-full min-h-0 rounded-xl bg-zinc-900 object-cover"
-                        />
+                        <div ref={setSideLocalCell} className="relative min-h-0 overflow-hidden rounded-xl bg-zinc-900">
+                            <video
+                                ref={localVideoRef}
+                                autoPlay
+                                playsInline
+                                muted
+                                className="h-full w-full object-cover"
+                            />
+                            {sideFrame && <FramingGuide frame={sideFrame} label={guideLabel} />}
+                        </div>
                     </div>
                 ) : (
                     <video
-                        ref={remoteVideoRef}
+                        ref={attachMainVideo}
                         autoPlay
                         playsInline
                         muted={showSwapped}
                         className={cn(
                             "absolute inset-0 h-full w-full",
-                            !showSwapped && remoteSharingScreen ? "object-contain bg-zinc-950" : "object-cover"
+                            !showSwapped && mainFit === "contain" ? "object-contain bg-zinc-950" : "object-cover"
                         )}
                     />
                 )}
@@ -308,55 +420,51 @@ export function ConsultaRoom({
                         onPrefsChange={updateSelfViewPrefs}
                         onSwap={() => setSwapped((s) => !s)}
                         onMinimize={() => setSwapped(false)}
+                        guide={
+                            !showSwapped && selfFrame ? (
+                                <FramingGuide frame={selfFrame} label={guideLabel} />
+                            ) : undefined
+                        }
                     />
                 )}
 
-                {screenNoticeOpen && (
-                    <div className="absolute inset-0 z-30 flex items-center justify-center bg-zinc-950/70 p-4">
-                        <div
-                            role="alertdialog"
-                            aria-labelledby="screen-share-title"
-                            className="w-full max-w-md space-y-4 rounded-2xl border border-zinc-700 bg-zinc-900 p-5 text-white shadow-2xl"
-                        >
-                            <div className="flex items-center gap-2">
-                                <ShieldAlert className="size-5 text-amber-400" />
-                                <h2 id="screen-share-title" className="font-semibold">
-                                    Compartilhar a tela
-                                </h2>
-                            </div>
-                            <ul className="list-disc space-y-1.5 pl-5 text-sm text-zinc-300">
-                                <li>Prefira compartilhar só a janela do material que vai mostrar.</li>
-                                <li>
-                                    Na tela inteira, a outra pessoa também vê notificações e outros prontuários
-                                    abertos.
-                                </li>
-                                <li>A aba do navegador não pode ser compartilhada.</li>
-                            </ul>
-                            <div className="flex justify-end gap-2">
-                                <Button
-                                    variant="ghost"
-                                    onClick={() => setScreenNoticeOpen(false)}
-                                    className="text-white hover:bg-zinc-800 hover:text-white"
-                                >
-                                    Cancelar
-                                </Button>
-                                <Button autoFocus onClick={confirmScreenShare}>
-                                    Escolher o que compartilhar
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
+                {chooserOpen && (
+                    <ScreenShareChooser onChoose={chooseSurface} onCancel={() => setChooserOpen(false)} />
+                )}
+
+                {isSharingScreen && (
+                    <SharingPreview
+                        screenStream={screenStream}
+                        canFloat={canFloat}
+                        floating={floatingWindow !== null}
+                        onFloat={openFloatingWindow}
+                        onStop={stopSharing}
+                    />
+                )}
+
+                {floatingWindow && isSharingScreen && (
+                    <FloatingCallWindow
+                        target={floatingWindow}
+                        remoteStream={remoteStream}
+                        onStopSharing={stopSharing}
+                    />
                 )}
 
                 <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between gap-2 px-4 py-3">
                     <span className="text-xs text-zinc-400 font-medium tracking-wide uppercase">
                         Consulta em andamento
                     </span>
-                    {isSharingScreen && (
-                        <span className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
-                            <MonitorUp className="size-3.5" />
-                            Você está compartilhando a tela
-                        </span>
+                    {status === "active" && !remoteSharingScreen && (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-pressed={remoteFit === "contain"}
+                            onClick={() => setRemoteFit((fit) => (fit === "cover" ? "contain" : "cover"))}
+                            className="gap-1.5 rounded-full bg-zinc-900/60 text-xs text-white hover:bg-zinc-800 hover:text-white"
+                        >
+                            {remoteFit === "cover" ? <Shrink className="size-3.5" /> : <Expand className="size-3.5" />}
+                            {remoteFit === "cover" ? "Ver imagem inteira" : "Preencher a tela"}
+                        </Button>
                     )}
                 </div>
 

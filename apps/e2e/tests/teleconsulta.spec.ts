@@ -103,13 +103,24 @@ test("teleconsulta: psicóloga inicia, paciente entra pelo link público, conver
     await expect(selfView).toBeVisible();
 
     await expect(patient.getByRole("button", { name: "Compartilhar a tela" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Compartilhar a tela" }).click();
-    await expect(page.getByText("A aba do navegador não pode ser compartilhada.")).toBeVisible();
-    await page.getByRole("button", { name: "Escolher o que compartilhar" }).click();
-    await expect(page.getByText("Você está compartilhando a tela")).toBeVisible();
+    await expect(page.getByRole("img", { name: "O paciente vê esta área" })).toBeVisible();
+    await patient.getByRole("button", { name: "Ver imagem inteira" }).click();
     await expect(patient.locator("video").first()).toHaveClass(/object-contain/);
-    await page.getByRole("button", { name: "Parar de compartilhar a tela" }).click();
-    await expect(page.getByText("Você está compartilhando a tela")).toBeHidden();
+    await expect(page.getByRole("img", { name: "O paciente vê esta área" })).toBeHidden();
+    await patient.getByRole("button", { name: "Preencher a tela" }).click();
+    await expect(page.getByRole("img", { name: "O paciente vê esta área" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Compartilhar a tela" }).click();
+    await expect(page.getByRole("heading", { name: "O que você quer mostrar?" })).toBeVisible();
+    await expect(page.getByText("A aba do navegador não pode ser compartilhada.", { exact: false })).toBeVisible();
+    await page.getByRole("button", { name: /^Uma janela/ }).click();
+    const sharing = page.getByRole("region", { name: "Compartilhamento de tela" });
+    await expect(sharing).toBeVisible();
+    await expect(sharing.getByLabel("Prévia do que o paciente vê")).toBeVisible();
+    await expect(page.getByRole("img", { name: "O paciente vê esta área" })).toBeHidden();
+    await expect(patient.locator("video").first()).toHaveClass(/object-contain/);
+    await sharing.getByRole("button", { name: "Parar" }).click();
+    await expect(sharing).toBeHidden();
     await expect(patient.locator("video").first()).toHaveClass(/object-cover/);
 
     await page.getByRole("button", { name: "Chat", exact: true }).click();

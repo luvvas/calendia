@@ -1,3 +1,5 @@
+import { MAX_VIEW_ASPECT, MIN_VIEW_ASPECT, type VideoFit } from "./framing";
+
 export const CHAT_MAX_LENGTH = 2000;
 export const STROKE_MAX_POINTS = 200;
 
@@ -12,7 +14,8 @@ export type ChannelMessage =
     | { t: "stroke"; id: string; tool: BoardTool; color: BoardColor; points: BoardPoint[] }
     | { t: "clear" }
     | { t: "screen"; active: boolean }
-    | { t: "bye" };
+    | { t: "bye" }
+    | { t: "view"; aspect: number; fit: VideoFit };
 
 const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 
@@ -71,6 +74,13 @@ export function parseChannelMessage(raw: unknown): ChannelMessage | null {
             return { t: "clear" };
         case "bye":
             return { t: "bye" };
+        case "view": {
+            const { aspect, fit } = data;
+            if (typeof aspect !== "number" || !Number.isFinite(aspect)) return null;
+            if (aspect < MIN_VIEW_ASPECT || aspect > MAX_VIEW_ASPECT) return null;
+            if (fit !== "cover" && fit !== "contain") return null;
+            return { t: "view", aspect: Math.round(aspect * 1000) / 1000, fit };
+        }
         case "stroke": {
             const { id, tool, color } = data;
             if (typeof id !== "string" || !ID_PATTERN.test(id)) return null;
