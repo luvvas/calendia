@@ -7,8 +7,8 @@ Status: draft
 Deixar a videochamada da consulta confortável para uma sessão inteira. Uma
 psicóloga do beta usou e achou "crua". O pedido, por prioridade:
 
-1. **Câmera própria móvel:** arrastar a miniatura do próprio vídeo para qualquer
-   canto ou posição da tela, como no Google Meet.
+1. **Câmera própria móvel e redimensionável:** arrastar a miniatura do próprio
+   vídeo para qualquer canto e mudar o tamanho dela, como no Google Meet.
 2. **Chat** durante a chamada.
 3. **Quadro (um a mais):** a psicóloga escreve ou desenha e o paciente vê em tempo
    real.
@@ -45,7 +45,12 @@ Existing behavior:
   - a posição fica salva no navegador (`localStorage`) para a próxima chamada;
   - manter a troca de vídeo grande/pequeno sem conflitar com o arrastar (por
     exemplo: tocar troca, arrastar move);
-  - dá para minimizar a própria câmera.
+  - redimensionar puxando o canto da miniatura (com limites mínimo e máximo e a
+    proporção mantida), mais um atalho de tamanhos (pequeno, médio, grande). O
+    tamanho também fica salvo;
+  - dá para minimizar a própria câmera;
+  - opção de layout lado a lado (dois vídeos do mesmo tamanho), útil em sessões
+    com crianças ou casais.
 - **Chat:**
   - mensagens por `RTCDataChannel` na conexão que já existe. Assim não passam pelo
     servidor e **não são gravadas em lugar nenhum**;
@@ -54,14 +59,13 @@ Existing behavior:
   - links clicáveis, mostrados como texto, sem HTML;
   - ao encerrar, o histórico some. Mostrar isso no painel ("as mensagens não são
     salvas");
-  - opcional, se a decisão for salvar: botão para a psicóloga copiar a conversa
-    para a evolução do prontuário.
+  - decidido (18/12/2026): o chat **não** vai para o prontuário.
 - **Quadro (fase 2, depois do chat):**
   - a psicóloga abre um quadro sobre a área do vídeo e desenha (caneta, cores
     básicas, borracha, limpar);
   - os traços vão pelo mesmo `RTCDataChannel` (pontos normalizados de 0 a 1,
     independentes do tamanho da tela);
-  - o paciente vê em tempo real. Decidir se ele também desenha;
+  - o paciente só vê, em tempo real: decidido (18/12/2026) que ele não desenha;
   - "Salvar imagem" baixa um PNG localmente. Nada vai para o servidor.
 
 ## Constraints
@@ -78,16 +82,40 @@ Existing behavior:
 
 ## Open Questions (decidir com psicólogas, use `/grill-me`)
 
-- O chat deve poder ir para o prontuário ou é melhor nunca salvar?
-- O paciente também desenha no quadro, ou só vê?
-- Compartilhar a tela (`getDisplayMedia`) entra junto? Para material de apoio, ele
-  resolve parte do que o quadro resolveria.
 - Enviar arquivos pelo chat? Isso pede mais cuidado: tamanho e o que acontece com o
   arquivo depois.
 
+## Compartilhar a tela (em análise)
+
+Dificuldade baixa a média, e reaproveita o que já existe:
+
+- O navegador oferece `navigator.mediaDevices.getDisplayMedia()`: abre o seletor do
+  sistema (tela inteira, janela ou aba) e devolve um `MediaStream` como o da câmera.
+- O caminho mais simples é trocar a faixa de vídeo que já está sendo enviada:
+  `sender.replaceTrack(trilhaDaTela)` no `RTCRtpSender` da câmera. Isso **não pede
+  renegociação** (nada de nova offer/answer), e a troca de câmera já usa o mesmo
+  mecanismo. Ao parar (`track.onended`, quando a pessoa clica em "Parar de
+  compartilhar" no navegador), volta-se a faixa da câmera.
+- A alternativa, mostrar tela **e** câmera ao mesmo tempo, adiciona uma segunda
+  faixa (`addTrack`) e exige renegociação. Fica para depois, se fizer falta.
+- Limites: **no celular os navegadores não permitem compartilhar a tela**. O botão
+  só aparece no computador (`"getDisplayMedia" in navigator.mediaDevices`). Para o
+  caso comum (a psicóloga no computador mostrando material ao paciente no celular),
+  isso basta. O áudio da aba só é compartilhado no Chrome e no Edge.
+- Cuidado de sigilo: avisar antes de compartilhar a tela inteira (notificações e
+  outros prontuários abertos ficam visíveis) e sugerir compartilhar só uma janela
+  ou aba.
+- Pela TURN da Cloudflare passa mais tráfego (tela em alta resolução). Limitar a
+  resolução e a taxa de quadros (`applyConstraints`, por exemplo 1080p a 5–15 fps
+  para conteúdo parado).
+
+Se entrar, fica entre o chat e o quadro: para mostrar material, compartilhar a tela
+resolve parte do que o quadro resolveria.
+
 ## Acceptance Criteria
 
-- A miniatura local arrasta com mouse e toque, gruda nos cantos e lembra a posição.
+- A miniatura local arrasta com mouse e toque, gruda nos cantos, redimensiona e
+  lembra a posição e o tamanho.
 - Psicóloga e paciente trocam mensagens, com aviso de mensagem nova, e nada disso
   aparece nos logs nem no banco.
 - (Fase 2) O que a psicóloga desenha aparece para o paciente em menos de 1 s, nas
