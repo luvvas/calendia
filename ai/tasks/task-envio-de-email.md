@@ -122,10 +122,9 @@ No Gmail, "Mostrar original" mostra SPF, DKIM e DMARC.
 
 - "Esqueci minha senha" passa a funcionar sozinho; não precisa de código.
 - Lembrete de sessão passa a sair sozinho; não precisa de código.
-- Troca de e-mail da psicóloga: ligar `user.changeEmail` no Better Auth com confirmação
-  no endereço novo. O e-mail serve de login e de busca no convite de clínica
-  (`clinic.service.ts`), por isso a troca sem confirmação deixaria a conta presa a um
-  endereço digitado errado.
+- [x] Troca de e-mail da psicóloga (dez/2026): `user.changeEmail` do Better Auth com
+  senha atual, link no endereço novo e aviso no atual. Detalhes em
+  `ai/context/domain-model.md` ("User / Psychologist").
 - DMARC de `p=none` para `quarantine`.
 - Remetente sem `noreply@` e respostas do lembrete indo para a psicóloga:
   `task-remetente-e-resposta-email.md`.

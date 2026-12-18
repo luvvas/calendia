@@ -21,6 +21,27 @@ Represents an authenticated psychologist. Important fields:
 
 The UI exposes profile editing through the sidebar profile sheet.
 
+Changing the login e-mail (Perfil tab, "Alterar"): Better Auth `user.changeEmail`
+plus `emailVerification.sendVerificationEmail`, used only for this flow.
+
+- `/change-email` requires `currentPassword`: a `hooks.before` in `lib/auth.ts`
+  checks it against the credential account and answers `INVALID_PASSWORD`. It is
+  rate limited to 5 requests per IP per hour.
+- The link goes to the **new** address and expires in 1 hour; the e-mail only
+  changes when it is opened (`/api/auth/verify-email`, which also sets
+  `emailVerified = true` and redirects to `/email-alterado`, with `?error=` on
+  failure). Opening it logged out signs that browser in; opening it logged in to
+  another account fails with `INVALID_USER`. After the change the old token finds
+  no user, so the link works once.
+- The current address gets a notice at request time (`hooks.after`), so a stolen
+  session cannot move the account silently.
+- An address already used by another account answers success without sending
+  anything (no account enumeration).
+- `/send-verification-email` is in `disabledPaths`: there is no sign-up
+  verification, so nothing else may trigger that e-mail.
+- Every other place reads `user.email` live (clinic invites, appointment owner),
+  so nothing else needs updating.
+
 ## Patient
 
 Table: `patient`

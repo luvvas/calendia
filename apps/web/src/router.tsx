@@ -22,6 +22,10 @@ const appRoutes = [
         lazy: pages.resetPassword,
     },
     {
+        path: "/email-alterado",
+        lazy: pages.emailChanged,
+    },
+    {
         path: "/consulta/entrar/:token",
         lazy: pages.join,
     },

@@ -192,6 +192,8 @@ apps/api/tests-integration/
   setup/helpers.ts   ← createApp() instance, signUp() via /api/auth, tRPC callers
                        from the session cookie, factories, fetch stub, PDF upload
   auth.test.ts                 ← sign-up/in/out, change password, UNAUTHORIZED, rate limits (#39)
+  change-email.test.ts         ← change e-mail: password check, link to the new
+                                 address, notice to the old one, single use
   isolation-account.test.ts    ← psychologist A vs B on every module, exportData,
                                  password reset e-mail, deleteAccount
   patient.test.ts              ← event store + projection, encryption at rest,

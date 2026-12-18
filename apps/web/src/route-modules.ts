@@ -2,6 +2,8 @@ export const pages = {
     auth: () => import("@/features/auth/page").then((m) => ({ Component: m.AuthPage })),
     resetPassword: () =>
         import("@/features/auth/reset-password-page").then((m) => ({ Component: m.ResetPasswordPage })),
+    emailChanged: () =>
+        import("@/features/auth/email-changed-page").then((m) => ({ Component: m.EmailChangedPage })),
     join: () => import("@/features/consulta/join-page").then((m) => ({ Component: m.JoinPage })),
     psychologistCall: () => import("@/features/consulta/psychologist-page").then((m) => ({ Component: m.PsychologistPage })),
     inicio: () => import("@/features/inicio/page").then((m) => ({ Component: m.InicioPage })),

@@ -8,12 +8,13 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { validateWorkSchedule, type WorkSchedule } from "@/lib/work-schedule";
 import { formatCEP, formatCPF, formatCRP, formatPhone } from "@/utils/format";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Clock, Loader2, Palette, Receipt, Shield, User } from "lucide-react";
+import { Clock, Loader2, Mail, Palette, Receipt, Shield, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod/v3";
 import { ReminderSettings } from "@/components/reminder-settings";
+import { ChangeEmailDialog } from "./change-email-dialog";
 import { ProfileSecuritySection } from "./profile-security-section";
 import { HEX_RE, ProfileThemeFields } from "./profile-theme-fields";
 import { WorkScheduleEditor } from "./work-schedule-editor";
@@ -101,6 +102,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
     const [themeConfig, setThemeConfig] = useState<ThemeConfig>(() => (profile.themeConfig ?? {}) as ThemeConfig);
     const [workSchedule, setWorkSchedule] = useState<WorkSchedule | null>(() => profile.workSchedule ?? null);
     const [activeTab, setActiveTab] = useState("perfil");
+    const [emailDialogOpen, setEmailDialogOpen] = useState(false);
     const savedThemeRef = useRef<ThemeConfig | null>((profile.themeConfig ?? null) as ThemeConfig | null);
     const previewingRef = useRef(false);
     const utils = trpc.useUtils();
@@ -209,6 +211,22 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                         <Label htmlFor="name">Nome Completo</Label>
                         <Input id="name" {...register("name")} placeholder="Ex: Dr. João Silva" />
                         {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label htmlFor="account-email">E-mail de acesso</Label>
+                        <div className="flex gap-2">
+                            <Input id="account-email" value={profile.email} readOnly className="bg-muted/50" />
+                            <Button type="button" variant="outline" onClick={() => setEmailDialogOpen(true)}>
+                                <Mail className="mr-2 size-4" />
+                                Alterar
+                            </Button>
+                        </div>
+                        <ChangeEmailDialog
+                            currentEmail={profile.email}
+                            open={emailDialogOpen}
+                            onOpenChange={setEmailDialogOpen}
+                        />
                     </div>
 
                     <div className="space-y-2">
