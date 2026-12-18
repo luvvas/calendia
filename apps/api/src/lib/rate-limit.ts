@@ -10,13 +10,15 @@ export const clientIp = (header: (name: string) => string | null | undefined): s
 export const getIp = (c: { req: { header: (name: string) => string | undefined } }) =>
     clientIp((name) => c.req.header(name)) ?? "unknown";
 
+const rateLimited = (message: string) => ({ code: "RATE_LIMITED", message });
+
 export function registerAuthRateLimiters(app: Hono) {
     const signInRateLimiter = rateLimiter({
         windowMs: 15 * 60 * 1000,
         limit: 10,
         keyGenerator: (c) => `sign-in:${getIp(c)}`,
         standardHeaders: "draft-6",
-        message: "Muitas tentativas de login. Tente novamente em 15 minutos.",
+        message: rateLimited("Muitas tentativas de login. Tente novamente em 15 minutos."),
     });
 
     const passwordResetRateLimiter = rateLimiter({
@@ -24,7 +26,7 @@ export function registerAuthRateLimiters(app: Hono) {
         limit: 5,
         keyGenerator: (c) => `password-reset:${getIp(c)}`,
         standardHeaders: "draft-6",
-        message: "Muitas solicitações de recuperação de senha. Tente novamente em 1 hora.",
+        message: rateLimited("Muitas solicitações de recuperação de senha. Tente novamente em 1 hora."),
     });
 
     const changePasswordRateLimiter = rateLimiter({
@@ -32,7 +34,7 @@ export function registerAuthRateLimiters(app: Hono) {
         limit: 10,
         keyGenerator: (c) => `change-password:${getIp(c)}`,
         standardHeaders: "draft-6",
-        message: "Muitas tentativas de troca de senha. Tente novamente em 15 minutos.",
+        message: rateLimited("Muitas tentativas de troca de senha. Tente novamente em 15 minutos."),
     });
 
     const changeEmailRateLimiter = rateLimiter({
@@ -40,15 +42,16 @@ export function registerAuthRateLimiters(app: Hono) {
         limit: 5,
         keyGenerator: (c) => `change-email:${getIp(c)}`,
         standardHeaders: "draft-6",
-        message: "Muitas solicitações de troca de e-mail. Tente novamente em 1 hora.",
+        message: rateLimited("Muitas solicitações de troca de e-mail. Tente novamente em 1 hora."),
     });
 
     const authRateLimiter = rateLimiter({
         windowMs: 15 * 60 * 1000,
         limit: 30,
         keyGenerator: (c) => `auth:${getIp(c)}`,
+        skip: (c) => c.req.method === "GET" && c.req.path === "/api/auth/get-session",
         standardHeaders: "draft-6",
-        message: "Muitas requisições. Tente novamente em instantes.",
+        message: rateLimited("Muitas requisições. Tente novamente em instantes."),
     });
 
     app.use("/api/auth/sign-in/*", signInRateLimiter);

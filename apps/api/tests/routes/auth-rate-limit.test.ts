@@ -63,6 +63,32 @@ describe("rate limit das rotas de autenticação (issue #39)", () => {
         expect(codes[5]).toBe(429);
     });
 
+    test("o 429 responde JSON com code e mensagem em pt-BR, que o cliente do Better Auth lê", async () => {
+        const app = buildApp();
+        const ip = "203.0.113.8";
+        await statuses(app, "/api/auth/sign-in/email", ip, 10);
+        const blocked = await post(app, "/api/auth/sign-in/email", ip);
+
+        expect(blocked.status).toBe(429);
+        expect(blocked.headers.get("content-type")).toContain("application/json");
+        expect(await blocked.json()).toEqual({
+            code: "RATE_LIMITED",
+            message: "Muitas tentativas de login. Tente novamente em 15 minutos.",
+        });
+    });
+
+    test("GET /api/auth/get-session não conta no teto geral", async () => {
+        const app = buildApp();
+        const ip = "203.0.113.9";
+        for (let i = 0; i < 50; i++) {
+            const r = await app.request("/api/auth/get-session", { headers: { "cf-connecting-ip": ip } });
+            expect(r.status).toBe(200);
+        }
+        const codes = await statuses(app, "/api/auth/sign-up/email", ip, 31);
+        expect(codes.slice(0, 30)).toEqual(Array(30).fill(200));
+        expect(codes[30]).toBe(429);
+    });
+
     test("o limite é por IP: outro cliente segue liberado", async () => {
         const app = buildApp();
         await statuses(app, "/api/auth/sign-in/email", "203.0.113.4", 11);
