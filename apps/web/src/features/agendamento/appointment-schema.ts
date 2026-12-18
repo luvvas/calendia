@@ -2,6 +2,7 @@ import * as z from "zod/v3";
 import { TIME_24H_REGEX } from "@/components/time-input";
 import { isHttpUrl } from "@/utils/safe-url";
 import { DEFAULT_REMINDER_MINUTES } from "@/lib/reminder";
+import { dayDiff, DEFAULT_SERIES_WEEKS, MAX_SERIES_WEEKS } from "./lib/series";
 
 export const NO_CLINIC = "none";
 export const ANY_ROOM = "any";
@@ -44,7 +45,10 @@ export const appointmentSchema = z.object({
     status: z.enum(["pending", "confirmed", "cancelled", "completed"]),
     sessionType: z.enum(["online", "in_person"]),
     type: z.enum(["individual", "casal", "infantil", "avaliacao"]),
-    isRecurring: z.boolean(),
+    repeat: z.boolean(),
+    repeatMode: z.enum(["count", "until"]),
+    repeatCount: z.number().or(z.nan()),
+    repeatUntil: z.date().optional(),
     notes: z.string().optional(),
     meetingUrl: z
         .string()
@@ -57,7 +61,19 @@ export const appointmentSchema = z.object({
 }).refine((v) => !TIME_24H_REGEX.test(v.startTime) || !TIME_24H_REGEX.test(v.endTime) || v.startTime < v.endTime, {
     message: "O fim deve ser depois do início",
     path: ["endTime"],
-});
+}).refine(
+    (v) =>
+        !v.repeat ||
+        v.repeatMode !== "count" ||
+        (Number.isInteger(v.repeatCount) && v.repeatCount >= 1 && v.repeatCount <= MAX_SERIES_WEEKS),
+    { message: `Informe de 1 a ${MAX_SERIES_WEEKS} semanas`, path: ["repeatCount"] }
+).refine((v) => !v.repeat || v.repeatMode !== "until" || (!!v.repeatUntil && v.repeatUntil >= v.date), {
+    message: "Escolha uma data final depois da primeira sessão",
+    path: ["repeatUntil"],
+}).refine(
+    (v) => !v.repeat || v.repeatMode !== "until" || !v.repeatUntil || dayDiff(v.date, v.repeatUntil) < MAX_SERIES_WEEKS * 7,
+    { message: `A série pode ter no máximo ${MAX_SERIES_WEEKS} semanas`, path: ["repeatUntil"] }
+);
 
 export type AppointmentFormValues = z.infer<typeof appointmentSchema> & {
     allowScheduleConflicts?: boolean;
@@ -65,6 +81,7 @@ export type AppointmentFormValues = z.infer<typeof appointmentSchema> & {
 
 export type AppointmentFormInitialData = Omit<Partial<AppointmentFormValues>, "clinicId" | "roomId"> & {
     id?: string;
+    seriesId?: string | null;
     psychologistId?: string;
     isMine?: boolean;
     clinicId?: string | null;
@@ -91,7 +108,10 @@ export function toFormDefaultValues(
         status: initialData?.status || "pending",
         sessionType: initialData?.sessionType || "online",
         type: initialData?.type || "individual",
-        isRecurring: initialData?.isRecurring || false,
+        repeat: false,
+        repeatMode: "count",
+        repeatCount: DEFAULT_SERIES_WEEKS,
+        repeatUntil: undefined,
         notes: initialData?.notes || "",
         meetingUrl: initialData?.meetingUrl || "",
         reminderEnabled: initialData?.reminderEnabled ?? (isNew ? reminderDefaults?.enabled ?? false : false),

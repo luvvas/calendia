@@ -115,3 +115,120 @@ test("lembrete por e-mail: padrão no perfil e campo no agendamento", async ({ p
     const [updated] = await trpcQuery<{ reminderEnabled: boolean }[]>(page, "appointment.list");
     expect(updated.reminderEnabled).toBe(false);
 });
+
+type ListedAppointment = { id: string; date: string; startTime: string; seriesId: string | null };
+
+function localKey(date: Date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function mondayOfThisWeek() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d;
+}
+
+function addDays(date: Date, days: number) {
+    const d = new Date(date);
+    d.setDate(d.getDate() + days);
+    return d;
+}
+
+function inSp(date: string) {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(date));
+}
+
+test("série semanal: conflitos antes de criar e excluir esta e as próximas", async ({ page, psychologist }) => {
+    const patient = await trpc<{ id: string }>(page, "patient.create", { nome: "Helena Série" });
+    const start = addDays(mondayOfThisWeek(), 7);
+    await trpc(page, "appointment.create", {
+        patientId: patient.id,
+        date: addDays(start, 14).toISOString(),
+        startTime: "10:20",
+        endTime: "11:10",
+        status: "confirmed",
+        sessionType: "online",
+        type: "individual",
+    });
+
+    await page.goto("/agendamento");
+    await page.locator("#btn-new-appointment").click();
+    const sheet = await fillAppointment(page, "Helena Série", "10:00", "10:50");
+    await sheet.locator("#date").fill(start.toLocaleDateString("pt-BR"));
+    await sheet.locator("#date").blur();
+    await sheet.getByRole("switch", { name: "Repetir toda semana" }).click();
+    await sheet.getByLabel("Número de semanas").fill("4");
+    await sheet.getByRole("button", { name: "Salvar" }).click();
+
+    const conflicts = page.getByRole("dialog", { name: /1 das 4 datas bate/ });
+    await expect(conflicts).toBeVisible();
+    await conflicts.getByRole("button", { name: "Pular essas datas" }).click();
+    await expect(page.getByText("3 sessões agendadas na série.")).toBeVisible();
+
+    const series = (await trpcQuery<ListedAppointment[]>(page, "appointment.list"))
+        .filter((a) => a.seriesId)
+        .sort((a, b) => a.date.localeCompare(b.date));
+    expect(series.map((a) => inSp(a.date))).toEqual([0, 7, 21].map((d) => localKey(addDays(start, d))));
+
+    await page.locator("#tab-week-view").click();
+    await page.locator("#btn-next").click();
+    await page.locator("#btn-next").click();
+    await page.locator(`[data-day="${localKey(addDays(start, 7))}"]`).getByText("Helena Série").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Excluir" }).click();
+    await page.locator("#btn-scope-following").click();
+    await expect(page.getByText("2 sessões excluídas.")).toBeVisible();
+
+    const left = (await trpcQuery<ListedAppointment[]>(page, "appointment.list")).filter((a) => a.seriesId);
+    expect(left.map((a) => a.id)).toEqual([series[0].id]);
+});
+
+test("arrastar na semana remarca, com desfazer, e o botão Remarcar faz o mesmo sem arrastar", async ({ page, psychologist }) => {
+    const patient = await trpc<{ id: string }>(page, "patient.create", { nome: "Igor Arrasta" });
+    const monday = mondayOfThisWeek();
+    const wednesday = addDays(monday, 2);
+    const { id } = await trpc<{ id: string }>(page, "appointment.create", {
+        patientId: patient.id,
+        date: monday.toISOString(),
+        startTime: "09:00",
+        endTime: "09:50",
+        status: "confirmed",
+        sessionType: "online",
+        type: "individual",
+    });
+    const current = async () =>
+        (await trpcQuery<ListedAppointment[]>(page, "appointment.list")).find((a) => a.id === id)!;
+
+    await page.goto("/agendamento");
+    await page.locator("#tab-week-view").click();
+    const card = page.locator(`[data-day="${localKey(monday)}"] [data-appointment-id="${id}"]`);
+    const target = page.locator(`[data-day="${localKey(wednesday)}"]`);
+    await expect(card).toBeVisible();
+
+    const from = (await card.boundingBox())!;
+    const to = (await target.boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2 + 10, from.y + 30, { steps: 3 });
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 });
+    await page.mouse.up();
+
+    await expect(page.getByText(/Sessão movida para qua/)).toBeVisible();
+    await expect(page.locator(`[data-day="${localKey(wednesday)}"] [data-appointment-id="${id}"]`)).toBeVisible();
+    expect(inSp((await current()).date)).toBe(localKey(wednesday));
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Desfazer" }).click();
+    await expect(page.getByText("Remarcação desfeita.")).toBeVisible();
+    await expect(card).toBeVisible();
+    expect(inSp((await current()).date)).toBe(localKey(monday));
+
+    await page.getByRole("button", { name: "Remarcar a sessão de Igor Arrasta" }).focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Remarcar sessão" });
+    await dialog.getByLabel("Início").fill("16:00");
+    await dialog.getByLabel("Fim").fill("16:50");
+    await dialog.getByRole("button", { name: "Remarcar" }).click();
+    await expect(page.getByText(/Sessão movida para seg.*16:00/)).toBeVisible();
+    expect((await current()).startTime).toBe("16:00");
+});

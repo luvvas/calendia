@@ -5,6 +5,7 @@ import {
     USER_ID,
     appointmentCommands,
     appointmentInput,
+    appointmentSeriesService,
     availabilityService,
     callArg,
     caller,
@@ -26,6 +27,7 @@ describe("appointment API", () => {
         await expect(caller().appointment.list()).resolves.toMatchObject([{ id: "appointment-1" }]);
         await expect(caller().appointment.create(appointmentInput())).resolves.toEqual({
             id: "appointment-1",
+            ids: ["appointment-1"],
             success: true,
         });
 
@@ -35,10 +37,11 @@ describe("appointment API", () => {
 
         await expect(caller().appointment.update({ id: "appointment-1", ...appointmentInput() })).resolves.toEqual({
             success: true,
+            updated: 1,
         });
         expect((callArg(appointmentCommands.reschedule) as any).psychologistId).toBe(USER_ID);
 
-        await expect(caller().appointment.delete({ id: "appointment-1" })).resolves.toEqual({ success: true });
+        await expect(caller().appointment.delete({ id: "appointment-1" })).resolves.toEqual({ success: true, deleted: 1 });
         expect(appointmentCommands.cancel).toHaveBeenCalledWith({
             id: "appointment-1",
             psychologistId: USER_ID,
@@ -73,6 +76,7 @@ describe("appointment API", () => {
         state.slotCheck = { conflicts: [], roomConflicts: [], freeRooms: null, outsideSchedule: null, unchanged: true };
         await expect(caller().appointment.update({ id: "appointment-1", ...appointmentInput() })).resolves.toEqual({
             success: true,
+            updated: 1,
         });
 
         state.slotCheck = {
@@ -184,6 +188,147 @@ describe("appointment API", () => {
 
         await expect(caller().appointment.disconnectGoogle()).resolves.toEqual({ success: true });
         expect(googleCalendarService.disconnect).toHaveBeenCalledWith(USER_ID);
+    });
+
+    describe("série semanal", () => {
+        const START = "2026-05-20T03:00:00.000Z";
+
+        test("cria uma sessão por semana com o mesmo seriesId e pula as datas pedidas", async () => {
+            const result = await caller().appointment.create(
+                appointmentInput({ date: START, repeat: { count: 4 }, skipDates: ["2026-05-27"] })
+            );
+            expect(result.ids).toEqual(["appt-1", "appt-2", "appt-3"]);
+            expect(appointmentCommands.schedule).not.toHaveBeenCalled();
+            const calls = callArg(appointmentCommands.scheduleSeries) as any[];
+            const seriesIds = new Set(calls.map((c: any) => c.seriesId));
+            expect(seriesIds.size).toBe(1);
+            expect([...seriesIds][0]).toEqual(expect.any(String));
+            expect(calls.every((c: any) => c.isRecurring === true)).toBe(true);
+            expect(calls.map((c: any) => c.date.toISOString().slice(0, 10))).toEqual([
+                "2026-05-20",
+                "2026-06-03",
+                "2026-06-10",
+            ]);
+            expect(calls.every((c: any) => c.psychologistId === USER_ID)).toBe(true);
+        });
+
+        test("até uma data inclui a última semana e recusa série longa demais", async () => {
+            await caller().appointment.create(
+                appointmentInput({ date: START, repeat: { until: "2026-06-10T03:00:00.000Z" } })
+            );
+            expect(callArg(appointmentCommands.scheduleSeries) as any[]).toHaveLength(4);
+
+            await expect(
+                caller().appointment.create(appointmentInput({ date: START, repeat: { until: "2027-06-10T03:00:00.000Z" } }))
+            ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+            await expect(
+                caller().appointment.create(appointmentInput({ date: START, repeat: { count: 4, until: START } }))
+            ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+        });
+
+        test("conflito em qualquer data da série pede confirmação antes de criar", async () => {
+            state.slotCheck = {
+                conflicts: [{ id: "o", startTime: "09:00", endTime: "09:50", patientName: "Bia" }],
+                roomConflicts: [],
+                outsideSchedule: false,
+                unchanged: false,
+            };
+            await expect(
+                caller().appointment.create(appointmentInput({ date: START, repeat: { count: 3 } }))
+            ).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("3 de 3 datas") });
+            expect(appointmentCommands.scheduleSeries).not.toHaveBeenCalled();
+
+            await caller().appointment.create(
+                appointmentInput({ date: START, repeat: { count: 3 }, allowScheduleConflicts: true })
+            );
+            expect(callArg(appointmentCommands.scheduleSeries) as any[]).toHaveLength(3);
+        });
+
+        test("estender uma série exige que ela seja da psicóloga", async () => {
+            await caller().appointment.create(appointmentInput({ date: START, repeat: { count: 2 }, seriesId: "serie-1" }));
+            expect(appointmentSeriesService.assertSeriesOwnership).toHaveBeenCalledWith(USER_ID, "serie-1");
+            expect((callArg(appointmentCommands.scheduleSeries) as any[])[0].seriesId).toBe("serie-1");
+
+            await expect(caller().appointment.create(appointmentInput({ seriesId: "serie-1" }))).rejects.toMatchObject({
+                code: "BAD_REQUEST",
+            });
+        });
+
+        test("editar esta e as próximas desloca as seguintes pelo mesmo número de dias", async () => {
+            state.seriesSessions = [
+                { id: "s1", date: new Date("2026-05-20T03:00:00.000Z"), status: "confirmed", seriesId: "x" },
+                { id: "s2", date: new Date("2026-05-27T03:00:00.000Z"), status: "confirmed", seriesId: "x" },
+                { id: "s3", date: new Date("2026-06-03T03:00:00.000Z"), status: "cancelled", seriesId: "x" },
+            ];
+            const result = await caller().appointment.update({
+                id: "s1",
+                ...appointmentInput({ date: "2026-05-21T03:00:00.000Z", startTime: "14:00", endTime: "14:50" }),
+                scope: "following",
+            });
+            expect(result).toEqual({ success: true, updated: 3 });
+            expect(appointmentSeriesService.sessionsFrom).toHaveBeenCalledWith(USER_ID, "s1");
+            expect(availabilityService.checkSlot).toHaveBeenCalledTimes(2);
+            expect(appointmentCommands.reschedule).not.toHaveBeenCalled();
+            const batch = callArg(appointmentCommands.rescheduleSeries) as any;
+            expect(batch.current).toMatchObject({ id: "s1", psychologistId: USER_ID, startTime: "14:00" });
+            const changes = batch.following;
+            expect(changes.map((c: any) => [c.id, c.change.date.toISOString().slice(0, 10), c.change.startTime])).toEqual([
+                ["s2", "2026-05-28", "14:00"],
+                ["s3", "2026-06-04", "14:00"],
+            ]);
+            expect(changes[0].change).not.toHaveProperty("notes");
+            expect(changes[0].change).not.toHaveProperty("status");
+        });
+
+        test("conflitos com as próprias sessões da série não contam", async () => {
+            state.seriesSessions = [
+                { id: "s1", date: new Date("2026-05-20T03:00:00.000Z"), status: "confirmed", seriesId: "x" },
+                { id: "s2", date: new Date("2026-05-27T03:00:00.000Z"), status: "confirmed", seriesId: "x" },
+            ];
+            state.slotCheck = {
+                conflicts: [{ id: "s2", startTime: "09:00", endTime: "10:00", patientName: "Ana" }],
+                roomConflicts: [],
+                outsideSchedule: false,
+                unchanged: false,
+            };
+            await expect(
+                caller().appointment.update({ id: "s1", ...appointmentInput(), scope: "following" })
+            ).resolves.toEqual({ success: true, updated: 2 });
+        });
+
+        test("excluir esta e as próximas cancela cada sessão pelo comando", async () => {
+            state.seriesSessions = [{ id: "s5" }, { id: "s6" }, { id: "s7" }];
+            await expect(caller().appointment.delete({ id: "s5", scope: "following" })).resolves.toEqual({
+                success: true,
+                deleted: 3,
+            });
+            expect(appointmentCommands.cancelMany).toHaveBeenCalledWith({ ids: ["s5", "s6", "s7"], psychologistId: USER_ID });
+        });
+
+        test("checkSlots devolve o resultado por data e ignora os ids pedidos", async () => {
+            state.slotCheck = {
+                conflicts: [
+                    { id: "s2", startTime: "09:00", endTime: "10:00", patientName: "Ana" },
+                    { id: "o", startTime: "09:30", endTime: "10:20", patientName: "Bia" },
+                ],
+                roomConflicts: [],
+                outsideSchedule: false,
+                unchanged: false,
+            };
+            const result = await caller().appointment.checkSlots({
+                slots: [{ date: START, startTime: "09:00", endTime: "10:00" }],
+                ignoreIds: ["s2"],
+            });
+            expect(result).toEqual([
+                {
+                    date: "2026-05-20",
+                    conflicts: [{ id: "o", startTime: "09:30", endTime: "10:20", patientName: "Bia" }],
+                    roomConflicts: [],
+                    outsideSchedule: false,
+                },
+            ]);
+            expect(callArg(availabilityService.checkSlot, 0, 0)).toBe(USER_ID);
+        });
     });
 
     describe("cross-user appointment isolation", () => {

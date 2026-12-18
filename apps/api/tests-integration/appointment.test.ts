@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from "bun:test";
 import { sql } from "drizzle-orm";
+import { cqrsEventStore } from "../src/lib/cqrs";
+import { AppointmentAggregate } from "../src/cqrs/appointment/appointment.aggregate";
 import {
     FULL_WEEK_SCHEDULE,
     appointmentInput,
@@ -282,5 +284,133 @@ describe("agendamento: salas e clínica compartilhada", () => {
         expect(result.roomsConsidered).toBe(true);
         expect(result.slots.map((s) => s.start)).not.toContain("08:00");
         expect(result.slots[0].rooms.map((r) => r.id)).toEqual([roomId]);
+    });
+});
+
+describe("agendamento: série semanal", () => {
+    async function seriesOf(user: Awaited<ReturnType<typeof signUp>>, seriesId: string) {
+        return (await user.caller.appointment.list())
+            .filter((a) => a.seriesId === seriesId)
+            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    }
+
+    it("12 semanas geram 12 sessões e excluir esta e as próximas na 5ª deixa 4", async () => {
+        const ana = await signUp();
+        const p = await createPatient(ana);
+        const { ids } = await ana.caller.appointment.create(appointmentInput(p, { repeat: { count: 12 } }) as any);
+        expect(ids).toHaveLength(12);
+
+        const [first] = await ana.caller.appointment.list();
+        const sessions = await seriesOf(ana, first.seriesId!);
+        expect(sessions).toHaveLength(12);
+        expect(sessions.every((s) => s.isRecurring)).toBe(true);
+        const days = new Set(sessions.map((s) => new Date(s.date).getDay()));
+        expect(days.size).toBe(1);
+
+        const { deleted } = await ana.caller.appointment.delete({ id: sessions[4].id, scope: "following" });
+        expect(deleted).toBe(8);
+        expect((await seriesOf(ana, first.seriesId!)).map((s) => s.id)).toEqual(sessions.slice(0, 4).map((s) => s.id));
+    });
+
+    it("mostra os conflitos por data antes e cria pulando as datas ocupadas", async () => {
+        const ana = await signUp();
+        const p = await createPatient(ana);
+        const start = localDate(3);
+        const thirdWeek = new Date(start.getTime() + 14 * 24 * 60 * 60 * 1000);
+        await createAppointment(ana, p, { date: thirdWeek, startTime: "10:20", endTime: "11:10" });
+
+        const slots = Array.from({ length: 4 }, (_, i) => ({
+            date: new Date(start.getTime() + i * 7 * 24 * 60 * 60 * 1000),
+            startTime: "10:00",
+            endTime: "10:50",
+        }));
+        const preview = await ana.caller.appointment.checkSlots({ slots });
+        const busy = preview.filter((r) => r.conflicts.length > 0).map((r) => r.date);
+        expect(busy).toHaveLength(1);
+
+        await expectTrpcError(
+            ana.caller.appointment.create(appointmentInput(p, { date: start, repeat: { count: 4 } }) as any),
+            "CONFLICT"
+        );
+        const { ids } = await ana.caller.appointment.create(
+            appointmentInput(p, { date: start, repeat: { count: 4 }, skipDates: busy }) as any
+        );
+        expect(ids).toHaveLength(3);
+    });
+
+    it("editar esta e as próximas muda o horário só das sessões seguintes e mantém notas e status", async () => {
+        const ana = await signUp();
+        const p = await createPatient(ana);
+        await ana.caller.appointment.create(appointmentInput(p, { repeat: { count: 4 } }) as any);
+        const [any] = await ana.caller.appointment.list();
+        let sessions = await seriesOf(ana, any.seriesId!);
+
+        const base = appointmentInput(p, { date: new Date(sessions[2].date), status: "confirmed" });
+        await ana.caller.appointment.update({ id: sessions[3].id, ...base, date: new Date(sessions[3].date), notes: "férias", status: "completed" } as any);
+
+        const nextDay = new Date(new Date(sessions[1].date).getTime() + 24 * 60 * 60 * 1000);
+        await ana.caller.appointment.update({
+            id: sessions[1].id,
+            ...base,
+            date: nextDay,
+            startTime: "15:00",
+            endTime: "15:50",
+            scope: "following",
+        } as any);
+
+        sessions = await seriesOf(ana, any.seriesId!);
+        expect(sessions.map((s) => s.startTime)).toEqual(["10:00", "15:00", "15:00", "15:00"]);
+        const weekdays = sessions.map((s) => new Date(s.date).getDay());
+        expect(weekdays[1]).toBe((weekdays[0] + 1) % 7);
+        expect(weekdays[3]).toBe((weekdays[0] + 1) % 7);
+        expect(sessions[3].notes).toBe("férias");
+        expect(sessions[3].status).toBe("completed");
+    });
+
+    it("gravar várias sessões é tudo ou nada: um conflito de versão desfaz o lote inteiro", async () => {
+        const build = (id: string) => {
+            const aggregate = new AppointmentAggregate();
+            aggregate.schedule({
+                id,
+                psychologistId: "ninguem",
+                patientId: "ninguem",
+                date: new Date(),
+                startTime: "10:00",
+                endTime: "10:50",
+                status: "pending",
+                sessionType: "online",
+                type: "individual",
+                isRecurring: true,
+            });
+            return aggregate;
+        };
+        const first = build(crypto.randomUUID());
+        const second = build(crypto.randomUUID());
+
+        await expectRejects(
+            cqrsEventStore.saveMany([
+                { aggregateId: first.id, expectedVersion: 0, events: first.uncommittedEvents },
+                { aggregateId: second.id, expectedVersion: 3, events: second.uncommittedEvents },
+            ])
+        );
+        expect(await cqrsEventStore.getEvents(first.id)).toEqual([]);
+    });
+
+    it("não deixa estender nem mexer na série de outra psicóloga", async () => {
+        const ana = await signUp();
+        const bia = await signUp();
+        const pa = await createPatient(ana);
+        const pb = await createPatient(bia);
+        await ana.caller.appointment.create(appointmentInput(pa, { repeat: { count: 2 } }) as any);
+        const [anaSession] = await ana.caller.appointment.list();
+
+        await expectTrpcError(
+            bia.caller.appointment.create(
+                appointmentInput(pb, { repeat: { count: 2 }, seriesId: anaSession.seriesId, date: localDate(30) }) as any
+            ),
+            "NOT_FOUND"
+        );
+        await expectTrpcError(bia.caller.appointment.delete({ id: anaSession.id, scope: "following" }), "NOT_FOUND");
+        expect(await ana.caller.appointment.list()).toHaveLength(2);
     });
 });

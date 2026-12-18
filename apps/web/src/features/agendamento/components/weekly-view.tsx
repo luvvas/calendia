@@ -1,12 +1,64 @@
-import { useMemo } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import {
+    DndContext,
+    DragOverlay,
+    MouseSensor,
+    TouchSensor,
+    useDraggable,
+    useDroppable,
+    useSensor,
+    useSensors,
+    type DragEndEvent,
+    type DragStartEvent,
+} from "@dnd-kit/core";
 import type { Appointment } from "../types";
 import { dayKey, getMonday, isSameDay, MONTH_SHORT_FORMAT } from "../lib/dates";
+import { cn } from "@/lib/utils";
 import { AppointmentCard } from "./appointment-card";
 
 interface WeeklyViewProps {
     appointments: Appointment[];
     selectedDate: Date;
     onDayClick: (date: Date) => void;
+    onMove?: (appointment: Appointment, date: Date) => void;
+}
+
+const CLICK_AFTER_DRAG_MS = 300;
+
+function DraggableCard({ appointment }: { appointment: Appointment }) {
+    const { setNodeRef, listeners, isDragging } = useDraggable({
+        id: appointment.id,
+        disabled: !appointment.isMine,
+    });
+    return (
+        <div
+            ref={setNodeRef}
+            {...listeners}
+            className={cn(appointment.isMine && "touch-manipulation", isDragging && "opacity-40")}
+        >
+            <AppointmentCard appointment={appointment} />
+        </div>
+    );
+}
+
+function DayColumn({ id, date, className, onClick, children }: {
+    id: string;
+    date: Date;
+    className: string;
+    onClick: (e: React.MouseEvent) => void;
+    children: ReactNode;
+}) {
+    const { setNodeRef, isOver } = useDroppable({ id, data: { date } });
+    return (
+        <div
+            ref={setNodeRef}
+            data-day={id}
+            className={cn(className, isOver && "bg-primary/5 ring-2 ring-inset ring-primary/40")}
+            onClick={onClick}
+        >
+            {children}
+        </div>
+    );
 }
 
 const WEEKDAY_NAMES = [
@@ -29,7 +81,32 @@ function formatMonthShort(date: Date): string {
     return MONTH_SHORT_FORMAT.format(date).replace(".", "");
 }
 
-export function WeeklyView({ appointments, selectedDate, onDayClick }: WeeklyViewProps) {
+export function WeeklyView({ appointments, selectedDate, onDayClick, onMove }: WeeklyViewProps) {
+    const [dragging, setDragging] = useState<Appointment | null>(null);
+    const lastDragEnd = useRef(0);
+    const sensors = useSensors(
+        useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+        useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 8 } })
+    );
+
+    const handleDragStart = ({ active }: DragStartEvent) => {
+        setDragging(appointments.find((a) => a.id === active.id) ?? null);
+    };
+
+    const handleDragEnd = ({ active, over }: DragEndEvent) => {
+        lastDragEnd.current = Date.now();
+        setDragging(null);
+        const appointment = appointments.find((a) => a.id === active.id);
+        const target = over?.data.current?.date as Date | undefined;
+        if (!appointment || !target || !onMove) return;
+        if (isSameDay(new Date(appointment.date), target)) return;
+        onMove(appointment, target);
+    };
+
+    const swallowClickAfterDrag = (e: React.MouseEvent) => {
+        if (Date.now() - lastDragEnd.current < CLICK_AFTER_DRAG_MS) e.stopPropagation();
+    };
+
     const monday = useMemo(() => getMonday(selectedDate), [selectedDate]);
     const today = useMemo(() => {
         const d = new Date();
@@ -64,7 +141,18 @@ export function WeeklyView({ appointments, selectedDate, onDayClick }: WeeklyVie
     }, [appointments, weekDays]);
 
     return (
-        <div className="flex-1 min-h-0 overflow-y-auto">
+        <DndContext
+            sensors={sensors}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onDragCancel={() => setDragging(null)}
+            accessibility={{
+                screenReaderInstructions: {
+                    draggable: "Para remarcar sem arrastar, use o botão Remarcar do cartão.",
+                },
+            }}
+        >
+        <div className="flex-1 min-h-0 overflow-y-auto" onClickCapture={swallowClickAfterDrag}>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 xl:grid-cols-7 min-h-full">
                 {weekDays.map((day, i) => {
                     const key = dayKey(day);
@@ -82,8 +170,10 @@ export function WeeklyView({ appointments, selectedDate, onDayClick }: WeeklyVie
                         .join(" ");
 
                     return (
-                        <div
+                        <DayColumn
                             key={key}
+                            id={key}
+                            date={day}
                             className={`flex flex-col bg-card transition-colors cursor-pointer ${dividerClasses} ${isWeekend ? "hidden xl:flex" : ""
                                 }`}
                             onClick={(e) => {
@@ -130,9 +220,13 @@ export function WeeklyView({ appointments, selectedDate, onDayClick }: WeeklyVie
 
                             <div className="flex-1 flex flex-col gap-2 p-2 min-h-[120px]">
                                 {dayAppointments.length > 0 ? (
-                                    dayAppointments.map((apt) => (
-                                        <AppointmentCard key={apt.id} appointment={apt} />
-                                    ))
+                                    dayAppointments.map((apt) =>
+                                        onMove ? (
+                                            <DraggableCard key={apt.id} appointment={apt} />
+                                        ) : (
+                                            <AppointmentCard key={apt.id} appointment={apt} />
+                                        )
+                                    )
                                 ) : (
                                     <div className="flex-1 flex items-center justify-center">
                                         <p className="text-xs text-muted-foreground/40 select-none">
@@ -141,10 +235,18 @@ export function WeeklyView({ appointments, selectedDate, onDayClick }: WeeklyVie
                                     </div>
                                 )}
                             </div>
-                        </div>
+                        </DayColumn>
                     );
                 })}
             </div>
         </div>
+        <DragOverlay dropAnimation={null}>
+            {dragging && (
+                <div className="w-56 rotate-1 cursor-grabbing">
+                    <AppointmentCard appointment={dragging} />
+                </div>
+            )}
+        </DragOverlay>
+        </DndContext>
     );
 }

@@ -4,7 +4,6 @@ import { AppHeader } from "@/components/layout/app-header";
 import { AppSheet } from "@/components/layout/app-sheet";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
-import { logger } from "@/lib/logger";
 import { useSession } from "@/lib/auth-client";
 import type { AppointmentFormValues } from "./appointment-schema";
 import type { Appointment } from "./types";
@@ -12,7 +11,9 @@ import { toAppointment, toFormInitialData } from "./mappers";
 import { StatsCards } from "./components/stats-cards";
 import { CalendarDashboard } from "./components/calendar-dashboard";
 import { GoogleCalendarActions } from "./components/google-calendar-actions";
-import { useAppointmentMutations } from "./hooks/use-appointment-mutations";
+import { useAppointmentActions } from "./hooks/use-appointment-actions";
+import { RescheduleDialog } from "./components/reschedule-dialog";
+import { SeriesEndingNotice } from "./components/series-ending-notice";
 import { useCalendarNavigation } from "./hooks/use-calendar-navigation";
 import { useOnlyMineFilter } from "./hooks/use-only-mine-filter";
 
@@ -31,16 +32,16 @@ export function AgendamentoPage() {
     const [isSheetOpen, setSheetOpen] = useState(false);
     const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null);
     const [pendingCreationDate, setPendingCreationDate] = useState<Date | null>(null);
+    const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
 
     const { data: session } = useSession();
     const myId = session?.user?.id;
     const { data: dbAppointments, isPending: isLoadingAppointments } = trpc.appointment.list.useQuery();
-    const { saveAppointment, deleteAppointment } = useAppointmentMutations();
-
     const appointments = useMemo(
         () => (dbAppointments ?? []).map((row) => toAppointment(row, myId)),
         [dbAppointments, myId]
     );
+    const actions = useAppointmentActions(appointments);
     const myAppointments = useMemo(() => appointments.filter((a) => a.isMine), [appointments]);
     const hasOthersAppointments = myAppointments.length < appointments.length;
     const calendarAppointments = onlyMine && myId ? myAppointments : appointments;
@@ -59,28 +60,31 @@ export function AgendamentoPage() {
     };
 
     const handleSaveAppointment = async (values: AppointmentFormValues) => {
-        try {
-            await saveAppointment(values, editingAppointment?.id ?? null);
+        if (await actions.save(values, editingAppointment)) {
             setSheetOpen(false);
             setEditingAppointment(null);
-        } catch (error) {
-            logger.error("Erro ao salvar o agendamento", error);
         }
     };
 
     const handleDeleteAppointment = async () => {
         if (!editingAppointment) return;
-        if (!window.confirm("Deseja realmente excluir este agendamento?")) return;
-        try {
-            await deleteAppointment(editingAppointment.id);
+        if (await actions.remove(editingAppointment)) {
             setSheetOpen(false);
             setEditingAppointment(null);
-        } catch (error) {
-            logger.error("Erro ao excluir o agendamento", error);
         }
     };
 
+    const handleMove = (appointment: Appointment, date: Date) => {
+        void actions.move(appointment, { date, startTime: appointment.startTime, endTime: appointment.endTime });
+    };
+
     const handleCalendarClick = (e: React.MouseEvent) => {
+        const reschedule = (e.target as HTMLElement).closest("[data-reschedule-id]");
+        if (reschedule) {
+            const id = reschedule.getAttribute("data-reschedule-id");
+            setRescheduling(appointments.find((a) => a.id === id) ?? null);
+            return;
+        }
         const card = (e.target as HTMLElement).closest("[data-appointment-id]");
         if (!card) return;
         const id = card.getAttribute("data-appointment-id");
@@ -126,6 +130,8 @@ export function AgendamentoPage() {
             />
 
             <div className="flex flex-col flex-1 min-h-0 gap-4 p-4 lg:p-6 overflow-hidden" onClick={handleCalendarClick}>
+                <SeriesEndingNotice appointments={myAppointments} onExtend={actions.extendSeries} />
+
                 <StatsCards
                     appointments={myAppointments}
                     selectedDate={calendar.selectedDate}
@@ -142,6 +148,7 @@ export function AgendamentoPage() {
                     onGoToToday={calendar.goToToday}
                     appointments={calendarAppointments}
                     onDayClick={handleDayClick}
+                    onMove={handleMove}
                     showOwnershipFilter={hasOthersAppointments || onlyMine}
                     onlyMine={onlyMine}
                     onOnlyMineChange={setOnlyMine}
@@ -170,6 +177,14 @@ export function AgendamentoPage() {
                     />
                 </Suspense>
             </AppSheet>
+
+            <RescheduleDialog
+                appointment={rescheduling}
+                onClose={() => setRescheduling(null)}
+                onConfirm={actions.move}
+            />
+
+            {actions.dialogs}
         </>
     );
 }

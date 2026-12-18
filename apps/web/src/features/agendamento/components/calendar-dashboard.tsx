@@ -22,6 +22,7 @@ interface CalendarViewProps {
     onGoToToday: () => void;
     appointments: Appointment[];
     onDayClick: (date: Date) => void;
+    onMove?: (appointment: Appointment, date: Date) => void;
     showOwnershipFilter?: boolean;
     onlyMine?: boolean;
     onOnlyMineChange?: (onlyMine: boolean) => void;
@@ -37,6 +38,7 @@ export function CalendarDashboard({
     onGoToToday,
     appointments,
     onDayClick,
+    onMove,
     showOwnershipFilter = false,
     onlyMine = false,
     onOnlyMineChange,
@@ -141,6 +143,7 @@ export function CalendarDashboard({
                         appointments={appointments}
                         selectedDate={selectedDate}
                         onDayClick={onDayClick}
+                        onMove={onMove}
                     />
                 )}
                 {view === "dia" && (

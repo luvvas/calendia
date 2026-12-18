@@ -1,6 +1,7 @@
 import type { RouterInputs, RouterOutputs } from "@/lib/trpc";
 import type { AppointmentFormInitialData, AppointmentFormValues } from "./appointment-schema";
 import { STATUS_FROM_API, STATUS_TO_API, type Appointment } from "./types";
+import type { SeriesRepeat } from "./lib/series";
 
 type AppointmentRow = RouterOutputs["appointment"]["list"][number];
 type AppointmentPayload = RouterInputs["appointment"]["create"];
@@ -39,6 +40,7 @@ export function toAppointment(row: AppointmentRow, currentUserId: string | undef
         notes: row.notes || undefined,
         meetingUrl: row.meetingUrl || undefined,
         isRecurring: row.isRecurring,
+        seriesId: row.seriesId ?? null,
         sessionType: row.sessionType,
         clinicId: row.clinicId ?? null,
         roomId: row.roomId ?? null,
@@ -63,7 +65,7 @@ export function toFormInitialData(appointment: Appointment): AppointmentFormInit
         clinicId: appointment.clinicId ?? null,
         roomId: appointment.roomId ?? null,
         type: appointment.type,
-        isRecurring: appointment.isRecurring || false,
+        seriesId: appointment.seriesId ?? null,
         notes: appointment.notes || "",
         meetingUrl: appointment.meetingUrl || "",
         reminderEnabled: appointment.reminderEnabled ?? false,
@@ -81,12 +83,39 @@ export function toAppointmentPayload(values: AppointmentFormValues): Appointment
         status: values.status,
         sessionType: values.sessionType,
         type: values.type,
-        isRecurring: values.isRecurring,
         notes: values.notes,
         meetingUrl: values.meetingUrl || undefined,
         reminderEnabled: values.reminderEnabled,
         reminderMinutesBefore: values.reminderEnabled ? values.reminderMinutesBefore : undefined,
         allowScheduleConflicts: values.allowScheduleConflicts ?? false,
         roomId: values.roomId || null,
+    };
+}
+
+export function seriesRepeatOf(values: AppointmentFormValues): SeriesRepeat | null {
+    if (!values.repeat) return null;
+    if (values.repeatMode === "until" && values.repeatUntil) return { until: values.repeatUntil };
+    return { count: values.repeatCount };
+}
+
+export function appointmentToPayload(
+    appointment: Appointment,
+    slot: { date: Date; startTime: string; endTime: string }
+): AppointmentPayload {
+    return {
+        patientId: appointment.patient.id,
+        date: slot.date,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        status: STATUS_TO_API[appointment.status],
+        sessionType: appointment.sessionType || "online",
+        type: appointment.type,
+        notes: appointment.notes,
+        meetingUrl: appointment.meetingUrl || undefined,
+        reminderEnabled: appointment.reminderEnabled ?? false,
+        reminderMinutesBefore: appointment.reminderEnabled
+            ? appointment.reminderMinutesBefore ?? undefined
+            : undefined,
+        roomId: appointment.roomId ?? null,
     };
 }

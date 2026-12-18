@@ -3,7 +3,7 @@ import {
     TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
-import { Clock, DoorOpen, Repeat } from "lucide-react";
+import { CalendarClock, Clock, DoorOpen, Repeat } from "lucide-react";
 import type { Appointment } from "../types";
 import { APPOINTMENT_TYPE_LABELS } from "../types";
 import { isVideoCallAvailable } from "../lib/time";
@@ -76,6 +76,18 @@ export function AppointmentCard({ appointment, compact }: AppointmentCardProps) 
             data-appointment-id={appointment.id}
         >
             <AppointmentDetails appointment={appointment} isOthers={isOthers} clampNotes />
+
+            {appointment.isMine && (
+                <button
+                    type="button"
+                    data-reschedule-id={appointment.id}
+                    aria-label={`Remarcar a sessão de ${appointment.patient.name}`}
+                    className="mt-2 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                    <CalendarClock className="size-3" />
+                    Remarcar
+                </button>
+            )}
 
             {canStartVideo && (
                 <div className="mt-2 pt-2 border-t">

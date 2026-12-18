@@ -27,6 +27,7 @@ export const state = {
     slotCheck: { conflicts: [], roomConflicts: [], freeRooms: null, outsideSchedule: false, unchanged: false } as any,
     roomAccessRows: [{ id: "room-1", clinicId: "clinic-1", name: "Sala 1" }] as any[],
     roomResult: { id: "room-1", name: "Sala 1" } as any,
+    seriesSessions: [] as any[],
 };
 
 export const patientCommands = {
@@ -44,6 +45,14 @@ export const appointmentCommands = {
     schedule: mock(async () => "appointment-1"),
     reschedule: mock(async () => undefined),
     cancel: mock(async () => undefined),
+    scheduleSeries: mock(async (commands: any[]) => commands.map((_: unknown, i: number) => `appt-${i + 1}`)),
+    rescheduleSeries: mock(async () => undefined),
+    cancelMany: mock(async () => undefined),
+};
+
+export const appointmentSeriesService = {
+    assertSeriesOwnership: mock(async () => undefined),
+    sessionsFrom: mock(async (): Promise<any[]> => state.seriesSessions),
 };
 
 export const appointmentQueries = {
@@ -199,6 +208,7 @@ const allMocks = [
     ...Object.values(patientQueries),
     ...Object.values(appointmentCommands),
     ...Object.values(appointmentQueries),
+    ...Object.values(appointmentSeriesService),
     ...Object.values(psychologistService),
     ...Object.values(availabilityService),
     ...Object.values(clinicService),
@@ -228,6 +238,7 @@ mock.module("../../src/cqrs/appointment/appointment.commands", () => ({ appointm
 mock.module("../../src/cqrs/appointment/appointment.queries", () => ({ appointmentQueries }));
 mock.module("../../src/services/psychologist.service", () => ({ psychologistService }));
 mock.module("../../src/services/availability.service", () => ({ availabilityService }));
+mock.module("../../src/services/appointment-series.service", () => ({ appointmentSeriesService }));
 mock.module("../../src/services/clinic.service", () => ({ clinicService }));
 mock.module("../../src/services/financial.service", () => ({ financialService }));
 mock.module("../../src/services/document.service", () => ({ documentService }));
@@ -300,6 +311,7 @@ export function resetRouterTestState() {
         psychologistName: "Ana",
     };
     state.googleAccountRows = [];
+    state.seriesSessions = [];
     state.ownedPatientRows = [{ id: "patient-1" }];
     state.clinicUpdateResult = undefined;
     state.clinicDeleteResult = undefined;

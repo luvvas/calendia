@@ -25,6 +25,7 @@ export const appointmentQueries = {
                 sessionType: appointment.sessionType,
                 type: appointment.type,
                 isRecurring: appointment.isRecurring,
+                seriesId: appointment.seriesId,
                 clinicId: appointment.clinicId,
                 roomId: appointment.roomId,
                 roomName: clinicRoom.name,
@@ -100,6 +101,7 @@ export const appointmentQueries = {
         const sharedAppointments = sharedRows.map((r) => ({
             ...r,
             patientId: null,
+            seriesId: null,
             isOwn: false as const,
             notes: null,
             meetingUrl: null,

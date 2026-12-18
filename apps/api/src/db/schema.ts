@@ -142,6 +142,7 @@ export const appointment = pgTable("appointment", {
     sessionType: text("session_type").$type<AppointmentSessionType>().notNull().default("online"),
     type: text("type").$type<AppointmentType>().notNull().default("individual"),
     isRecurring: boolean("is_recurring").notNull().default(false),
+    seriesId: text("series_id"),
     notes: text("notes"),
     meetingUrl: text("meeting_url"),
     googleEventId: text("google_event_id"),
@@ -152,7 +153,7 @@ export const appointment = pgTable("appointment", {
     reminderSentAt: timestamp("reminder_sent_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+}, (t) => [index("idx_appointment_series").on(t.psychologistId, t.seriesId)]);
 
 export const clinic = pgTable("clinic", {
     id: text("id").primaryKey(),

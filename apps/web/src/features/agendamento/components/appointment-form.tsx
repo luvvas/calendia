@@ -1,15 +1,14 @@
 import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { useMemo, useState } from "react";
-import { useForm, useWatch, Controller } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, Repeat } from "lucide-react";
 import { logger } from "@/lib/logger";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { ReminderSettings } from "@/components/reminder-settings";
 import { reminderLabel } from "@/lib/reminder";
 import {
@@ -29,6 +28,7 @@ import { FieldError, FormSelectField } from "./form-select-field";
 import { LocationFields } from "./location-fields";
 import { FreeSlotsPicker } from "./free-slots-picker";
 import { RoomWarning, ScheduleWarning } from "./slot-warnings";
+import { RepeatFields } from "./repeat-fields";
 import { VideoCallButton } from "./video-call-button";
 
 interface NewAppointmentFormProps {
@@ -253,26 +253,15 @@ function AppointmentFormFields({
                     disabled={disabled}
                 />
 
-                <div className="flex items-center justify-between rounded-lg border p-3">
-                    <div className="space-y-0.5">
-                        <Label htmlFor="isRecurring" className="text-sm font-medium">
-                            Sessão recorrente
-                        </Label>
-                        <p className="text-xs text-muted-foreground">Repetir semanalmente no mesmo horário</p>
-                    </div>
-                    <Controller
-                        name="isRecurring"
-                        control={control}
-                        render={({ field }) => (
-                            <Switch
-                                id="isRecurring"
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                                disabled={disabled}
-                            />
-                        )}
-                    />
-                </div>
+                {!initialData?.id && !readOnly && <RepeatFields control={control} errors={errors} disabled={disabled} />}
+
+                {initialData?.seriesId && (
+                    <p className="flex items-center gap-2 rounded-lg border p-3 text-sm text-muted-foreground">
+                        <Repeat className="size-4 text-primary/70" />
+                        Sessão de uma série semanal. Ao salvar ou excluir, você escolhe se vale só para esta ou
+                        também para as próximas.
+                    </p>
+                )}
 
                 {!readOnly && (
                     <ReminderSettings

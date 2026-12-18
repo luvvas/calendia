@@ -1,0 +1,248 @@
+import { toast } from "sonner";
+import { trpc, type RouterInputs } from "@/lib/trpc";
+import { logger } from "@/lib/logger";
+import type { AppointmentFormValues } from "../appointment-schema";
+import { appointmentToPayload, seriesRepeatOf, toAppointmentPayload } from "../mappers";
+import type { Appointment } from "../types";
+import { addDays, dayDiff, laterInSeries, weeklyDates, type SeriesRepeat } from "../lib/series";
+import { problemDates, useSeriesPrompts, type SeriesScope, type SlotCheckResults } from "../components/series-prompts";
+
+type CreatePayload = RouterInputs["appointment"]["create"];
+type SlotInput = RouterInputs["appointment"]["checkSlots"]["slots"][number];
+
+class PrecheckFailed extends Error {}
+
+export interface TargetSlot {
+    date: Date;
+    startTime: string;
+    endTime: string;
+}
+
+const MOVED_DAY_FORMAT = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
+
+function movedLabel(slot: TargetSlot): string {
+    return `${MOVED_DAY_FORMAT.format(slot.date).replace(".", "")}, ${slot.startTime}`;
+}
+
+function sessionsLabel(count: number): string {
+    return count === 1 ? "1 sessão" : `${count} sessões`;
+}
+
+function withoutConfirmed(results: SlotCheckResults, confirmedIndex: number): SlotCheckResults {
+    const confirmed = results[confirmedIndex];
+    if (!confirmed || confirmed.roomConflicts.length > 0) return results;
+    return results.map((r, i) => (i === confirmedIndex ? { ...r, conflicts: [], outsideSchedule: false } : r));
+}
+
+export function useAppointmentActions(appointments: Appointment[]) {
+    const utils = trpc.useUtils();
+    const { askScope, askConflicts, dialogs } = useSeriesPrompts();
+
+    const invalidate = () => {
+        utils.appointment.invalidate();
+        utils.billing.invalidate();
+    };
+
+    const createMutation = trpc.appointment.create.useMutation({
+        onSuccess: invalidate,
+        onError: (err) => toast.error(`Erro ao criar: ${err.message}`),
+    });
+    const updateMutation = trpc.appointment.update.useMutation({
+        onSuccess: invalidate,
+        onError: (err) => toast.error(`Erro ao atualizar: ${err.message}`),
+    });
+    const deleteMutation = trpc.appointment.delete.useMutation({
+        onSuccess: invalidate,
+        onError: (err) => toast.error(`Erro ao excluir: ${err.message}`),
+    });
+
+    async function precheck(
+        slots: SlotInput[],
+        options: { roomId: string | null | undefined; ignoreIds?: string[]; allowSkip: boolean; confirmedIndex?: number }
+    ): Promise<{ skipDates: string[]; force: boolean } | null> {
+        if (slots.length === 0) return { skipDates: [], force: false };
+        let raw: SlotCheckResults;
+        try {
+            raw = await utils.client.appointment.checkSlots.mutate({
+                slots,
+                roomId: options.roomId || null,
+                ignoreIds: options.ignoreIds,
+            });
+        } catch (error) {
+            toast.error(`Não foi possível conferir os horários: ${error instanceof Error ? error.message : "tente de novo"}`);
+            throw new PrecheckFailed();
+        }
+        const results = withoutConfirmed(raw, options.confirmedIndex ?? -1);
+        const problems = problemDates(results);
+        if (problems.length === 0) return { skipDates: [], force: false };
+        const choice = await askConflicts(results, slots.length, options.allowSkip);
+        if (!choice) return null;
+        if (choice === "skip") return { skipDates: problems.map((p) => p.date), force: false };
+        return { skipDates: [], force: true };
+    }
+
+    async function scopeFor(appointment: Appointment, action: "edit" | "delete" | "move"): Promise<SeriesScope | null> {
+        if (laterInSeries(appointments, appointment).length === 0) return "only";
+        return askScope(action);
+    }
+
+    function movedSlots(appointment: Appointment, scope: SeriesScope, target: TargetSlot, status: string) {
+        const later = scope === "following" ? laterInSeries(appointments, appointment) : [];
+        const shift = dayDiff(appointment.date, target.date);
+        const slots: SlotInput[] = [
+            ...(status === "cancelled" ? [] : [{ date: target.date, excludeId: appointment.id }]),
+            ...later
+                .filter((a) => a.status !== "cancelado")
+                .map((a) => ({ date: addDays(a.date, shift), excludeId: a.id })),
+        ].map((s) => ({ ...s, startTime: target.startTime, endTime: target.endTime }));
+        return { slots, ignoreIds: [appointment.id, ...later.map((a) => a.id)] };
+    }
+
+    async function createSeries(
+        payload: CreatePayload,
+        repeat: SeriesRepeat,
+        options: { seriesId?: string; firstConfirmed?: boolean } = {}
+    ): Promise<boolean> {
+        const dates = weeklyDates(new Date(payload.date), repeat);
+        const pre =
+            payload.status === "cancelled"
+                ? { skipDates: [], force: false }
+                : await precheck(
+                      dates.map((date) => ({ date, startTime: payload.startTime, endTime: payload.endTime })),
+                      { roomId: payload.roomId, allowSkip: true, confirmedIndex: options.firstConfirmed ? 0 : -1 }
+                  );
+        if (!pre) return false;
+        if (pre.skipDates.length >= dates.length) {
+            toast.error("Todas as datas da série batem com outros horários. Ajuste o horário ou a sala.");
+            return false;
+        }
+        const { ids } = await createMutation.mutateAsync({
+            ...payload,
+            repeat: "count" in repeat ? { count: repeat.count } : { until: repeat.until },
+            skipDates: pre.skipDates,
+            seriesId: options.seriesId,
+            allowScheduleConflicts: !!payload.allowScheduleConflicts || pre.force,
+        });
+        toast.success(`${sessionsLabel(ids.length)} ${ids.length === 1 ? "agendada" : "agendadas"} na série.`);
+        return true;
+    }
+
+    async function save(values: AppointmentFormValues, editing: Appointment | null): Promise<boolean> {
+        const payload = toAppointmentPayload(values);
+        try {
+            if (!editing) {
+                const repeat = seriesRepeatOf(values);
+                if (repeat) return await createSeries(payload, repeat, { firstConfirmed: payload.allowScheduleConflicts });
+                await createMutation.mutateAsync(payload);
+                toast.success("Agendamento criado com sucesso!");
+                return true;
+            }
+
+            const scope = await scopeFor(editing, "edit");
+            if (!scope) return false;
+            let allowScheduleConflicts = !!payload.allowScheduleConflicts;
+            if (scope === "following") {
+                const { slots, ignoreIds } = movedSlots(editing, scope, values, payload.status);
+                const pre = await precheck(slots, {
+                    roomId: payload.roomId,
+                    ignoreIds,
+                    allowSkip: false,
+                    confirmedIndex: allowScheduleConflicts ? slots.findIndex((slot) => slot.excludeId === editing.id) : -1,
+                });
+                if (!pre) return false;
+                allowScheduleConflicts = allowScheduleConflicts || pre.force;
+            }
+            const { updated } = await updateMutation.mutateAsync({
+                id: editing.id,
+                ...payload,
+                scope,
+                allowScheduleConflicts,
+            });
+            toast.success(
+                updated > 1 ? `${sessionsLabel(updated)} atualizadas.` : "Agendamento atualizado com sucesso!"
+            );
+            return true;
+        } catch (error) {
+            if (!(error instanceof PrecheckFailed)) logger.error("Erro ao salvar o agendamento", error);
+            return false;
+        }
+    }
+
+    async function remove(appointment: Appointment): Promise<boolean> {
+        let scope: SeriesScope = "only";
+        if (laterInSeries(appointments, appointment).length > 0) {
+            const chosen = await askScope("delete");
+            if (!chosen) return false;
+            scope = chosen;
+        } else if (!window.confirm("Deseja realmente excluir este agendamento?")) {
+            return false;
+        }
+        try {
+            const { deleted } = await deleteMutation.mutateAsync({ id: appointment.id, scope });
+            toast.success(deleted > 1 ? `${sessionsLabel(deleted)} excluídas.` : "Agendamento excluído com sucesso!");
+            return true;
+        } catch (error) {
+            if (!(error instanceof PrecheckFailed)) logger.error("Erro ao excluir o agendamento", error);
+            return false;
+        }
+    }
+
+    async function move(appointment: Appointment, target: TargetSlot): Promise<boolean> {
+        const unchanged =
+            dayDiff(appointment.date, target.date) === 0 &&
+            appointment.startTime === target.startTime &&
+            appointment.endTime === target.endTime;
+        if (unchanged) return false;
+
+        const scope = await scopeFor(appointment, "move");
+        if (!scope) return false;
+
+        try {
+            const original = appointmentToPayload(appointment, appointment);
+            const { slots, ignoreIds } = movedSlots(appointment, scope, target, original.status);
+            const pre = await precheck(slots, { roomId: appointment.roomId, ignoreIds, allowSkip: false });
+            if (!pre) return false;
+
+            await updateMutation.mutateAsync({
+                id: appointment.id,
+                ...appointmentToPayload(appointment, target),
+                scope,
+                allowScheduleConflicts: pre.force,
+            });
+
+            toast.success(`Sessão movida para ${movedLabel(target)}`, {
+                action: {
+                    label: "Desfazer",
+                    onClick: () => {
+                        updateMutation
+                            .mutateAsync({ id: appointment.id, ...original, scope, allowScheduleConflicts: true })
+                            .then(() => toast.success("Remarcação desfeita."))
+                            .catch((error) => logger.error("Erro ao desfazer a remarcação", error));
+                    },
+                },
+            });
+            return true;
+        } catch (error) {
+            if (!(error instanceof PrecheckFailed)) logger.error("Erro ao remarcar o agendamento", error);
+            return false;
+        }
+    }
+
+    async function extendSeries(last: Appointment, weeks: number): Promise<boolean> {
+        if (!last.seriesId) return false;
+        const date = addDays(last.date, 7);
+        const base = appointmentToPayload(last, { date, startTime: last.startTime, endTime: last.endTime });
+        try {
+            return await createSeries(
+                { ...base, notes: undefined, status: last.status === "confirmado" ? "confirmed" : "pending" },
+                { count: weeks },
+                { seriesId: last.seriesId }
+            );
+        } catch (error) {
+            if (!(error instanceof PrecheckFailed)) logger.error("Erro ao estender a série", error);
+            return false;
+        }
+    }
+
+    return { save, remove, move, extendSeries, dialogs };
+}
