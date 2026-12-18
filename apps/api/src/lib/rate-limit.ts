@@ -45,6 +45,14 @@ export function registerAuthRateLimiters(app: Hono) {
         message: rateLimited("Muitas solicitações de troca de e-mail. Tente novamente em 1 hora."),
     });
 
+    const accountExportRateLimiter = rateLimiter({
+        windowMs: 60 * 60 * 1000,
+        limit: 10,
+        keyGenerator: (c) => `account-export:${getIp(c)}`,
+        standardHeaders: "draft-6",
+        message: rateLimited("Muitas exportações seguidas. Tente novamente em 1 hora."),
+    });
+
     const authRateLimiter = rateLimiter({
         windowMs: 15 * 60 * 1000,
         limit: 30,
@@ -60,4 +68,5 @@ export function registerAuthRateLimiters(app: Hono) {
     app.use("/api/auth/change-password", changePasswordRateLimiter);
     app.use("/api/auth/change-email", changeEmailRateLimiter);
     app.use("/api/auth/*", authRateLimiter);
+    app.use("/api/account/export", accountExportRateLimiter);
 }

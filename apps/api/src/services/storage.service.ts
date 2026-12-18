@@ -176,6 +176,29 @@ export const storageService = {
         }
     },
 
+    async readObject(storageKey: string, psychologistId: string): Promise<Uint8Array | null> {
+        assertOwnStorageKey(psychologistId, storageKey);
+
+        if (getDriver() === "s3") {
+            try {
+                const result = await getS3Client().send(
+                    new GetObjectCommand({ Bucket: getBucketName(), Key: storageKey }),
+                );
+                return result.Body ? await result.Body.transformToByteArray() : null;
+            } catch (err: any) {
+                if (err?.name === "NoSuchKey" || err?.$metadata?.httpStatusCode === 404) return null;
+                throw err;
+            }
+        }
+
+        try {
+            return new Uint8Array(await readFile(toLocalFilePath(storageKey)));
+        } catch (err: any) {
+            if (err?.code === "ENOENT") return null;
+            throw err;
+        }
+    },
+
     async deleteObject(storageKey: string, psychologistId: string): Promise<void> {
         assertOwnStorageKey(psychologistId, storageKey);
         const driver = getDriver();
