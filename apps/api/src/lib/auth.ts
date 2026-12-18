@@ -1,10 +1,17 @@
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { emailService } from "../services/email.service";
 import { betaInviteService } from "../services/beta-invite.service";
+import { accessLogService } from "../services/access-log.service";
+
+type HookContext = { headers?: Headers; request?: Request; path?: string } | null | undefined;
+
+function requestHeaders(context: HookContext) {
+    return context?.headers ?? context?.request?.headers ?? null;
+}
 
 export const auth = betterAuth({
     database: drizzleAdapter(db, {
@@ -33,6 +40,34 @@ export const auth = betterAuth({
                 },
             },
         },
+        session: {
+            create: {
+                after: async (session, context) => {
+                    await accessLogService.recordLogin({
+                        sessionId: session.id,
+                        userId: session.userId,
+                        headers: requestHeaders(context),
+                    });
+                },
+            },
+            delete: {
+                after: async (session, context) => {
+                    if (context?.path !== "/sign-out") return;
+                    await accessLogService.recordLogout({
+                        sessionId: session.id,
+                        userId: session.userId,
+                        headers: requestHeaders(context),
+                    });
+                },
+            },
+        },
+    },
+    hooks: {
+        after: createAuthMiddleware(async (ctx) => {
+            if (ctx.path !== "/sign-in/email" || !isAPIError(ctx.context.returned)) return;
+            const body = ctx.body as { email?: unknown } | undefined;
+            await accessLogService.recordFailedLogin(body?.email, requestHeaders(ctx));
+        }),
     },
     user: {
         additionalFields: {

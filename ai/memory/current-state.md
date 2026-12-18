@@ -1,6 +1,6 @@
 # Current State
 
-Updated 2026-11-19. Only what the code and `git log` do not tell: known gaps,
+Updated 2026-12-17. Only what the code and `git log` do not tell: known gaps,
 behaviors that look wrong but are pinned on purpose, and things verified as correct
 that should not be "fixed". Snapshot facts (migration count, test counts, versions)
 live in the repo itself.
@@ -59,6 +59,24 @@ clinical-record, financial and clinic reads are scoped by `psychologistId`;
 clinic-shared appointments strip patient PII.
 
 Missing (product work, not bugs): two-factor auth, an access log for clinical records.
+
+Access log (Marco Civil art. 15): `app_access_log` records login, failed login,
+logout and one `acesso` per session every 30 minutes, kept 6 months even after account
+deletion (see `domain-model.md`). **Source port is not recorded yet (`porta` is null).**
+Checked 2026-12-17 in the Cloudflare docs: the headers Cloudflare adds to origin
+requests (`developers.cloudflare.com/fundamentals/reference/http-headers/`) carry the
+client IP (`CF-Connecting-IP`, `X-Forwarded-For`) but no source port, and the Tunnel
+does not add one. The field `cf.edge.client_port` is listed among the fields usable
+in a Request Header Transform Rule dynamic value
+(`developers.cloudflare.com/rules/transform/request-header-modification/reference/fields-functions/`),
+but it has no page in the fields reference, so its meaning was not confirmed there.
+To turn it on: create a Transform Rule (Modify Request Header, "Set dynamic") for
+the API hostname that sets e.g. `x-client-port` to `cf.edge.client_port`, check on
+the origin that the value changes per connection, then set
+`ACCESS_LOG_PORT_HEADER=x-client-port` in `.env.prod`. Do not set the variable before
+the rule exists: without the rule the client could send that header itself. The rule
+overwrites any value the client sends. The API reads it only when the variable is
+set, and keeps only integers 1–65535.
 
 `ENCRYPTION_KEY` rotation: key ring (`ENCRYPTION_KEYS`) and `db:reencrypt` exist; the
 script writes projections and `event_store` directly on purpose (see

@@ -57,6 +57,11 @@ bun run dev
   section below.
 - Client IP comes from `cf-connecting-ip` (trusted because the origin is only
   reachable through the Tunnel).
+- Access log (`app_access_log`, Marco Civil art. 15): the source port needs a
+  Transform Rule that copies `cf.edge.client_port` into a request header plus
+  `ACCESS_LOG_PORT_HEADER` in `PROD_ENV_FILE`; not set up yet, so `porta` is null
+  (steps in `ai/memory/current-state.md`). Reading the log is SQL on the VPS only;
+  the API cleans rows older than 6 months once a day.
 - Documents: Cloudflare R2 through the S3 SDK (`S3_*` env vars, token scoped to
   one bucket).
 - TURN: Cloudflare Realtime TURN, short-lived credentials generated per call in

@@ -14,6 +14,8 @@ documento fica registrada (quem, quando, qual paciente), visível para ela.
 - Leituras de prontuário: `apps/api/src/routes/clinical-record.ts`; documentos:
   `apps/api/src/routes/document.ts` (URLs de leitura do R2).
 - `ai/context/backend-guidelines.md`, `ai/context/domain-model.md`.
+- O registro de acesso exigido pelo Marco Civil (login, IP, 6 meses) é outra task:
+  `task-registro-de-acesso-marco-civil.md`. Aqui o log é de leitura clínica, para a psicóloga.
 
 ## Requirements
 

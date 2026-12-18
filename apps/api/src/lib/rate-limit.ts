@@ -1,11 +1,14 @@
 import type { Hono } from "hono";
 import { rateLimiter } from "hono-rate-limiter";
 
+export const clientIp = (header: (name: string) => string | null | undefined): string | null =>
+    header("cf-connecting-ip") ??
+    header("x-forwarded-for")?.split(",")[0].trim() ??
+    header("x-real-ip") ??
+    null;
+
 export const getIp = (c: { req: { header: (name: string) => string | undefined } }) =>
-    c.req.header("cf-connecting-ip") ??
-    c.req.header("x-forwarded-for")?.split(",")[0].trim() ??
-    c.req.header("x-real-ip") ??
-    "unknown";
+    clientIp((name) => c.req.header(name)) ?? "unknown";
 
 export function registerAuthRateLimiters(app: Hono) {
     const signInRateLimiter = rateLimiter({

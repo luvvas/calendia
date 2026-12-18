@@ -8,6 +8,7 @@ import { URL } from "url";
 import { createApp } from "./app";
 import { handleSignaling } from "./ws/signaling";
 import { sessionReminderService } from "./services/session-reminder.service";
+import { accessLogService } from "./services/access-log.service";
 
 const app = createApp();
 
@@ -21,6 +22,7 @@ console.log(`🎥 WS signaling: ws://localhost:${port}/ws/signaling/:sessionId`)
 const server = serve({ fetch: app.fetch, port });
 
 sessionReminderService.start();
+accessLogService.start();
 
 const wss = new WebSocketServer({ noServer: true });
 

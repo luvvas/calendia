@@ -393,3 +393,24 @@ export const googleEventLink = pgTable(
     },
     (t) => [uniqueIndex("google_event_link_psychologist_key_unique").on(t.psychologistId, t.googleKey)]
 );
+
+export const ACCESS_LOG_EVENTS = ["login", "logout", "login_falhou", "acesso"] as const;
+export type AccessLogEvent = (typeof ACCESS_LOG_EVENTS)[number];
+
+export const appAccessLog = pgTable(
+    "app_access_log",
+    {
+        id: text("id").primaryKey(),
+        userId: text("user_id"),
+        event: text("event").$type<AccessLogEvent>().notNull(),
+        email: text("email"),
+        ip: text("ip"),
+        porta: integer("porta"),
+        userAgent: text("user_agent"),
+        createdAt: timestamp("created_at").notNull().defaultNow(),
+    },
+    (t) => [
+        index("idx_app_access_log_created_at").on(t.createdAt),
+        index("idx_app_access_log_user_id").on(t.userId),
+    ]
+);
