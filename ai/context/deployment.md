@@ -46,6 +46,9 @@ bun run dev
   WAF ruleset, Bot Fight Mode, one rate-limit rule on `/api/auth/sign-in`, a
   cache rule that bypasses `/api`, `/trpc`, `/ws`, and a 301 redirect rule
   `www` → apex that keeps path and query string.
+- Cloudflare drops a proxied WebSocket after ~100 s idle (nginx allows 1 h on
+  `/ws`). The video call client pings the signaling socket every 25 s; any other
+  long-lived socket needs the same.
 - The public origin `https://calendia.app.br` appears in four places that must
   change together: `BETTER_AUTH_URL`, `PUBLIC_URL`, `ALLOWED_ORIGINS` and
   `GOOGLE_REDIRECT_URI` in `PROD_ENV_FILE`; the Google OAuth client (JavaScript

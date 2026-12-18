@@ -159,6 +159,16 @@ for a window or the whole screen (capped at 1080p/15 fps), refuses a browser tab
 patient only watches the board. Self-view corner, size and layout (spotlight or
 side by side) are kept in `localStorage`. When the patient rejoins, the
 psychologist rebuilds the `RTCPeerConnection` so the data channel comes back.
+Cloudflare closes a WebSocket after ~100 s without traffic, so the client sends
+`{type:"ping"}` every 25 s (the API ignores it). Losing the signaling socket does
+not end a call whose `RTCPeerConnection` is alive (not `failed`/`closed`), and a
+`peer_left` only ends it if the connection is not back to `connected` within
+10 s. Hanging up is explicit: `bye` goes over the data channel and through the
+API (Encerrar, leaving the screen, `pagehide` without bfcache). On a peer's bye
+the psychologist goes back to "waiting" (the patient can rejoin) and the patient
+to "ended"; local camera and mic stay on so the rebuild needs no new permission.
+A valid `join` replaces a stale socket for that role. Not done yet: reconnecting
+the signaling socket mid-call (the psychologist's `wsAuthToken` is single use).
 
 ## Current Route Map
 

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Browser, Page, WebSocketRoute } from "@playwright/test";
 import { expect, test, trpc } from "./fixtures";
 
 async function boardPixelIsInk(target: Page, x: number, y: number) {
@@ -18,11 +18,14 @@ function hhmm(date: Date) {
     return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-test("teleconsulta: psicóloga inicia, paciente entra pelo link público, conversam pelo chat, veem o quadro e a sessão é encerrada", async ({ page, browser, psychologist }) => {
-    const now = new Date();
-    test.skip(now.getHours() === 0 || now.getHours() === 23, "janela perto da meia-noite");
+function skipNearMidnight() {
+    const hour = new Date().getHours();
+    test.skip(hour === 0 || hour === 23, "janela perto da meia-noite");
+}
 
-    const { id: patientId } = await trpc<{ id: string }>(page, "patient.create", { nome: "Paula Online" });
+async function openCall(page: Page, browser: Browser, nome: string, beforeJoin?: (patient: Page) => Promise<void>) {
+    const now = new Date();
+    const { id: patientId } = await trpc<{ id: string }>(page, "patient.create", { nome });
     const day = new Date(now);
     day.setHours(0, 0, 0, 0);
     await trpc(page, "appointment.create", {
@@ -38,7 +41,7 @@ test("teleconsulta: psicóloga inicia, paciente entra pelo link público, conver
 
     await page.goto("/agendamento");
     await page.locator("#tab-day-view").click();
-    await page.getByText("Paula Online").first().click();
+    await page.getByText(nome).first().click();
     await page.getByRole("dialog").getByRole("button", { name: /videochamada/i }).click();
 
     await expect(page).toHaveURL(/\/consulta\/[^/]+$/);
@@ -54,6 +57,7 @@ test("teleconsulta: psicóloga inicia, paciente entra pelo link público, conver
         extraHTTPHeaders: { "cf-connecting-ip": "10.250.0.1" },
     });
     const patient = await patientContext.newPage();
+    await beforeJoin?.(patient);
     await patient.goto(joinUrl);
     await expect(patient.getByText("Consulta online")).toBeVisible();
     await expect(patient.getByText("Ana")).toBeVisible();
@@ -61,6 +65,13 @@ test("teleconsulta: psicóloga inicia, paciente entra pelo link público, conver
 
     await expect(page.getByText("Aguardando conexão...")).toBeHidden({ timeout: 20_000 });
     await expect(patient.getByText(/Aguardando conexão|Conectando/)).toBeHidden({ timeout: 20_000 });
+
+    return { patient, patientContext, joinUrl };
+}
+
+test("teleconsulta: psicóloga inicia, paciente entra pelo link público, conversam pelo chat, veem o quadro e a sessão é encerrada", async ({ page, browser, psychologist }) => {
+    skipNearMidnight();
+    const { patient, patientContext, joinUrl } = await openCall(page, browser, "Paula Online");
 
     const selfView = page.getByRole("button", { name: /^Sua câmera/ });
     await expect(selfView).toHaveAttribute("data-corner", "bottom-right");
@@ -146,8 +157,59 @@ test("teleconsulta: psicóloga inicia, paciente entra pelo link público, conver
 
     await page.getByRole("button", { name: "Encerrar" }).click();
     await expect(page).toHaveURL(/\/agendamento$/);
+    await expect(patient.getByText("Chamada encerrada")).toBeVisible({ timeout: 3_000 });
 
     await patient.goto(joinUrl);
     await expect(patient.getByText("Link inválido")).toBeVisible();
+    await patientContext.close();
+});
+
+test("teleconsulta: a queda da sinalização no meio da chamada não encerra a chamada nem o chat", async ({ page, browser, psychologist }) => {
+    skipNearMidnight();
+    let resolvePeerLeft: () => void = () => {};
+    const peerLeft = new Promise<void>((resolve) => {
+        resolvePeerLeft = resolve;
+    });
+    await page.routeWebSocket(/\/ws\/signaling\//, (ws) => {
+        const server = ws.connectToServer();
+        server.onMessage((message) => {
+            ws.send(message);
+            if (String(message).includes("peer_left")) resolvePeerLeft();
+        });
+    });
+
+    let signaling: WebSocketRoute | undefined;
+    const { patient, patientContext, joinUrl } = await openCall(page, browser, "Paulo Sinal", async (target) => {
+        await target.routeWebSocket(/\/ws\/signaling\//, (ws) => {
+            ws.connectToServer();
+            signaling = ws;
+        });
+    });
+
+    expect(signaling).toBeDefined();
+    await signaling?.close();
+    await peerLeft;
+    await expect(patient.getByText("Chamada encerrada")).toBeHidden();
+    await expect(page.getByText("Chamada encerrada")).toBeHidden();
+    await expect(page.getByText("Aguardando conexão...")).toBeHidden();
+
+    await page.getByRole("button", { name: "Chat", exact: true }).click();
+    await page.getByLabel("Mensagem", { exact: true }).fill("Ainda aqui?");
+    await page.getByLabel("Mensagem", { exact: true }).press("Enter");
+    await expect(patient.getByRole("button", { name: "Chat, 1 nova(s)" })).toBeVisible();
+
+    await patient.goto(joinUrl);
+    await expect(page.getByText("Aguardando conexão...")).toBeVisible();
+    await patient.getByRole("button", { name: "Entrar na consulta" }).click();
+    await expect(page.getByText("Aguardando conexão...")).toBeHidden({ timeout: 20_000 });
+    await expect(patient.getByText(/Aguardando conexão|Conectando/)).toBeHidden({ timeout: 20_000 });
+    await expect(page.getByText("Ainda aqui?")).toBeVisible();
+    await page.getByLabel("Mensagem", { exact: true }).fill("Voltou!");
+    await page.getByLabel("Mensagem", { exact: true }).press("Enter");
+    await expect(patient.getByRole("button", { name: "Chat, 1 nova(s)" })).toBeVisible();
+
+    await patient.getByRole("button", { name: "Encerrar" }).click();
+    await expect(page.getByText("Aguardando conexão...")).toBeVisible();
+    await expect(page.getByText("Chamada encerrada")).toBeHidden();
     await patientContext.close();
 });

@@ -11,13 +11,17 @@ function hashToken(token: string): string {
 
 type JoinPsychologist = { type: "join"; role: "psychologist"; wsAuthToken: string };
 type JoinPatient = { type: "join"; role: "patient"; token: string };
-type RelayMsg = { type: "offer" | "answer" | "ice"; [key: string]: unknown };
+type RelayMsg = { type: "offer" | "answer" | "ice" | "bye" | "ping"; [key: string]: unknown };
 type InboundMsg = JoinPsychologist | JoinPatient | RelayMsg;
 
 function send(ws: WebSocket, data: object): void {
     if (ws.readyState === ws.OPEN) {
         ws.send(JSON.stringify(data));
     }
+}
+
+function replaceStale(previous: WebSocket | undefined, next: WebSocket): void {
+    if (previous && previous !== next) previous.terminate();
 }
 
 export function handleSignaling(ws: WebSocket, sessionId: string): void {
@@ -37,10 +41,7 @@ export function handleSignaling(ws: WebSocket, sessionId: string): void {
                     return;
                 }
                 const room = getOrCreateRoom(sessionId);
-                if (room.psychologist) {
-                    ws.close(1008, "Role already occupied");
-                    return;
-                }
+                replaceStale(room.psychologist, ws);
                 room.psychologist = ws;
                 if (room.patient) {
                     send(ws, { type: "ready" });
@@ -67,10 +68,7 @@ export function handleSignaling(ws: WebSocket, sessionId: string): void {
                 }
 
                 const room = getOrCreateRoom(sessionId);
-                if (room.patient) {
-                    ws.close(1008, "Role already occupied");
-                    return;
-                }
+                replaceStale(room.patient, ws);
                 room.patient = ws;
                 if (room.psychologist) {
                     send(room.psychologist, { type: "ready" });
@@ -90,6 +88,8 @@ export function handleSignaling(ws: WebSocket, sessionId: string): void {
 
         if (msg.type === "offer" || msg.type === "answer" || msg.type === "ice") {
             send(peer, msg);
+        } else if (msg.type === "bye") {
+            send(peer, { type: "bye" });
         }
     });
 

@@ -11,7 +11,8 @@ export type ChannelMessage =
     | { t: "board"; open: boolean }
     | { t: "stroke"; id: string; tool: BoardTool; color: BoardColor; points: BoardPoint[] }
     | { t: "clear" }
-    | { t: "screen"; active: boolean };
+    | { t: "screen"; active: boolean }
+    | { t: "bye" };
 
 const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 
@@ -68,6 +69,8 @@ export function parseChannelMessage(raw: unknown): ChannelMessage | null {
             return typeof data.active === "boolean" ? { t: "screen", active: data.active } : null;
         case "clear":
             return { t: "clear" };
+        case "bye":
+            return { t: "bye" };
         case "stroke": {
             const { id, tool, color } = data;
             if (typeof id !== "string" || !ID_PATTERN.test(id)) return null;
