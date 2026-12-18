@@ -1,7 +1,8 @@
 # Task: Go-to-Market — Checklist pra Onboarding de Psicólogos (Beta)
 
 Status: in progress — nome (Calendia) e domínio (`calendia.app.br`) resolvidos em dez/2026;
-faltam envio de e-mail, formulário do beta e as promessas sobre dados.
+envio de e-mail ativo desde 18/12/2026; faltam formulário do beta e as promessas sobre
+dados.
 
 > Atualizada em 2026-11-03 para o setup VPS + Cloudflare. Route 53/ACM, SES e o
 > lembrete por WhatsApp via Lambda saíram junto com a AWS.
@@ -47,8 +48,8 @@ NOME DO APP  (decisão de produto)
 - Responder "como" o domínio exige um provedor de envio (passo 3).
 
 ### 3. Envio de e-mail
-- [ ] Ver `task-envio-de-email.md` (Resend via SMTP, SPF/DKIM/DMARC, teste no
-      Gmail e no Outlook).
+- [x] Resend via SMTP, SPF/DKIM/DMARC `pass` no Outlook (18/12/2026,
+      `task-envio-de-email.md`).
 
 ### 4. Formulário de beta
 - [ ] Criar o form com nome, URL e e-mail de suporte (rascunho em
@@ -59,7 +60,7 @@ NOME DO APP  (decisão de produto)
 - [x] Cadastro só para e-mails na tabela `beta_invite` (`BETA_INVITE_ONLY`, ligado por
       padrão em produção). Convidar: `bun src/db/beta-invite.ts add <email>` no
       container da API.
-- [ ] Envio de e-mail em produção (o "esqueci minha senha" depende dele):
+- [x] Envio de e-mail em produção (o "esqueci minha senha" depende dele):
       `task-envio-de-email.md`
 
 ### 4b. Promessas do formulário sobre dados

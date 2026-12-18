@@ -42,15 +42,15 @@ e o que falta.
 - [x] Cloudflare: zona, rotas do Tunnel (`calendia.app.br`, `www`, `ssh`), Access do
       SSH no novo hostname, SSL/HSTS/WAF/rate limit como na zona antiga. O app ficou
       no domínio raiz, sem `app.`.
-- [x] `PROD_ENV_FILE`: URLs públicas (auth, web, CORS, Google). `SMTP_FROM` espera
-      o provedor de envio.
+- [x] `PROD_ENV_FILE`: URLs públicas (auth, web, CORS, Google). `SMTP_FROM` com
+      `noreply@calendia.app.br` desde 18/12/2026.
 - [x] Google OAuth: origem e redirect novos; tela de consentimento com nome
       "Calendia" e logo.
 - [x] CORS do bucket de documentos no R2 para a nova origem.
 - [x] `app.lucasmachado.cloud` desligado (sem usuários, não precisou de redirect).
 - [x] E-mail: `contato@` e `privacidade@` encaminham pelo Cloudflare Email Routing,
       `noreply@` descarta.
-- [ ] Envio: Resend via SMTP, com DKIM, SPF e DMARC (`task-envio-de-email.md`).
+- [x] Envio: Resend via SMTP, com DKIM, SPF e DMARC (`task-envio-de-email.md`).
 
 ### 2. Ícones, instalação e compartilhamento
 

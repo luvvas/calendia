@@ -92,10 +92,11 @@ script writes projections and `event_store` directly on purpose (see
   guaranteed to match what CI tested.
 - The documents page calls `document.list` with an empty filter; verify intended
   generic-vs-patient filtering before changing document library behavior.
-- Session reminders by e-mail are implemented (in-process scheduler, see
-  `ai/context/architecture.md`) but **not delivered in production**: SMTP is not
-  configured there and the final domain (SPF/DKIM/DMARC) does not exist yet. Steps in
-  `ai/context/deployment.md` ("Activating E-mail In Production"). Without SMTP nothing
-  is marked as sent. When SMTP is turned on, future appointments that still have
-  `reminderEnabled = true` from the old WhatsApp era will also get an e-mail.
+- E-mail is delivered in production since 2026-12-18 through Resend over SMTP
+  (`ai/context/deployment.md`, "E-mail Sending (Resend)"). Forgot-password and the
+  session reminders (in-process scheduler, see `ai/context/architecture.md`) go out
+  on their own. Appointments that still had `reminderEnabled = true` from the old
+  WhatsApp era now get an e-mail too. The domain is new, so Outlook may file the
+  messages as junk for the first weeks; the forgot-password screen tells the user
+  to check spam.
 - The source code has no comments by design and ESLint is at 0 problems.
