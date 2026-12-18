@@ -57,11 +57,12 @@ describe("parseChannelMessage", () => {
         ).toBeNull();
     });
 
-    test("estado do quadro, limpar e compartilhamento de tela", () => {
+    test("estado do quadro, limpar, compartilhamento de tela e despedida", () => {
         expect(parseChannelMessage(JSON.stringify({ t: "board", open: true }))).toEqual({ t: "board", open: true });
         expect(parseChannelMessage(JSON.stringify({ t: "board", open: "sim" }))).toBeNull();
         expect(parseChannelMessage(JSON.stringify({ t: "clear" }))).toEqual({ t: "clear" });
         expect(parseChannelMessage(JSON.stringify({ t: "screen", active: false }))).toEqual({ t: "screen", active: false });
+        expect(parseChannelMessage(JSON.stringify({ t: "bye" }))).toEqual({ t: "bye" });
     });
 });
 

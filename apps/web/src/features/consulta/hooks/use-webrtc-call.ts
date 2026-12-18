@@ -15,6 +15,9 @@ export interface CallChannel {
 }
 
 const CHANNEL_LABEL = "consulta";
+const KEEPALIVE_MS = 25_000;
+const BYE_FLUSH_MS = 500;
+const PEER_LEFT_GRACE_MS = 10_000;
 
 export type ScreenShareResult = "started" | "browser-tab" | "unavailable";
 
@@ -73,6 +76,11 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         setStatus(s);
     }
 
+    const isPeerAlive = useCallback(() => {
+        const state = pcRef.current?.connectionState;
+        return remoteDescriptionSet.current && !!state && state !== "failed" && state !== "closed";
+    }, []);
+
     const sendWs = useCallback((data: object) => {
         if (wsRef.current?.readyState === WebSocket.OPEN) {
             wsRef.current.send(JSON.stringify(data));
@@ -106,25 +114,6 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         setRemoteSharingScreen(false);
     }, []);
 
-    const attachChannel = useCallback((channel: RTCDataChannel) => {
-        channelRef.current = channel;
-        channel.onopen = () => {
-            setChannelOpen(true);
-            if (screenTrackRef.current) channel.send(JSON.stringify({ t: "screen", active: true }));
-        };
-        channel.onclose = () => {
-            if (channelRef.current !== channel) return;
-            setChannelOpen(false);
-            setRemoteSharingScreen(false);
-        };
-        channel.onmessage = (e: MessageEvent) => {
-            const message = parseChannelMessage(e.data);
-            if (!message) return;
-            if (message.t === "screen") setRemoteSharingScreen(message.active);
-            listenersRef.current.forEach((listener) => listener(message));
-        };
-    }, []);
-
     const stopScreenTrack = useCallback(() => {
         const track = screenTrackRef.current;
         screenTrackRef.current = null;
@@ -142,16 +131,65 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         setLocalStream(null);
     }, [stopScreenTrack]);
 
+    const releasePeer = useCallback((delayMs = 0) => {
+        const pc = pcRef.current;
+        pcRef.current = null;
+        if (!pc) return;
+        pc.ontrack = null;
+        pc.ondatachannel = null;
+        pc.onicecandidate = null;
+        pc.onconnectionstatechange = null;
+        if (delayMs > 0) setTimeout(() => pc.close(), delayMs);
+        else pc.close();
+    }, []);
+
+    const sayBye = useCallback(() => {
+        sendMessage({ t: "bye" });
+        sendWs({ type: "bye" });
+    }, [sendMessage, sendWs]);
+
+    const handlePeerBye = useCallback(() => {
+        if (pcRef.current === null && statusRef.current !== "active") return;
+        stopScreenTrack();
+        closeChannel();
+        releasePeer();
+        setRemoteStream(null);
+        updateStatus(role === "psychologist" ? "waiting" : "ended");
+    }, [role, stopScreenTrack, closeChannel, releasePeer]);
+
+    const attachChannel = useCallback((channel: RTCDataChannel) => {
+        channelRef.current = channel;
+        channel.onopen = () => {
+            setChannelOpen(true);
+            if (screenTrackRef.current) channel.send(JSON.stringify({ t: "screen", active: true }));
+        };
+        channel.onclose = () => {
+            if (channelRef.current !== channel) return;
+            setChannelOpen(false);
+            setRemoteSharingScreen(false);
+        };
+        channel.onmessage = (e: MessageEvent) => {
+            const message = parseChannelMessage(e.data);
+            if (!message) return;
+            if (message.t === "bye") {
+                handlePeerBye();
+                return;
+            }
+            if (message.t === "screen") setRemoteSharingScreen(message.active);
+            listenersRef.current.forEach((listener) => listener(message));
+        };
+    }, [handlePeerBye]);
+
     const endCall = useCallback(() => {
+        sayBye();
         stopLocalTracks();
         closeChannel();
-        pcRef.current?.close();
-        pcRef.current = null;
+        releasePeer(BYE_FLUSH_MS);
         wsRef.current?.close();
         wsRef.current = null;
         setRemoteStream(null);
         updateStatus("ended");
-    }, [stopLocalTracks, closeChannel]);
+    }, [sayBye, stopLocalTracks, closeChannel, releasePeer]);
 
     const startCall = useCallback(async () => {
         const current = statusRef.current;
@@ -231,19 +269,27 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
             setLocalStream(fresh);
         };
 
-        const retirePeer = (peer: RTCPeerConnection) => {
-            peer.ontrack = null;
-            peer.ondatachannel = null;
-            peer.onicecandidate = null;
-            peer.onconnectionstatechange = null;
-            closeChannel();
-            peer.close();
-        };
-
         let pc = createPeer();
+
+        const replacePeer = async () => {
+            closeChannel();
+            if (pcRef.current === pc) releasePeer();
+            else pc.close();
+            remoteDescriptionSet.current = false;
+            iceCandidateQueue.current = [];
+            setRemoteStream(null);
+            await ensureLocalStream();
+            pc = createPeer();
+        };
 
         const ws = new WebSocket(getWsUrl(sessionId));
         wsRef.current = ws;
+
+        let keepalive: ReturnType<typeof setInterval> | null = null;
+        const stopKeepalive = () => {
+            if (keepalive !== null) clearInterval(keepalive);
+            keepalive = null;
+        };
 
         ws.onopen = () => {
             if (role === "psychologist") {
@@ -252,26 +298,24 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
                 sendWs({ type: "join", role: "patient", token: joinToken });
             }
             updateStatus("waiting");
+            stopKeepalive();
+            keepalive = setInterval(() => {
+                if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "ping" }));
+            }, KEEPALIVE_MS);
         };
 
         const handleSignal = async (e: MessageEvent) => {
             const msg = JSON.parse(e.data as string) as { type: string; [k: string]: unknown };
 
             if (msg.type === "ready" && role === "psychologist") {
-                if (remoteDescriptionSet.current || pcRef.current !== pc) {
-                    retirePeer(pc);
-                    remoteDescriptionSet.current = false;
-                    iceCandidateQueue.current = [];
-                    setRemoteStream(null);
-                    await ensureLocalStream();
-                    pc = createPeer();
-                }
+                if (remoteDescriptionSet.current || pcRef.current !== pc) await replacePeer();
                 const offer = await pc.createOffer();
                 await pc.setLocalDescription(offer);
                 sendWs({ type: "offer", sdp: pc.localDescription });
             }
 
             if (msg.type === "offer" && role === "patient") {
+                if (remoteDescriptionSet.current || pcRef.current !== pc) await replacePeer();
                 await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp as RTCSessionDescriptionInit));
                 remoteDescriptionSet.current = true;
                 for (const c of iceCandidateQueue.current) {
@@ -301,10 +345,21 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
                 }
             }
 
+            if (msg.type === "bye") {
+                handlePeerBye();
+            }
+
             if (msg.type === "peer_left") {
-                stopScreenTrack();
-                closeChannel();
-                updateStatus("ended");
+                if (!isPeerAlive()) {
+                    handlePeerBye();
+                    return;
+                }
+                const peerAtLeave = pcRef.current;
+                setTimeout(() => {
+                    if (pcRef.current === peerAtLeave && peerAtLeave?.connectionState !== "connected") {
+                        handlePeerBye();
+                    }
+                }, PEER_LEFT_GRACE_MS);
             }
         };
 
@@ -319,22 +374,41 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         };
 
         ws.onerror = () => {
+            stopKeepalive();
+            if (wsRef.current !== ws) return;
+            wsRef.current = null;
+            if (isPeerAlive()) return;
             stopLocalTracks();
             closeChannel();
             pcRef.current?.close();
             pcRef.current = null;
             setRemoteStream(null);
-            wsRef.current = null;
             updateStatus("error");
             setErrorMessage("Erro de conexão com o servidor. Tente novamente.");
         };
 
         ws.onclose = () => {
+            stopKeepalive();
+            if (wsRef.current !== ws) return;
+            wsRef.current = null;
+            if (isPeerAlive()) return;
             if (statusRef.current !== "ended" && statusRef.current !== "error") {
                 updateStatus("ended");
             }
         };
-    }, [sessionId, role, joinToken, iceServers, sendWs, stopLocalTracks, stopScreenTrack, closeChannel, attachChannel]);
+    }, [
+        sessionId,
+        role,
+        joinToken,
+        iceServers,
+        sendWs,
+        isPeerAlive,
+        handlePeerBye,
+        releasePeer,
+        stopLocalTracks,
+        closeChannel,
+        attachChannel,
+    ]);
 
     const switchDevice = useCallback(async (kind: MediaInputKind, deviceId: string) => {
         const stream = localStreamRef.current;
@@ -430,14 +504,23 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
     }, [role, sendMessage, stopScreenShare, videoSender]);
 
     useEffect(() => {
+        const handlePageHide = (e: PageTransitionEvent) => {
+            if (!e.persisted) sayBye();
+        };
+        window.addEventListener("pagehide", handlePageHide);
+        return () => window.removeEventListener("pagehide", handlePageHide);
+    }, [sayBye]);
+
+    useEffect(() => {
         return () => {
+            sayBye();
             screenTrackRef.current?.stop();
-            channelRef.current?.close();
+            closeChannel();
             localStreamRef.current?.getTracks().forEach((t) => t.stop());
-            pcRef.current?.close();
+            releasePeer(BYE_FLUSH_MS);
             wsRef.current?.close();
         };
-    }, []);
+    }, [sayBye, closeChannel, releasePeer]);
 
     const channel = useMemo<CallChannel>(
         () => ({ open: channelOpen, send: sendMessage, subscribe }),
