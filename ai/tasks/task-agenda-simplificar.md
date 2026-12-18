@@ -1,13 +1,16 @@
-# Task: Agenda mais simples de usar (arrastar e menos cliques)
+# Task: Agenda mais simples de usar (recorrência, arrastar e menos cliques)
 
 Status: draft
 
 ## Goal
 
-Agendar, remarcar e repetir sessões com o mínimo de cliques. O ponto de partida é
-**arrastar o agendamento** para outro dia ou horário. O resto desta task é um
-levantamento de ideias para validar com psicólogas (`/grill-me`) antes de
-implementar.
+Agendar, remarcar e repetir sessões com o mínimo de cliques. A fase 1 é fazer o
+"Repetir semanalmente" criar as sessões de verdade (desenho decidido em
+18/12/2026). A fase 2 é **arrastar o agendamento** para remarcar. O resto da task são
+ideias a validar com psicólogas (`/grill-me`) antes de implementar.
+
+Ninguém do beta usou o interruptor achando que funcionava (conferido em 18/12/2026),
+então não há sessões faltando para corrigir.
 
 ## Context
 
@@ -36,10 +39,30 @@ Existing behavior:
 
 ## Requirements
 
-### Fase 1: arrastar para remarcar
+### Fase 1: recorrência de verdade (decidido)
+
+- **Gerar as sessões de verdade**, uma linha de `appointment` por semana, ligadas
+  por um `seriesId`. Nada de regra de repetição expandida na hora de mostrar:
+  lembrete, conflito, financeiro, videochamada e Google já funcionam por sessão.
+- No formulário: "Repetir toda semana" + "**até** [data]" ou "por **N** semanas"
+  (padrão de 12). Quando o interruptor está desligado, nada muda.
+- Antes de criar, mostrar os conflitos ("3 das 12 datas batem com outros
+  horários"), com a opção de pular essas datas ou ajustar.
+- Ao editar, remarcar ou cancelar uma sessão da série, perguntar: **"só esta"** ou
+  **"esta e as próximas"**. Mudança de horário e alta caem em "esta e as próximas";
+  férias, em "só esta".
+- Perto do fim da série (2 semanas), um aviso na agenda: "a série de Fulana termina
+  em 2 semanas", com **Estender**.
+- Google Calendar: eventos individuais, um por sessão, sem `RRULE`.
+- Eventos de domínio (event sourcing): criar a série gera os `AppointmentCreated`
+  normais com `seriesId`. Avaliar se vale um evento próprio de série.
+- O `isRecurring` atual vira derivado de `seriesId` (migração simples: hoje ninguém
+  depende dele).
+
+### Fase 2: arrastar para remarcar
 
 - Visão semanal e diária: arrastar o cartão para outro dia (na semanal) ou outro
-  horário (na diária, o que pede uma grade de horários; ver a fase 2).
+  horário (na diária, o que pede uma grade de horários; ver a ideia 1).
 - Ao soltar: a mesma checagem de conflito do formulário. Se houver conflito,
   confirmar antes de gravar. Toast "Sessão movida para qui, 14:00" com **Desfazer**.
 - Sessão com Google Calendar sincronizado: a remarcação vai para o Google, como já
@@ -47,22 +70,20 @@ Existing behavior:
 - Toque no celular: segurar e arrastar, sem atrapalhar a rolagem. Se ficar ruim,
   no celular oferecer "Remarcar" no menu do cartão, com o seletor de horários livres.
 - Teclado e leitor de tela: a ação "Remarcar" continua disponível sem arrastar.
+- Sessão de série: a mesma pergunta da fase 1, "só esta" ou "esta e as próximas".
 
 ### Ideias para validar (não implementar antes de conversar)
 
-1. **Recorrência de verdade:** ao marcar "Repetir semanalmente", criar a série
-   (até uma data ou N semanas). Editar ou cancelar "só esta" ou "esta e as
-   próximas". É a mudança de maior impacto.
-2. **Grade de horários na semana** (estilo Google Agenda): clicar e arrastar num
+1. **Grade de horários na semana** (estilo Google Agenda): clicar e arrastar num
    horário vazio cria a sessão já com início e fim, e puxar a borda do cartão muda
    a duração.
-3. **Criação rápida:** um popover pequeno (paciente + horário) em vez do formulário
+2. **Criação rápida:** um popover pequeno (paciente + horário) em vez do formulário
    inteiro, com "mais opções" para o resto. Duração e tipo padrão vêm do perfil ou
    da última sessão do paciente.
-4. **Ações no próprio cartão:** marcar como realizada, falta ou cancelada, e abrir a
+3. **Ações no próprio cartão:** marcar como realizada, falta ou cancelada, e abrir a
    videochamada, sem abrir o formulário.
-5. **Repetir a última sessão do paciente** ("mesmo horário na próxima semana").
-6. **Horário de atendimento configurável** para a grade mostrar só as horas úteis.
+4. **Repetir a última sessão do paciente** ("mesmo horário na próxima semana").
+5. **Horário de atendimento configurável** para a grade mostrar só as horas úteis.
 
 ## Constraints
 
@@ -77,11 +98,11 @@ Existing behavior:
 
 ## Acceptance Criteria
 
-- Arrastar um cartão na visão semanal remarca, com checagem de conflito e
+- Fase 1: criar uma sessão semanal por 12 semanas gera 12 sessões (as datas em
+  conflito são mostradas antes), e cancelar "esta e as próximas" na 5ª deixa 4.
+- Fase 2: arrastar um cartão na visão semanal remarca, com checagem de conflito e
   "Desfazer".
 - Funciona com mouse, toque e teclado (ação alternativa).
-- "Repetir semanalmente" cria as sessões, ou o texto deixa de prometer isso até a
-  série existir.
 - E2e cobrindo arrastar e desfazer.
 - Relevant checks pass or are documented.
 

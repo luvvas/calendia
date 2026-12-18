@@ -85,7 +85,15 @@ Existing behavior:
 - Enviar arquivos pelo chat? Isso pede mais cuidado: tamanho e o que acontece com o
   arquivo depois.
 
-## Compartilhar a tela (em análise)
+## Compartilhar a tela (decidido em 18/12/2026: entra)
+
+Decisão: a psicóloga escolhe **uma janela ou a tela inteira**. A aba do navegador
+fica de fora. Ao escolher a tela inteira, mostrar antes o aviso de sigilo abaixo.
+Como nem todo navegador deixa esconder a opção "aba", conferir depois de escolher:
+se `track.getSettings().displaySurface === "browser"`, parar a faixa e explicar
+("escolha uma janela ou a tela inteira"). No Chrome, pedir com
+`selfBrowserSurface: "exclude"` para a própria Calendia não aparecer na lista.
+
 
 Dificuldade baixa a média, e reaproveita o que já existe:
 
@@ -101,16 +109,16 @@ Dificuldade baixa a média, e reaproveita o que já existe:
 - Limites: **no celular os navegadores não permitem compartilhar a tela**. O botão
   só aparece no computador (`"getDisplayMedia" in navigator.mediaDevices`). Para o
   caso comum (a psicóloga no computador mostrando material ao paciente no celular),
-  isso basta. O áudio da aba só é compartilhado no Chrome e no Edge.
+  isso basta. O som do computador não vai junto (só o Chrome no Windows envia o
+  som com a tela inteira). Vídeo com som fica para depois, se fizer falta.
 - Cuidado de sigilo: avisar antes de compartilhar a tela inteira (notificações e
-  outros prontuários abertos ficam visíveis) e sugerir compartilhar só uma janela
-  ou aba.
+  outros prontuários abertos ficam visíveis) e sugerir compartilhar só uma janela.
 - Pela TURN da Cloudflare passa mais tráfego (tela em alta resolução). Limitar a
   resolução e a taxa de quadros (`applyConstraints`, por exemplo 1080p a 5–15 fps
   para conteúdo parado).
 
-Se entrar, fica entre o chat e o quadro: para mostrar material, compartilhar a tela
-resolve parte do que o quadro resolveria.
+Ordem: depois do chat e antes do quadro. Para mostrar material, compartilhar a
+tela resolve parte do que o quadro resolveria.
 
 ## Acceptance Criteria
 
