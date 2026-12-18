@@ -48,6 +48,7 @@ export interface Appointment {
     notes?: string;
     meetingUrl?: string;
     isRecurring?: boolean;
+    seriesId?: string | null;
     sessionType?: "online" | "in_person";
     clinicId?: string | null;
     roomId?: string | null;

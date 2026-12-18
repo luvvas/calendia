@@ -11,6 +11,9 @@ import { TRPCError } from "@trpc/server";
 import { availabilityService } from "../services/availability.service";
 import { TIME_HHMM } from "../lib/work-schedule";
 import { MAX_REMINDER_MINUTES } from "../lib/reminder";
+import { localDay } from "../lib/work-schedule";
+import { dayOffset, MAX_SERIES_WEEKS, seriesTooLong, shiftDays, weeklyDates } from "../lib/series";
+import { appointmentSeriesService } from "../services/appointment-series.service";
 
 const dateInput = z.string().or(z.date()).transform((val) => new Date(val));
 const timeInput = z.string().regex(TIME_HHMM, "Use o formato HH:MM");
@@ -77,6 +80,71 @@ async function assertSlotAccepted(
     }
 }
 
+interface SlotToCheck {
+    date: Date;
+    startTime: string;
+    endTime: string;
+    excludeId?: string;
+}
+
+const DAY_MONTH = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
+
+function datesLabel(dates: Date[]): string {
+    const shown = dates.slice(0, 5).map((d) => DAY_MONTH.format(d)).join(", ");
+    return dates.length > 5 ? `${shown} e mais ${dates.length - 5}` : shown;
+}
+
+async function checkSlots(
+    psychologistId: string,
+    slots: SlotToCheck[],
+    scope: { roomId: string | null; clinicId?: string | null },
+    ignoreIds: string[] = []
+) {
+    const ignored = new Set(ignoreIds);
+    return Promise.all(
+        slots.map(async (slot) => {
+            const result = await availabilityService.checkSlot(psychologistId, { ...slot, ...scope });
+            return {
+                ...result,
+                date: slot.date,
+                conflicts: result.conflicts.filter((c) => !ignored.has(c.id)),
+                roomConflicts: result.roomConflicts.filter((c) => !ignored.has(c.id)),
+            };
+        })
+    );
+}
+
+async function assertSlotsAccepted(
+    psychologistId: string,
+    slots: SlotToCheck[],
+    options: { roomId: string | null; allowScheduleConflicts: boolean; ignoreIds?: string[] }
+) {
+    for (const slot of slots) {
+        if (slot.startTime >= slot.endTime) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "O fim da sessão deve ser depois do início." });
+        }
+    }
+    const results = await checkSlots(psychologistId, slots, { roomId: options.roomId }, options.ignoreIds);
+
+    const roomBusy = results.filter((r) => r.roomConflicts.length > 0).map((r) => r.date);
+    if (roomBusy.length > 0) {
+        throw new TRPCError({
+            code: "CONFLICT",
+            message: `A sala já está ocupada em ${roomBusy.length} ${roomBusy.length === 1 ? "data" : "datas"} (${datesLabel(roomBusy)}). Escolha outra sala, outro horário ou pule essas datas.`,
+        });
+    }
+
+    if (options.allowScheduleConflicts) return;
+
+    const busy = results.filter((r) => r.conflicts.length > 0 || r.outsideSchedule).map((r) => r.date);
+    if (busy.length > 0) {
+        throw new TRPCError({
+            code: "CONFLICT",
+            message: `Confirme o agendamento: ${busy.length} de ${slots.length} datas batem com outros horários ou ficam fora do seu expediente (${datesLabel(busy)}).`,
+        });
+    }
+}
+
 async function resolveRoomScope(psychologistId: string, input: { roomId?: string | null; clinicId?: string | null }) {
     if (input.roomId) {
         const room = await assertRoomAccess(input.roomId, psychologistId);
@@ -88,6 +156,19 @@ async function resolveRoomScope(psychologistId: string, input: { roomId?: string
     }
     return { roomId: null, clinicId: null };
 }
+
+const repeatField = z
+    .object({
+        count: z.number().int().min(1).max(MAX_SERIES_WEEKS).optional(),
+        until: dateInput.optional(),
+    })
+    .refine((r) => (r.count === undefined) !== (r.until === undefined), {
+        message: "Informe o número de semanas ou a data final.",
+    });
+
+const MAX_CHECKED_SLOTS = 260;
+
+const scopeField = { scope: z.enum(["only", "following"]).optional().default("only") };
 
 const reminderFields = {
     reminderEnabled: z.boolean().optional().default(false),
@@ -109,26 +190,66 @@ export const appointmentRouter = router({
                 status: z.string().min(1),
                 sessionType: z.enum(APPOINTMENT_SESSION_TYPES),
                 type: z.enum(APPOINTMENT_TYPES),
-                isRecurring: z.boolean(),
                 notes: z.string().optional(),
                 meetingUrl: optionalHttpUrl,
+                repeat: repeatField.optional(),
+                skipDates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(MAX_SERIES_WEEKS).optional(),
+                seriesId: z.string().min(1).optional(),
                 ...reminderFields,
                 ...confirmField,
                 ...roomField,
             })
         )
         .mutation(async ({ ctx, input }) => {
-            await assertPatientOwnership(input.patientId, ctx.session.user.id);
-            const room = await resolveRoom(ctx.session.user.id, input);
-            await assertSlotAccepted(ctx.session.user.id, { ...input, roomId: room.roomId });
-            const { allowScheduleConflicts: _confirmed, ...data } = input;
-            const id = await appointmentCommands.schedule({
-                ...data,
-                ...room,
-                psychologistId: ctx.session.user.id,
-            });
+            const psychologistId = ctx.session.user.id;
+            await assertPatientOwnership(input.patientId, psychologistId);
+            const room = await resolveRoom(psychologistId, input);
+            const { allowScheduleConflicts, repeat, skipDates, seriesId: existingSeriesId, ...data } = input;
 
-            return { id, success: true };
+            if (!repeat) {
+                if (existingSeriesId) {
+                    throw new TRPCError({ code: "BAD_REQUEST", message: "Informe quantas semanas a série ganha." });
+                }
+                await assertSlotAccepted(psychologistId, { ...input, roomId: room.roomId });
+                const id = await appointmentCommands.schedule({
+                    ...data,
+                    ...room,
+                    isRecurring: false,
+                    psychologistId,
+                });
+                return { id, ids: [id], success: true };
+            }
+
+            if (repeat.until && (repeat.until < input.date || seriesTooLong(input.date, repeat.until))) {
+                throw new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: `A data final deve ser depois da primeira sessão e no máximo ${MAX_SERIES_WEEKS} semanas depois.`,
+                });
+            }
+            if (existingSeriesId) {
+                await appointmentSeriesService.assertSeriesOwnership(psychologistId, existingSeriesId);
+            }
+
+            const skipped = new Set(skipDates ?? []);
+            const dates = weeklyDates(input.date, repeat).filter((d) => !skipped.has(localDay(d).key));
+            if (dates.length === 0) {
+                throw new TRPCError({ code: "BAD_REQUEST", message: "Nenhuma data sobrou para agendar." });
+            }
+
+            if (input.status !== "cancelled") {
+                await assertSlotsAccepted(
+                    psychologistId,
+                    dates.map((date) => ({ date, startTime: input.startTime, endTime: input.endTime })),
+                    { roomId: room.roomId, allowScheduleConflicts }
+                );
+            }
+
+            const seriesId = existingSeriesId ?? crypto.randomUUID();
+            const ids = await appointmentCommands.scheduleSeries(
+                dates.map((date) => ({ ...data, ...room, date, isRecurring: true, seriesId, psychologistId }))
+            );
+
+            return { id: ids[0], ids, success: true };
         }),
 
     update: protectedProcedure
@@ -142,26 +263,93 @@ export const appointmentRouter = router({
                 status: z.string().min(1),
                 sessionType: z.enum(APPOINTMENT_SESSION_TYPES),
                 type: z.enum(APPOINTMENT_TYPES),
-                isRecurring: z.boolean(),
                 notes: z.string().optional(),
                 meetingUrl: optionalHttpUrl,
                 ...reminderFields,
                 ...confirmField,
                 ...roomField,
+                ...scopeField,
             })
         )
         .mutation(async ({ ctx, input }) => {
-            await assertPatientOwnership(input.patientId, ctx.session.user.id);
-            const room = await resolveRoom(ctx.session.user.id, input);
-            await assertSlotAccepted(ctx.session.user.id, { ...input, roomId: room.roomId }, input.id);
-            const { allowScheduleConflicts: _confirmed, ...data } = input;
-            await appointmentCommands.reschedule({
-                ...data,
-                ...room,
-                psychologistId: ctx.session.user.id,
+            const psychologistId = ctx.session.user.id;
+            await assertPatientOwnership(input.patientId, psychologistId);
+            const room = await resolveRoom(psychologistId, input);
+            const { allowScheduleConflicts, scope, ...data } = input;
+
+            const sessions =
+                scope === "following" ? await appointmentSeriesService.sessionsFrom(psychologistId, input.id) : [];
+            const [current, ...later] = sessions;
+
+            if (!current || later.length === 0) {
+                await assertSlotAccepted(psychologistId, { ...input, roomId: room.roomId }, input.id);
+                await appointmentCommands.reschedule({ ...data, ...room, psychologistId });
+                return { success: true, updated: 1 };
+            }
+
+            const shift = dayOffset(current.date, input.date);
+            const moved = later.map((s) => ({ id: s.id, date: shiftDays(s.date, shift), status: s.status }));
+            const slots = [
+                ...(input.status === "cancelled" ? [] : [{ date: input.date, excludeId: input.id }]),
+                ...moved.filter((s) => s.status !== "cancelled").map((s) => ({ date: s.date, excludeId: s.id })),
+            ].map((s) => ({ ...s, startTime: input.startTime, endTime: input.endTime }));
+
+            await assertSlotsAccepted(psychologistId, slots, {
+                roomId: room.roomId,
+                allowScheduleConflicts,
+                ignoreIds: sessions.map((s) => s.id),
             });
 
-            return { success: true };
+            await appointmentCommands.rescheduleSeries({
+                current: { ...data, ...room, psychologistId },
+                following: moved.map((session) => ({
+                    id: session.id,
+                    change: {
+                        patientId: input.patientId,
+                        date: session.date,
+                        startTime: input.startTime,
+                        endTime: input.endTime,
+                        sessionType: input.sessionType,
+                        type: input.type,
+                        meetingUrl: input.meetingUrl,
+                        ...room,
+                        reminderEnabled: input.reminderEnabled,
+                        reminderMinutesBefore: input.reminderMinutesBefore,
+                    },
+                })),
+            });
+
+            return { success: true, updated: sessions.length };
+        }),
+
+    checkSlots: protectedProcedure
+        .input(
+            z.object({
+                slots: z
+                    .array(
+                        z.object({
+                            date: dateInput,
+                            startTime: timeInput,
+                            endTime: timeInput,
+                            excludeId: z.string().optional(),
+                        })
+                    )
+                    .min(1)
+                    .max(MAX_CHECKED_SLOTS),
+                ignoreIds: z.array(z.string()).max(MAX_CHECKED_SLOTS).optional(),
+                roomId: z.string().min(1).optional().nullable(),
+                clinicId: z.string().min(1).optional().nullable(),
+            })
+        )
+        .mutation(async ({ ctx, input }) => {
+            const scope = await resolveRoomScope(ctx.session.user.id, input);
+            const results = await checkSlots(ctx.session.user.id, input.slots, scope, input.ignoreIds);
+            return results.map((r) => ({
+                date: localDay(r.date).key,
+                conflicts: r.conflicts,
+                roomConflicts: r.roomConflicts,
+                outsideSchedule: r.outsideSchedule,
+            }));
         }),
 
     checkSlot: protectedProcedure
@@ -198,14 +386,18 @@ export const appointmentRouter = router({
         .input(
             z.object({
                 id: z.string().min(1),
+                ...scopeField,
             })
         )
         .mutation(async ({ ctx, input }) => {
-            await appointmentCommands.cancel({
-                id: input.id,
-                psychologistId: ctx.session.user.id,
-            });
-            return { success: true };
+            const psychologistId = ctx.session.user.id;
+            if (input.scope === "only") {
+                await appointmentCommands.cancel({ id: input.id, psychologistId });
+                return { success: true, deleted: 1 };
+            }
+            const ids = (await appointmentSeriesService.sessionsFrom(psychologistId, input.id)).map((s) => s.id);
+            await appointmentCommands.cancelMany({ ids, psychologistId });
+            return { success: true, deleted: ids.length };
         }),
 
     isConnectedGoogle: protectedProcedure.query(async ({ ctx }) => {

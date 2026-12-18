@@ -23,6 +23,8 @@ Patients and appointments currently use CQRS/event sourcing. For these domains:
   subscriber itself.
 - Update aggregate, command, event, and projection code together when adding
   fields or behavior.
+- A command that changes several aggregates at once commits them with
+  `cqrsEventStore.saveMany` (one transaction, then publish), so it is all or nothing.
 
 ## When To Use Services
 

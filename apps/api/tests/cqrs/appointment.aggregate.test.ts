@@ -210,4 +210,12 @@ describe("AppointmentAggregate: lembrete", () => {
         expect(replayed.state.reminderSentAt?.toISOString()).toBe("2026-06-01T08:00:00.000Z");
         expect(replayed.version).toBe(2);
     });
+    test("guarda o seriesId e mantém isRecurring quando a remarcação não informa", () => {
+        const agg = new AppointmentAggregate();
+        agg.schedule({ ...baseData(), isRecurring: true, seriesId: "serie-1" });
+        agg.reschedule({ ...baseData(), isRecurring: undefined, startTime: "11:00", endTime: "12:00" });
+        expect(agg.state.seriesId).toBe("serie-1");
+        expect(agg.state.isRecurring).toBe(true);
+        expect(agg.state.startTime).toBe("11:00");
+    });
 });

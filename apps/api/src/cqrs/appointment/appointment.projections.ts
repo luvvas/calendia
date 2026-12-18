@@ -18,7 +18,7 @@ export const appointmentProjections = {
     async handleAppointmentScheduled(event: DomainEvent): Promise<void> {
         const { id, psychologistId, patientId, date, startTime, endTime, status, sessionType, type, isRecurring, notes, meetingUrl, googleEventId } = event.data;
 
-        const { reminderEnabled, reminderMinutesBefore, clinicId, roomId } = event.data;
+        const { reminderEnabled, reminderMinutesBefore, clinicId, roomId, seriesId } = event.data;
 
         await db.insert(appointment).values({
             id,
@@ -31,6 +31,7 @@ export const appointmentProjections = {
             sessionType,
             type,
             isRecurring,
+            seriesId: seriesId ?? null,
             notes: encryptField(notes ?? null),
             meetingUrl: meetingUrl ?? null,
             googleEventId: googleEventId ?? null,
@@ -63,7 +64,7 @@ export const appointmentProjections = {
                 status,
                 sessionType,
                 type,
-                isRecurring,
+                ...(isRecurring === undefined ? {} : { isRecurring }),
                 notes: encryptField(notes ?? null),
                 meetingUrl: meetingUrl ?? null,
                 ...(googleEventId ? { googleEventId } : {}),

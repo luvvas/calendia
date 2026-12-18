@@ -86,6 +86,7 @@ Appointments belong to a psychologist and patient. Important fields:
 - `sessionType`
 - `type`
 - `isRecurring`
+- `seriesId`
 - `notes`
 - `googleEventId`
 - `reminderEnabled`, `reminderMinutesBefore` (max 7 days), `reminderSentAt`
@@ -103,6 +104,17 @@ so a stale projection or a just-moved session never gets a duplicate or wrong-ti
 e-mail. Rescheduling to another day, start time or patient raises `APPOINTMENT_RESCHEDULED` with `resetReminder: true`, which clears
 `reminderSentAt` so the new time gets its own reminder. Patients without e-mail are
 skipped.
+
+Weekly series: `appointment.create` with `repeat` (`count` 1–52 or `until`) creates
+one appointment per week, all with the same `seriesId` and `isRecurring = true`
+(`skipDates` drops days, as São Paulo keys; `seriesId` in the input extends an owned
+series). `update`/`delete` take `scope: "only" | "following"`; `following` acts on the
+session and every later one of the series (`appointment-series.service.ts`): the
+others get the same day shift and the new time, patient, type, channel, room, link
+and reminder, and keep their own status and notes. Conflicts with sessions being
+moved are ignored. "Later" means calendar order (date on or after this session).
+Every multi-session write (`scheduleSeries`, `rescheduleSeries`, `cancelMany`) saves all
+events in one transaction (`cqrsEventStore.saveMany`) before publishing them. `isRecurring` without `seriesId` comes from the Google import.
 
 Backend statuses include `pending`, `confirmed`, `cancelled`, `completed`.
 The frontend maps them to Portuguese display states such as `pendente`,

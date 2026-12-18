@@ -92,34 +92,43 @@ export const cqrsEventStore = {
         expectedVersion: number,
         events: DomainEvent[]
     ): Promise<void> {
-        if (events.length === 0) return;
+        await this.saveMany([{ aggregateId, expectedVersion, events }]);
+    },
+
+    async saveMany(
+        batch: { aggregateId: string; expectedVersion: number; events: DomainEvent[] }[]
+    ): Promise<void> {
+        const pending = batch.filter((entry) => entry.events.length > 0);
+        if (pending.length === 0) return;
 
         await db.transaction(async (tx) => {
-            const [latestEvent] = await tx
-                .select({ version: eventStore.version })
-                .from(eventStore)
-                .where(eq(eventStore.aggregateId, aggregateId))
-                .orderBy(desc(eventStore.version))
-                .limit(1);
+            for (const { aggregateId, expectedVersion, events } of pending) {
+                const [latestEvent] = await tx
+                    .select({ version: eventStore.version })
+                    .from(eventStore)
+                    .where(eq(eventStore.aggregateId, aggregateId))
+                    .orderBy(desc(eventStore.version))
+                    .limit(1);
 
-            const currentVersion = latestEvent?.version ?? 0;
-            if (currentVersion !== expectedVersion) {
-                throw new Error(
-                    `Concurrency Conflict: Aggregate ${aggregateId} is at version ${currentVersion}, but expected version ${expectedVersion}`
-                );
-            }
+                const currentVersion = latestEvent?.version ?? 0;
+                if (currentVersion !== expectedVersion) {
+                    throw new Error(
+                        `Concurrency Conflict: Aggregate ${aggregateId} is at version ${currentVersion}, but expected version ${expectedVersion}`
+                    );
+                }
 
-            for (const event of events) {
-                await tx.insert(eventStore).values({
-                    id: event.id,
-                    aggregateId: event.aggregateId,
-                    aggregateType: event.aggregateType,
-                    type: event.type,
-                    version: event.version,
-                    data: { __enc: encrypt(JSON.stringify(event.data)) },
-                    metadata: event.metadata,
-                    createdAt: event.createdAt ?? new Date(),
-                });
+                for (const event of events) {
+                    await tx.insert(eventStore).values({
+                        id: event.id,
+                        aggregateId: event.aggregateId,
+                        aggregateType: event.aggregateType,
+                        type: event.type,
+                        version: event.version,
+                        data: { __enc: encrypt(JSON.stringify(event.data)) },
+                        metadata: event.metadata,
+                        createdAt: event.createdAt ?? new Date(),
+                    });
+                }
             }
         });
     },

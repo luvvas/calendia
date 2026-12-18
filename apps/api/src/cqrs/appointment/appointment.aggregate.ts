@@ -13,6 +13,7 @@ export interface AppointmentState {
     sessionType: string;
     type: string;
     isRecurring: boolean;
+    seriesId: string | null;
     notes: string | null;
     meetingUrl: string | null;
     googleEventId: string | null;
@@ -41,6 +42,7 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
             sessionType: "online",
             type: "individual",
             isRecurring: false,
+            seriesId: null,
             notes: null,
             meetingUrl: null,
             googleEventId: null,
@@ -66,6 +68,7 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
         sessionType: string;
         type: string;
         isRecurring: boolean;
+        seriesId?: string | null;
         notes?: string;
         meetingUrl?: string;
         googleEventId?: string;
@@ -89,7 +92,7 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
         status: string;
         sessionType: string;
         type: string;
-        isRecurring: boolean;
+        isRecurring?: boolean;
         notes?: string;
         meetingUrl?: string;
         googleEventId?: string;
@@ -152,6 +155,7 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
                     sessionType: event.data.sessionType,
                     type: event.data.type,
                     isRecurring: event.data.isRecurring,
+                    seriesId: event.data.seriesId ?? null,
                     notes: event.data.notes ?? null,
                     meetingUrl: event.data.meetingUrl ?? null,
                     googleEventId: event.data.googleEventId ?? null,
@@ -175,7 +179,7 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
                     status: event.data.status,
                     sessionType: event.data.sessionType,
                     type: event.data.type,
-                    isRecurring: event.data.isRecurring,
+                    isRecurring: event.data.isRecurring ?? state.isRecurring,
                     notes: event.data.notes ?? null,
                     meetingUrl: event.data.meetingUrl ?? null,
                     googleEventId: event.data.googleEventId ?? state.googleEventId,

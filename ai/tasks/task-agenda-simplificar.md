@@ -1,6 +1,6 @@
 # Task: Agenda mais simples de usar (recorrência, arrastar e menos cliques)
 
-Status: draft
+Status: review
 
 ## Goal
 
@@ -113,3 +113,47 @@ bun run test:web
 bun run build:web
 bun run --filter @psy-manager/e2e test -- tests/agenda.spec.ts
 ```
+
+## Implementação (18/12/2026)
+
+Fases 1 e 2 entregues no branch `feat/agenda-recorrencia-e-arrastar`. Premissas que
+não valiam no código e decisões tomadas:
+
+- **Google Calendar só lê** (escopo `calendar.readonly`): nada é enviado ao Google,
+  nem ao editar. Os itens "eventos individuais no Google" e "a remarcação vai para o
+  Google" ficam sem efeito; as sessões importadas do Google continuam como estão.
+- `isRecurring` continua na tabela: a importação do Google grava `true` quando o
+  evento tem `recurringEventId`. Nas séries criadas no app ele é `true` junto com
+  `seriesId`; o cliente não envia mais `isRecurring`, e a remarcação mantém o valor.
+- Sem evento de domínio próprio de série (decisão do usuário): a série é uma sequência
+  de `APPOINTMENT_SCHEDULED` com `seriesId`; "esta e as próximas" é um
+  `APPOINTMENT_RESCHEDULED` por sessão (`applySeriesChange`) ou um
+  `APPOINTMENT_CANCELLED` por sessão.
+- "Esta e as próximas" ao editar: a sessão aberta recebe tudo do formulário; as
+  seguintes recebem o deslocamento de dias, o horário, paciente, tipo, canal, sala,
+  link e lembrete, e **mantêm status e observações** de cada uma. "As próximas" são as
+  sessões da série com data igual ou posterior à desta na agenda (ordem do calendário,
+  não a ordem original da série).
+- Criar a série, "esta e as próximas" e excluir em lote gravam todos os eventos numa
+  transação só (`cqrsEventStore.saveMany`): ou entram todas as sessões, ou nenhuma.
+- Série de 1 a 52 semanas (padrão 12). Conflitos aparecem por data antes de criar
+  (`appointment.checkSlots`), com "Pular essas datas" (vira `skipDates`) ou "Agendar
+  mesmo assim"; sala ocupada só pode ser pulada.
+- Aviso "a série de Fulana termina em…" quando a última sessão cai nos próximos 14
+  dias, com **Estender** (cria mais N semanas na mesma série, status pendente ou
+  confirmado, sem copiar observações) e um X que dispensa o aviso daquela série
+  (`localStorage`, `agenda:series-ending-dismissed:v1`).
+- Arrastar só na visão semanal, para outro dia, mantendo o horário (`@dnd-kit/core`,
+  cerca de 15 kB gzip no chunk da agenda). Mouse: arrasta depois de 6 px. Toque: segurar
+  300 ms. Na visão diária não há grade de horários (ideia 1, ainda a validar), então lá,
+  no celular e no teclado, o caminho é o botão **Remarcar** do cartão, com data, horário
+  e os horários livres.
+
+## Follow-ups
+
+- Transformar uma sessão avulsa já existente em série (hoje a repetição só aparece ao
+  criar).
+- Desfazer de "esta e as próximas" aplica o horário original da sessão arrastada a
+  todas as seguintes; se alguma tinha horário próprio ("só esta"), ele se perde.
+- Ideias 1 a 5 continuam a validar com psicólogas.
+
