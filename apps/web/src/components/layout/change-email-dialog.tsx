@@ -24,6 +24,7 @@ const DEFAULTS: FormValues = { newEmail: "", currentPassword: "" };
 
 const ERROR_MESSAGES: Record<string, string> = {
     INVALID_PASSWORD: "A senha atual está incorreta.",
+    EMAIL_IN_USE: "Este e-mail já é usado por outra conta na Calendia. Use outro endereço.",
 };
 
 interface ChangeEmailDialogProps {
@@ -116,7 +117,7 @@ export function ChangeEmailDialog({ currentEmail, open, onOpenChange }: ChangeEm
                         </DialogHeader>
                         <p className="text-sm text-muted-foreground">
                             Até lá, continue entrando com {currentEmail}. Não chegou? Confira a pasta de spam ou lixo
-                            eletrônico. Se o endereço já estiver em uso por outra conta, o link não é enviado.
+                            eletrônico.
                         </p>
                         <DialogFooter>
                             <Button type="button" onClick={() => handleOpenChange(false)}>

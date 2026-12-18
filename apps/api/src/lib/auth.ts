@@ -86,6 +86,17 @@ export const auth = betterAuth({
             if (!valid) {
                 throw new APIError("BAD_REQUEST", { code: "INVALID_PASSWORD", message: "A senha atual está incorreta." });
             }
+            const newEmail = (ctx.body as { newEmail?: unknown } | undefined)?.newEmail;
+            if (
+                typeof newEmail === "string" &&
+                newEmail.trim().toLowerCase() !== session.user.email &&
+                (await ctx.context.internalAdapter.findUserByEmail(newEmail.trim().toLowerCase()))
+            ) {
+                throw new APIError("BAD_REQUEST", {
+                    code: "EMAIL_IN_USE",
+                    message: "Este e-mail já é usado por outra conta na Calendia.",
+                });
+            }
         }),
         after: createAuthMiddleware(async (ctx) => {
             if (ctx.path === "/sign-in/email" && isAPIError(ctx.context.returned)) {
