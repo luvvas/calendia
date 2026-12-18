@@ -1,6 +1,6 @@
 # Task: Exportar o financeiro do mês
 
-Status: review
+Status: done — mergeada no PR #68 (16/12/2026).
 
 ## Goal
 

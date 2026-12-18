@@ -24,9 +24,16 @@ git fetch origin
 git switch -c <tipo>/<nome-curto> origin/master
 ```
 
-`<tipo>` é o tipo de Conventional Commit (`feat`, `fix`, `refactor`…). Se o working tree
-atual tem trabalho de outra coisa, use um worktree (`git worktree add ../psy-manager-<nome> -b <branch> origin/master`)
-em vez de misturar.
+`<tipo>` é o tipo de Conventional Commit (`feat`, `fix`, `refactor`…). Worktree é permitido
+quando o working tree tem trabalho de outro assunto ou quando duas tasks andam em paralelo
+(`git worktree add ../calendia-<nome> -b <branch> origin/master`). Cuidados, porque um
+worktree esquecido prende o branch:
+
+- O git não deixa fazer `git switch` para um branch que está aberto em outro worktree. Para
+  testar o branch na pasta do projeto, com o `bun run dev` de sempre, remova o worktree antes
+  (`git worktree remove ../calendia-<nome>`); o branch e os commits continuam.
+- Depois do merge, remova o worktree e apague o branch local; confira com `git worktree list`.
+- Nunca faça stash nem descarte mudança alheia por conta própria; na dúvida, pergunte.
 
 ## 2. Implementar
 

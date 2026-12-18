@@ -1,6 +1,7 @@
 # Task: Go-to-Market — Checklist pra Onboarding de Psicólogos (Beta)
 
-Status: blocked — depende de decisão de produto (nome do app)
+Status: in progress — nome (Calendia) e domínio (`calendia.app.br`) resolvidos em dez/2026;
+faltam envio de e-mail, formulário do beta e as promessas sobre dados.
 
 > Atualizada em 2026-11-03 para o setup VPS + Cloudflare. Route 53/ACM, SES e o
 > lembrete por WhatsApp via Lambda saíram junto com a AWS.
@@ -8,8 +9,8 @@ Status: blocked — depende de decisão de produto (nome do app)
 ## Goal
 
 Destravar o que falta pra trazer mais psicólogos pro beta. O sistema **já está em
-produção**; isto é go-to-market, não feature. Quase tudo depende de uma decisão:
-**o nome do app**.
+produção**; isto é go-to-market, não feature. A decisão que travava tudo, **o nome do
+app**, foi tomada em dez/2026 (Calendia). O diagrama abaixo fica como registro da ordem.
 
 ```
 NOME DO APP  (decisão de produto)
@@ -24,9 +25,9 @@ NOME DO APP  (decisão de produto)
 ## Checklist (em ordem de dependência)
 
 ### 0. Decidir o nome do app 🔑
-- [ ] Escolher o nome definitivo **com os psicólogos do beta** (sugestões e
-      votação no grupo do beta). O form sai sem nome; o domínio espera a votação.
-- [ ] Verificar domínio (`.com.br` / `.com`) e conflito de marca antes de fechar
+- [x] Nome definitivo: **Calendia**, escolhido pelo mantenedor (dez/2026), sem votação no
+      grupo do beta.
+- [x] Domínio e INPI verificados antes de fechar (ver `task-marca-calendia.md`).
 
 ### 1. Domínio
 - [x] `calendia.app.br` registrado no registro.br (vence em 16/12/2027), zona na
@@ -39,16 +40,15 @@ NOME DO APP  (decisão de produto)
 - TLS é automático na Cloudflare; não há certificado para emitir.
 
 ### 2. E-mail de suporte
-- [ ] `suporte@dominio` via **Cloudflare Email Routing** (grátis, só recebe e encaminha)
+- [x] E-mail de suporte: `contato@calendia.app.br` cumpre esse papel (Email Routing, grátis)
 - [x] `privacidade@calendia.app.br` e `contato@calendia.app.br` encaminham para o
       mantenedor (Email Routing); `noreply@` descarta. São os endereços citados na
       política de privacidade e nos termos de uso.
 - Responder "como" o domínio exige um provedor de envio (passo 3).
 
-### 3. SMTP
-- [ ] Trocar `SMTP_FROM` no `PROD_ENV_FILE` para `contato@dominio`
-- [ ] SPF, DKIM e DMARC no DNS da Cloudflare, conforme o provedor SMTP
-- [ ] Testar entregabilidade (Gmail/Outlook) com o fluxo de redefinir senha
+### 3. Envio de e-mail
+- [ ] Ver `task-envio-de-email.md` (Resend via SMTP, SPF/DKIM/DMARC, teste no
+      Gmail e no Outlook).
 
 ### 4. Formulário de beta
 - [ ] Criar o form com nome, URL e e-mail de suporte (rascunho em
@@ -59,7 +59,8 @@ NOME DO APP  (decisão de produto)
 - [x] Cadastro só para e-mails na tabela `beta_invite` (`BETA_INVITE_ONLY`, ligado por
       padrão em produção). Convidar: `bun src/db/beta-invite.ts add <email>` no
       container da API.
-- [ ] Configurar SMTP em produção (o "esqueci minha senha" depende dele)
+- [ ] Envio de e-mail em produção (o "esqueci minha senha" depende dele):
+      `task-envio-de-email.md`
 
 ### 4b. Promessas do formulário sobre dados
 - [ ] "Exportar meus dados" incluir os arquivos dos documentos (hoje
@@ -69,7 +70,8 @@ NOME DO APP  (decisão de produto)
 - [ ] Gravações para o YouTube usam só dados do seed
 
 ### 5. Renomear `psy-manager` no que é user-facing
-- [ ] Títulos de página, `index.html`, e-mails, landing, termos e política de privacidade
+- [x] Títulos de página, `index.html`, e-mails, landing, termos e política de privacidade
+      (`task-marca-calendia.md`)
 - [ ] **Manter** nomes internos (pacotes do workspace, imagens no GHCR, buckets) —
       renomear não é user-facing e gera churn de infra
 
@@ -87,12 +89,12 @@ NOME DO APP  (decisão de produto)
 
 ## Definition of Done
 
-- [ ] App acessível pelo domínio definitivo com HTTPS.
+- [x] App acessível pelo domínio definitivo com HTTPS.
 - [ ] E-mails saem de endereço profissional e não caem em spam.
 - [ ] Formulário de beta compartilhável.
-- [ ] `psy-manager` não aparece em nada user-facing.
+- [x] `psy-manager` não aparece em nada user-facing.
 
 ## Relacionado
 
 - `docs/go-to-market/` — plano de release e rascunho do formulário
-- `docs/progress/15-saida-aws-cloudflare.md` — setup atual de domínio/Tunnel
+- `ai/context/deployment.md` — setup atual de domínio/Tunnel
