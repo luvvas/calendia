@@ -143,6 +143,23 @@ The app uses:
 - `AuthGuard` for protected routes.
 - `PublicOnlyGuard` for `/login`.
 
+### Teleconsulta
+
+`features/consulta`: one `RTCPeerConnection` per call (psychologist ↔ patient). The
+API only relays signaling (`/ws/signaling/:sessionId`: `join`, `offer`, `answer`,
+`ice`); media goes P2P or through Cloudflare TURN. The psychologist (offerer) also
+opens an `RTCDataChannel` ("consulta") that carries chat, whiteboard strokes and the
+"sharing the screen" flag (`lib/call-protocol.ts` validates every message). Nothing on
+that channel reaches the server or storage: chat and board live in memory and vanish
+when the call ends (product decision: never saved to the record). Screen sharing
+swaps the outgoing video track with `replaceTrack`, without renegotiating; only the
+psychologist shares (decided 18/12/2026), and it asks
+for a window or the whole screen (capped at 1080p/15 fps), refuses a browser tab
+(`displaySurface === "browser"`) and shows a confidentiality notice first. The
+patient only watches the board. Self-view corner, size and layout (spotlight or
+side by side) are kept in `localStorage`. When the patient rejoins, the
+psychologist rebuilds the `RTCPeerConnection` so the data channel comes back.
+
 ## Current Route Map
 
 - `/login`: auth page.

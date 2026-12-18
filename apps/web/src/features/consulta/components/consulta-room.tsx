@@ -8,34 +8,62 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-    ArrowLeftRight,
     Check,
     ChevronUp,
+    Columns2,
     Copy,
+    LayoutGrid,
     Loader2,
     Maximize2,
+    MessageSquare,
     Mic,
     MicOff,
     Minimize2,
+    MonitorUp,
+    MonitorX,
+    PenLine,
     PhoneOff,
     UserX,
+    ShieldAlert,
     Video,
     VideoOff,
 } from "lucide-react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
-import type { CallStatus } from "../hooks/use-webrtc-call";
+import { cn } from "@/lib/utils";
+import { useCallChat } from "../hooks/use-call-chat";
+import { useSelfViewPrefs } from "../hooks/use-self-view-prefs";
+import { useWhiteboard } from "../hooks/use-whiteboard";
+import type { CallChannel, CallStatus, ScreenShareResult } from "../hooks/use-webrtc-call";
+import { SIZE_PRESETS, type SizePreset } from "../lib/self-view-position";
+import { ChatPanel } from "./chat-panel";
+import { SelfView } from "./self-view";
+import { Whiteboard } from "./whiteboard";
 
 interface ConsultaRoomProps {
+    role: "psychologist" | "patient";
     localStream: MediaStream | null;
     remoteStream: MediaStream | null;
     status: CallStatus;
     errorMessage?: string;
     patientJoinUrl?: string;
+    channel: CallChannel;
+    isSharingScreen: boolean;
+    remoteSharingScreen: boolean;
+    onStartScreenShare: () => Promise<ScreenShareResult>;
+    onStopScreenShare: () => Promise<void>;
     onEndCall: () => void;
     onSwitchAudioDevice?: (deviceId: string) => Promise<void>;
     onSwitchVideoDevice?: (deviceId: string) => Promise<void>;
+}
+
+const controlClass = "bg-zinc-800 hover:bg-zinc-700 text-white";
+
+const SIZE_LABELS: Record<SizePreset, string> = { small: "Pequena", medium: "Média", large: "Grande" };
+
+function canShareScreen() {
+    return typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
 }
 
 const STATUS_LABELS: Partial<Record<CallStatus, string>> = {
@@ -46,11 +74,17 @@ const STATUS_LABELS: Partial<Record<CallStatus, string>> = {
 };
 
 export function ConsultaRoom({
+    role,
     localStream,
     remoteStream,
     status,
     errorMessage,
     patientJoinUrl,
+    channel,
+    isSharingScreen,
+    remoteSharingScreen,
+    onStartScreenShare,
+    onStopScreenShare,
     onEndCall,
     onSwitchAudioDevice,
     onSwitchVideoDevice,
@@ -64,11 +98,22 @@ export function ConsultaRoom({
     const [swapped, setSwapped] = useState(false);
     const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
     const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
+    const [chatOpen, setChatOpen] = useState(false);
+    const [screenNoticeOpen, setScreenNoticeOpen] = useState(false);
+    const { prefs: selfViewPrefs, updatePrefs: updateSelfViewPrefs } = useSelfViewPrefs();
+    const sideBySide = selfViewPrefs.layout === "side-by-side";
+    const showSwapped = swapped && !sideBySide;
+
+    const isPsychologist = role === "psychologist";
+    const callActive = status !== "ended" && status !== "error";
+    const keepSession = isPsychologist || callActive;
+    const chat = useCallChat(channel, chatOpen, keepSession);
+    const board = useWhiteboard(channel, isPsychologist, keepSession);
 
     useEffect(() => {
-        if (remoteVideoRef.current) remoteVideoRef.current.srcObject = swapped ? localStream : remoteStream;
-        if (localVideoRef.current) localVideoRef.current.srcObject = swapped ? remoteStream : localStream;
-    }, [remoteStream, localStream, swapped]);
+        if (remoteVideoRef.current) remoteVideoRef.current.srcObject = showSwapped ? localStream : remoteStream;
+        if (localVideoRef.current) localVideoRef.current.srcObject = showSwapped ? remoteStream : localStream;
+    }, [remoteStream, localStream, showSwapped, sideBySide]);
 
     useEffect(() => {
         const handleChange = () => setIsFullscreen(!!document.fullscreenElement);
@@ -149,204 +194,422 @@ export function ConsultaRoom({
         }
     }, []);
 
+    const handleScreenShareError = useCallback((error: unknown) => {
+        if (error instanceof DOMException && error.name === "NotAllowedError") return;
+        logger.error("Erro no compartilhamento de tela", error);
+        toast.error("Não foi possível compartilhar a tela");
+    }, []);
+
+    const toggleScreenShare = useCallback(() => {
+        if (isSharingScreen) {
+            onStopScreenShare().catch(handleScreenShareError);
+            return;
+        }
+        setScreenNoticeOpen(true);
+    }, [isSharingScreen, onStopScreenShare, handleScreenShareError]);
+
+    const confirmScreenShare = useCallback(() => {
+        setScreenNoticeOpen(false);
+        onStartScreenShare()
+            .then((result) => {
+                if (result === "browser-tab") {
+                    toast.error("Escolha uma janela ou a tela inteira. A aba do navegador não pode ser compartilhada.");
+                }
+            })
+            .catch(handleScreenShareError);
+    }, [onStartScreenShare, handleScreenShareError]);
+
     const showOverlay = status !== "active";
     const label = STATUS_LABELS[status];
 
     return (
-        <div
-            ref={containerRef}
-            className="relative h-svh w-full bg-zinc-600 flex items-center justify-center overflow-hidden"
-        >
-            <video
-                ref={remoteVideoRef}
-                autoPlay
-                playsInline
-                muted={swapped}
-                className="absolute inset-0 h-full w-full object-cover"
-            />
-
-            {showOverlay && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-zinc-950/80 z-10">
-                    {status === "connecting" || status === "waiting" ? (
-                        <>
-                            <Loader2 className="size-10 text-white animate-spin" />
-                            <p className="text-white text-lg font-medium">{label}</p>
-                            {patientJoinUrl && status === "waiting" && (
-                                <div className="flex flex-col items-center gap-2 mt-2">
-                                    <p className="text-zinc-400 text-sm">Compartilhe o link com o paciente:</p>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={copyLink}
-                                        className="gap-2 bg-transparent text-white border-zinc-600 hover:bg-zinc-800"
-                                    >
-                                        <Copy className="size-3.5" />
-                                        Copiar link do paciente
-                                    </Button>
-                                </div>
-                            )}
-                        </>
-                    ) : status === "ended" ? (
-                        <>
-                            <UserX className="size-10 text-zinc-400" />
-                            <p className="text-white text-lg font-medium">Chamada encerrada</p>
-                        </>
-                    ) : status === "error" ? (
-                        <>
-                            <Video className="size-10 text-red-400" />
-                            <p className="text-white text-lg font-medium">{errorMessage ?? label}</p>
-                        </>
-                    ) : null}
-                </div>
-            )}
-
+        <div ref={containerRef} className="relative h-svh w-full bg-zinc-600 overflow-hidden">
             <div
-                onClick={() => setSwapped((s) => !s)}
-                className="absolute bottom-24 right-4 z-20 w-36 aspect-video rounded-xl overflow-hidden border border-zinc-700 shadow-xl bg-zinc-900 cursor-pointer group"
+                className={cn(
+                    "absolute inset-y-0 left-0 flex items-center justify-center overflow-hidden",
+                    chatOpen ? "right-0 md:right-80" : "right-0"
+                )}
             >
-                <video
-                    ref={localVideoRef}
-                    autoPlay
-                    playsInline
-                    muted={!swapped}
-                    className="h-full w-full object-cover"
+                {sideBySide ? (
+                    <div className="absolute inset-0 grid grid-rows-2 gap-2 px-2 pt-12 pb-24 landscape:grid-cols-2 landscape:grid-rows-1">
+                        <video
+                            ref={remoteVideoRef}
+                            autoPlay
+                            playsInline
+                            className={cn(
+                                "h-full w-full min-h-0 rounded-xl bg-zinc-900",
+                                remoteSharingScreen ? "object-contain" : "object-cover"
+                            )}
+                        />
+                        <video
+                            ref={localVideoRef}
+                            autoPlay
+                            playsInline
+                            muted
+                            className="h-full w-full min-h-0 rounded-xl bg-zinc-900 object-cover"
+                        />
+                    </div>
+                ) : (
+                    <video
+                        ref={remoteVideoRef}
+                        autoPlay
+                        playsInline
+                        muted={showSwapped}
+                        className={cn(
+                            "absolute inset-0 h-full w-full",
+                            !showSwapped && remoteSharingScreen ? "object-contain bg-zinc-950" : "object-cover"
+                        )}
+                    />
+                )}
+
+                {board.open && status === "active" && <Whiteboard board={board} canDraw={isPsychologist} />}
+
+                {showOverlay && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-zinc-950/80 z-10">
+                        {status === "connecting" || status === "waiting" ? (
+                            <>
+                                <Loader2 className="size-10 text-white animate-spin" />
+                                <p className="text-white text-lg font-medium">{label}</p>
+                                {patientJoinUrl && status === "waiting" && (
+                                    <div className="flex flex-col items-center gap-2 mt-2">
+                                        <p className="text-zinc-400 text-sm">Compartilhe o link com o paciente:</p>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={copyLink}
+                                            className="gap-2 bg-transparent text-white border-zinc-600 hover:bg-zinc-800"
+                                        >
+                                            <Copy className="size-3.5" />
+                                            Copiar link do paciente
+                                        </Button>
+                                    </div>
+                                )}
+                            </>
+                        ) : status === "ended" ? (
+                            <>
+                                <UserX className="size-10 text-zinc-400" />
+                                <p className="text-white text-lg font-medium">Chamada encerrada</p>
+                            </>
+                        ) : status === "error" ? (
+                            <>
+                                <Video className="size-10 text-red-400" />
+                                <p className="text-white text-lg font-medium">{errorMessage ?? label}</p>
+                            </>
+                        ) : null}
+                    </div>
+                )}
+
+                {!sideBySide && (
+                    <SelfView
+                        videoRef={localVideoRef}
+                        muted={!showSwapped}
+                        contain={showSwapped && remoteSharingScreen}
+                        prefs={selfViewPrefs}
+                        onPrefsChange={updateSelfViewPrefs}
+                        onSwap={() => setSwapped((s) => !s)}
+                        onMinimize={() => setSwapped(false)}
+                    />
+                )}
+
+                {screenNoticeOpen && (
+                    <div className="absolute inset-0 z-30 flex items-center justify-center bg-zinc-950/70 p-4">
+                        <div
+                            role="alertdialog"
+                            aria-labelledby="screen-share-title"
+                            className="w-full max-w-md space-y-4 rounded-2xl border border-zinc-700 bg-zinc-900 p-5 text-white shadow-2xl"
+                        >
+                            <div className="flex items-center gap-2">
+                                <ShieldAlert className="size-5 text-amber-400" />
+                                <h2 id="screen-share-title" className="font-semibold">
+                                    Compartilhar a tela
+                                </h2>
+                            </div>
+                            <ul className="list-disc space-y-1.5 pl-5 text-sm text-zinc-300">
+                                <li>Prefira compartilhar só a janela do material que vai mostrar.</li>
+                                <li>
+                                    Na tela inteira, a outra pessoa também vê notificações e outros prontuários
+                                    abertos.
+                                </li>
+                                <li>A aba do navegador não pode ser compartilhada.</li>
+                            </ul>
+                            <div className="flex justify-end gap-2">
+                                <Button
+                                    variant="ghost"
+                                    onClick={() => setScreenNoticeOpen(false)}
+                                    className="text-white hover:bg-zinc-800 hover:text-white"
+                                >
+                                    Cancelar
+                                </Button>
+                                <Button autoFocus onClick={confirmScreenShare}>
+                                    Escolher o que compartilhar
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between gap-2 px-4 py-3">
+                    <span className="text-xs text-zinc-400 font-medium tracking-wide uppercase">
+                        Consulta em andamento
+                    </span>
+                    {isSharingScreen && (
+                        <span className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
+                            <MonitorUp className="size-3.5" />
+                            Você está compartilhando a tela
+                        </span>
+                    )}
+                </div>
+
+                <div className="absolute bottom-6 left-0 right-0 z-20 flex flex-wrap items-center justify-center gap-2 px-2 sm:gap-3">
+                    <div className="flex rounded-full overflow-hidden">
+                        <Button
+                            variant="secondary"
+                            size="lg"
+                            onClick={toggleMic}
+                            className={`rounded-l-full rounded-r-none px-4 border-r border-zinc-600 ${micEnabled
+                                ? "bg-zinc-800 hover:bg-zinc-700 text-white"
+                                : "bg-red-900/80 hover:bg-red-900 text-red-300"
+                                }`}
+                        >
+                            {micEnabled ? <Mic className="size-5" /> : <MicOff className="size-5" />}
+                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    variant="secondary"
+                                    size="lg"
+                                    className={`rounded-l-none rounded-r-full px-2 ${micEnabled
+                                        ? "bg-zinc-800 hover:bg-zinc-700 text-white"
+                                        : "bg-red-900/80 hover:bg-red-900 text-red-300"
+                                        }`}
+                                >
+                                    <ChevronUp className="size-3.5" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                side="top"
+                                className="bg-zinc-900 border-zinc-700 text-white min-w-52"
+                            >
+                                <DropdownMenuLabel className="text-zinc-400">Microfone</DropdownMenuLabel>
+                                <DropdownMenuSeparator className="bg-zinc-700" />
+                                {audioDevices.length === 0 ? (
+                                    <DropdownMenuItem disabled className="text-zinc-500">
+                                        Nenhum microfone encontrado
+                                    </DropdownMenuItem>
+                                ) : (
+                                    audioDevices.map((device) => (
+                                        <DropdownMenuItem
+                                            key={device.deviceId}
+                                            onClick={() => switchDevice(onSwitchAudioDevice, device.deviceId)}
+                                            className="hover:bg-zinc-800 cursor-pointer gap-2"
+                                        >
+                                            <Check
+                                                className={`size-3.5 ${device.deviceId === activeAudioDeviceId ? "opacity-100" : "opacity-0"}`}
+                                            />
+                                            {device.label || `Microfone ${device.deviceId.slice(0, 8)}`}
+                                        </DropdownMenuItem>
+                                    ))
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+
+                    <div className="flex rounded-full overflow-hidden">
+                        <Button
+                            variant="secondary"
+                            size="lg"
+                            onClick={toggleCamera}
+                            className={`rounded-l-full rounded-r-none px-4 border-r border-zinc-600 ${cameraEnabled
+                                ? "bg-zinc-800 hover:bg-zinc-700 text-white"
+                                : "bg-red-900/80 hover:bg-red-900 text-red-300"
+                                }`}
+                        >
+                            {cameraEnabled ? <Video className="size-5" /> : <VideoOff className="size-5" />}
+                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    variant="secondary"
+                                    size="lg"
+                                    className={`rounded-l-none rounded-r-full px-2 ${cameraEnabled
+                                        ? "bg-zinc-800 hover:bg-zinc-700 text-white"
+                                        : "bg-red-900/80 hover:bg-red-900 text-red-300"
+                                        }`}
+                                >
+                                    <ChevronUp className="size-3.5" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                side="top"
+                                className="bg-zinc-900 border-zinc-700 text-white min-w-52"
+                            >
+                                <DropdownMenuLabel className="text-zinc-400">Câmera</DropdownMenuLabel>
+                                <DropdownMenuSeparator className="bg-zinc-700" />
+                                {videoDevices.length === 0 ? (
+                                    <DropdownMenuItem disabled className="text-zinc-500">
+                                        Nenhuma câmera encontrada
+                                    </DropdownMenuItem>
+                                ) : (
+                                    videoDevices.map((device) => (
+                                        <DropdownMenuItem
+                                            key={device.deviceId}
+                                            onClick={() => switchDevice(onSwitchVideoDevice, device.deviceId)}
+                                            className="hover:bg-zinc-800 cursor-pointer gap-2"
+                                        >
+                                            <Check
+                                                className={`size-3.5 ${device.deviceId === activeVideoDeviceId ? "opacity-100" : "opacity-0"}`}
+                                            />
+                                            {device.label || `Câmera ${device.deviceId.slice(0, 8)}`}
+                                        </DropdownMenuItem>
+                                    ))
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+
+                    {isPsychologist && canShareScreen() && (
+                        <Button
+                            variant="secondary"
+                            size="lg"
+                            aria-label={isSharingScreen ? "Parar de compartilhar a tela" : "Compartilhar a tela"}
+                            aria-pressed={isSharingScreen}
+                            title={isSharingScreen ? "Parar de compartilhar a tela" : "Compartilhar a tela"}
+                            disabled={status !== "active" && !isSharingScreen}
+                            onClick={toggleScreenShare}
+                            className={cn(
+                                "rounded-full px-4",
+                                isSharingScreen ? "bg-primary hover:bg-primary/90 text-primary-foreground" : controlClass
+                            )}
+                        >
+                            {isSharingScreen ? <MonitorX className="size-5" /> : <MonitorUp className="size-5" />}
+                        </Button>
+                    )}
+
+                    {isPsychologist && (
+                        <Button
+                            variant="secondary"
+                            size="lg"
+                            aria-label={board.open ? "Fechar quadro" : "Abrir quadro"}
+                            aria-pressed={board.open}
+                            title={board.open ? "Fechar quadro" : "Abrir quadro"}
+                            disabled={status !== "active"}
+                            onClick={() => board.setOpen(!board.open)}
+                            className={cn(
+                                "rounded-full px-4",
+                                board.open ? "bg-primary hover:bg-primary/90 text-primary-foreground" : controlClass
+                            )}
+                        >
+                            <PenLine className="size-5" />
+                        </Button>
+                    )}
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                variant="secondary"
+                                size="lg"
+                                aria-label="Layout"
+                                title="Layout"
+                                className={cn("rounded-full px-4", controlClass)}
+                            >
+                                <LayoutGrid className="size-5" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent side="top" className="bg-zinc-900 border-zinc-700 text-white min-w-52">
+                            <DropdownMenuLabel className="text-zinc-400">Layout</DropdownMenuLabel>
+                            <DropdownMenuSeparator className="bg-zinc-700" />
+                            <DropdownMenuItem
+                                onClick={() => updateSelfViewPrefs({ layout: "spotlight" })}
+                                className="hover:bg-zinc-800 cursor-pointer gap-2"
+                            >
+                                <Check className={cn("size-3.5", sideBySide ? "opacity-0" : "opacity-100")} />
+                                Destaque
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onClick={() => updateSelfViewPrefs({ layout: "side-by-side" })}
+                                className="hover:bg-zinc-800 cursor-pointer gap-2"
+                            >
+                                <Check className={cn("size-3.5", sideBySide ? "opacity-100" : "opacity-0")} />
+                                <Columns2 className="size-3.5" />
+                                Lado a lado
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator className="bg-zinc-700" />
+                            <DropdownMenuLabel className="text-zinc-400">Sua câmera</DropdownMenuLabel>
+                            {(Object.keys(SIZE_PRESETS) as SizePreset[]).map((preset) => (
+                                <DropdownMenuItem
+                                    key={preset}
+                                    disabled={sideBySide}
+                                    onClick={() =>
+                                        updateSelfViewPrefs({ width: SIZE_PRESETS[preset], minimized: false })
+                                    }
+                                    className="hover:bg-zinc-800 cursor-pointer gap-2"
+                                >
+                                    <Check
+                                        className={cn(
+                                            "size-3.5",
+                                            selfViewPrefs.width === SIZE_PRESETS[preset] ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    {SIZE_LABELS[preset]}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    <Button
+                        variant="secondary"
+                        size="lg"
+                        aria-label={chat.unread > 0 ? `Chat, ${chat.unread} nova(s)` : "Chat"}
+                        aria-pressed={chatOpen}
+                        title="Chat"
+                        onClick={() => setChatOpen((open) => !open)}
+                        className={cn(
+                            "relative rounded-full px-4",
+                            chatOpen ? "bg-primary hover:bg-primary/90 text-primary-foreground" : controlClass
+                        )}
+                    >
+                        <MessageSquare className="size-5" />
+                        {chat.unread > 0 && (
+                            <span
+                                aria-hidden="true"
+                                className="absolute -top-1 -right-1 flex min-w-5 h-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-semibold text-white"
+                            >
+                                {chat.unread > 9 ? "9+" : chat.unread}
+                            </span>
+                        )}
+                    </Button>
+
+                    <Button
+                        variant="secondary"
+                        size="lg"
+                        aria-label={isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+                        title={isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+                        onClick={toggleFullscreen}
+                        className={cn("hidden sm:inline-flex rounded-full px-4", controlClass)}
+                    >
+                        {isFullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
+                    </Button>
+                    <Button
+                        variant="destructive"
+                        size="lg"
+                        aria-label="Encerrar"
+                        onClick={onEndCall}
+                        className="rounded-full gap-2 px-4 sm:px-6"
+                    >
+                        <PhoneOff className="size-5" />
+                        <span className="hidden sm:inline">Encerrar</span>
+                    </Button>
+                </div>
+            </div>
+
+            {chatOpen && (
+                <ChatPanel
+                    messages={chat.messages}
+                    canSend={channel.open}
+                    onSend={chat.send}
+                    onClose={() => setChatOpen(false)}
                 />
-                <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <ArrowLeftRight className="size-5 text-white" />
-                </div>
-            </div>
-
-            <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-4 py-3">
-                <span className="text-xs text-zinc-400 font-medium tracking-wide uppercase">
-                    Consulta em andamento
-                </span>
-            </div>
-
-            <div className="absolute bottom-6 left-0 right-0 z-20 flex items-center justify-center gap-3">
-                <div className="flex rounded-full overflow-hidden">
-                    <Button
-                        variant="secondary"
-                        size="lg"
-                        onClick={toggleMic}
-                        className={`rounded-l-full rounded-r-none px-4 border-r border-zinc-600 ${micEnabled
-                            ? "bg-zinc-800 hover:bg-zinc-700 text-white"
-                            : "bg-red-900/80 hover:bg-red-900 text-red-300"
-                            }`}
-                    >
-                        {micEnabled ? <Mic className="size-5" /> : <MicOff className="size-5" />}
-                    </Button>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                variant="secondary"
-                                size="lg"
-                                className={`rounded-l-none rounded-r-full px-2 ${micEnabled
-                                    ? "bg-zinc-800 hover:bg-zinc-700 text-white"
-                                    : "bg-red-900/80 hover:bg-red-900 text-red-300"
-                                    }`}
-                            >
-                                <ChevronUp className="size-3.5" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            side="top"
-                            className="bg-zinc-900 border-zinc-700 text-white min-w-52"
-                        >
-                            <DropdownMenuLabel className="text-zinc-400">Microfone</DropdownMenuLabel>
-                            <DropdownMenuSeparator className="bg-zinc-700" />
-                            {audioDevices.length === 0 ? (
-                                <DropdownMenuItem disabled className="text-zinc-500">
-                                    Nenhum microfone encontrado
-                                </DropdownMenuItem>
-                            ) : (
-                                audioDevices.map((device) => (
-                                    <DropdownMenuItem
-                                        key={device.deviceId}
-                                        onClick={() => switchDevice(onSwitchAudioDevice, device.deviceId)}
-                                        className="hover:bg-zinc-800 cursor-pointer gap-2"
-                                    >
-                                        <Check
-                                            className={`size-3.5 ${device.deviceId === activeAudioDeviceId ? "opacity-100" : "opacity-0"}`}
-                                        />
-                                        {device.label || `Microfone ${device.deviceId.slice(0, 8)}`}
-                                    </DropdownMenuItem>
-                                ))
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-
-                <div className="flex rounded-full overflow-hidden">
-                    <Button
-                        variant="secondary"
-                        size="lg"
-                        onClick={toggleCamera}
-                        className={`rounded-l-full rounded-r-none px-4 border-r border-zinc-600 ${cameraEnabled
-                            ? "bg-zinc-800 hover:bg-zinc-700 text-white"
-                            : "bg-red-900/80 hover:bg-red-900 text-red-300"
-                            }`}
-                    >
-                        {cameraEnabled ? <Video className="size-5" /> : <VideoOff className="size-5" />}
-                    </Button>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                variant="secondary"
-                                size="lg"
-                                className={`rounded-l-none rounded-r-full px-2 ${cameraEnabled
-                                    ? "bg-zinc-800 hover:bg-zinc-700 text-white"
-                                    : "bg-red-900/80 hover:bg-red-900 text-red-300"
-                                    }`}
-                            >
-                                <ChevronUp className="size-3.5" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            side="top"
-                            className="bg-zinc-900 border-zinc-700 text-white min-w-52"
-                        >
-                            <DropdownMenuLabel className="text-zinc-400">Câmera</DropdownMenuLabel>
-                            <DropdownMenuSeparator className="bg-zinc-700" />
-                            {videoDevices.length === 0 ? (
-                                <DropdownMenuItem disabled className="text-zinc-500">
-                                    Nenhuma câmera encontrada
-                                </DropdownMenuItem>
-                            ) : (
-                                videoDevices.map((device) => (
-                                    <DropdownMenuItem
-                                        key={device.deviceId}
-                                        onClick={() => switchDevice(onSwitchVideoDevice, device.deviceId)}
-                                        className="hover:bg-zinc-800 cursor-pointer gap-2"
-                                    >
-                                        <Check
-                                            className={`size-3.5 ${device.deviceId === activeVideoDeviceId ? "opacity-100" : "opacity-0"}`}
-                                        />
-                                        {device.label || `Câmera ${device.deviceId.slice(0, 8)}`}
-                                    </DropdownMenuItem>
-                                ))
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-
-                <Button
-                    variant="secondary"
-                    size="lg"
-                    onClick={toggleFullscreen}
-                    className="rounded-full px-4 bg-zinc-800 hover:bg-zinc-700 text-white"
-                >
-                    {isFullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
-                </Button>
-                <Button
-                    variant="destructive"
-                    size="lg"
-                    onClick={onEndCall}
-                    className="rounded-full gap-2 px-6"
-                >
-                    <PhoneOff className="size-5" />
-                    Encerrar
-                </Button>
-            </div>
+            )}
         </div>
     );
 }

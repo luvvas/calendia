@@ -15,7 +15,20 @@ export function JoinPage() {
         { enabled: !!token }
     );
 
-    const { localStream, remoteStream, status, errorMessage, startCall, endCall, switchDevice } = useWebRtcCall({
+    const {
+        localStream,
+        remoteStream,
+        status,
+        errorMessage,
+        startCall,
+        endCall,
+        switchDevice,
+        channel,
+        isSharingScreen,
+        remoteSharingScreen,
+        startScreenShare,
+        stopScreenShare,
+    } = useWebRtcCall({
         sessionId: data?.sessionId ?? "",
         role: "patient",
         joinToken: token!,
@@ -57,10 +70,16 @@ export function JoinPage() {
     if (joined) {
         return (
             <ConsultaRoom
+                role="patient"
                 localStream={localStream}
                 remoteStream={remoteStream}
                 status={status}
                 errorMessage={errorMessage}
+                channel={channel}
+                isSharingScreen={isSharingScreen}
+                remoteSharingScreen={remoteSharingScreen}
+                onStartScreenShare={startScreenShare}
+                onStopScreenShare={stopScreenShare}
                 onSwitchAudioDevice={(deviceId) => switchDevice("audioinput", deviceId)}
                 onSwitchVideoDevice={(deviceId) => switchDevice("videoinput", deviceId)}
                 onEndCall={handleLeave}

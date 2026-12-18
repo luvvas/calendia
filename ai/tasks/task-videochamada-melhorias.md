@@ -1,6 +1,6 @@
 # Task: Videochamada mais completa (câmera móvel, chat e quadro)
 
-Status: draft
+Status: review
 
 ## Goal
 
@@ -82,12 +82,12 @@ Existing behavior:
 
 ## Open Questions (decidir com psicólogas, use `/grill-me`)
 
-- Enviar arquivos pelo chat? Isso pede mais cuidado: tamanho e o que acontece com o
-  arquivo depois.
+- Enviar arquivos pelo chat: decidido (18/12/2026) que **por enquanto não**.
 
 ## Compartilhar a tela (decidido em 18/12/2026: entra)
 
-Decisão: a psicóloga escolhe **uma janela ou a tela inteira**. A aba do navegador
+Decisão: **só a psicóloga compartilha** (o paciente não tem o botão). Ela escolhe
+**uma janela ou a tela inteira**. A aba do navegador
 fica de fora. Ao escolher a tela inteira, mostrar antes o aviso de sigilo abaixo.
 Como nem todo navegador deixa esconder a opção "aba", conferir depois de escolher:
 se `track.getSettings().displaySurface === "browser"`, parar a faixa e explicar
@@ -141,3 +141,10 @@ bun run --filter @psy-manager/e2e test -- tests/teleconsulta.spec.ts
 
 Teste manual: uma chamada entre um computador e um celular em redes diferentes (4G),
 para exercitar o TURN.
+
+## Follow-ups
+
+- Teste manual pendente: chamada entre computador e celular em redes diferentes (4G),
+  para exercitar o canal de dados via TURN.
+- Tela e câmera ao mesmo tempo (segunda faixa, com renegociação) e som do computador
+  no compartilhamento ficaram para depois.
