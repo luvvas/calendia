@@ -46,7 +46,7 @@ export function AuthPage() {
         return (
             <AuthShell
                 title="Email enviado"
-                description="Se esse email estiver cadastrado, você receberá um link para redefinir sua senha em instantes."
+                description="Se esse email estiver cadastrado, você receberá um link para redefinir sua senha em instantes. Não chegou? Confira a pasta de spam ou lixo eletrônico."
             >
                 <Button variant="outline" className="w-full" onClick={backToLogin}>
                     Voltar para o login

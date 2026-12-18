@@ -1,7 +1,7 @@
 # Task: Rotação de segredos (VPS + Cloudflare)
 
-Status: ready — Fase 2 mergeada no PR #69 (16/12/2026); Fase 1 pendente. Quando o envio de
-e-mail entrar, a API key do Resend (`SMTP_PASS`) entra na tabela.
+Status: ready — Fase 2 mergeada no PR #69 (16/12/2026); Fase 1 pendente. A API key do
+Resend (`SMTP_PASS`) já está na tabela.
 
 > Reescrita em 2026-11-03 após a saída da AWS. A versão anterior (SSM, OIDC, IAM,
 > Secrets Manager, KMS) está no histórico do git e não se aplica mais.
@@ -36,7 +36,7 @@ conseguir rotacionar `ENCRYPTION_KEY` sem perder dados nem derrubar o app.
 | Chave privada `age` | VPS / cofre pessoal | Backups antigos só abrem com a antiga | Nova chave → novo recipient; **guardar a antiga** até os backups dela expirarem (90 dias) |
 | `CF_TURN_API_TOKEN` | `PROD_ENV_FILE` | Chamadas em andamento seguem; novas usam o novo | Gerar no painel Realtime → deploy → revogar |
 | `GOOGLE_CLIENT_SECRET` | `PROD_ENV_FILE` | Nenhum (GCP aceita dois secrets) | Adicionar secret novo no GCP → deploy → remover o antigo |
-| `SMTP_PASS` | `PROD_ENV_FILE` | E-mails falham entre a troca e o deploy | Trocar no provedor e deploy em seguida |
+| `SMTP_PASS` (API key do Resend) | `PROD_ENV_FILE` | Nenhum, se feito em ordem | Criar key nova (só envio, só o domínio) → deploy → apagar a antiga no Resend |
 | `DISCORD_FEEDBACK_WEBHOOK_URL` | `PROD_ENV_FILE` | Nenhum | Novo webhook → deploy → apagar o antigo |
 | `VPS_SSH_PRIVATE_KEY` | GitHub | Nenhum | Nova chave ed25519 → `authorized_keys` do usuário `deploy` → secret → deploy de teste → remover a antiga |
 | Service token do Access | GitHub | Nenhum | Criar token novo → adicionar à policy "CI" → secret → deploy de teste → revogar |
