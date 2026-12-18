@@ -16,7 +16,7 @@ import { formatCRP, formatPhone } from "@/utils/format";
 import { NETWORK_ERROR_MESSAGE, emailSchema, passwordSchema } from "../constants";
 import { AuthErrorBanner } from "./auth-shell";
 
-const CONSENT_VERSION = "2025-05";
+const CONSENT_VERSION = "2026-12";
 
 const registerSchema = z.object({
     name: z.string().min(3, "O nome deve ter pelo menos 3 caracteres"),

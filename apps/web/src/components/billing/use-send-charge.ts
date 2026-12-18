@@ -26,7 +26,7 @@ export function useSendCharge() {
             toast.error("Cadastre o telefone do paciente para cobrar pelo WhatsApp.");
             return;
         }
-        if (!me?.pixKey) toast.info("Cadastre sua chave Pix no perfil para enviar o Pix copia-e-cola junto.");
+        if (!me?.pixKey) toast.info("Cadastre sua chave Pix em Perfil → Recibos para enviar o Pix copia-e-cola junto.");
         window.open(url, "_blank", "noopener");
     };
 }

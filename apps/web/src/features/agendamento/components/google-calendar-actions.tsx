@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ChevronDown, ListChecks, RefreshCw, Unplug } from "lucide-react";
+import { CalendarRange, ChevronDown, ListChecks, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/utils/format";
 import { useDisconnectGoogle, useSyncGoogleCalendar } from "../hooks/use-appointment-mutations";
 import { GoogleReviewSheet } from "./google-review-sheet";
+import { GoogleSyncPeriodDialog } from "./google-sync-period-dialog";
 
 type Review = { id: number; pending: RouterOutputs["appointment"]["syncGoogle"]["pending"] };
 
@@ -23,6 +24,7 @@ export function GoogleCalendarActions() {
     const { data: isConnectedGoogle } = trpc.appointment.isConnectedGoogle.useQuery();
     const [review, setReview] = useState<Review | null>(null);
     const [reviewOpen, setReviewOpen] = useState(false);
+    const [periodOpen, setPeriodOpen] = useState(false);
     const syncGoogle = useSyncGoogleCalendar((result) => {
         setReview({ id: Date.now(), pending: result.pending });
         setReviewOpen(true);
@@ -95,7 +97,11 @@ export function GoogleCalendarActions() {
                                     Revisar eventos pendentes
                                 </DropdownMenuItem>
                             )}
-                            {review && review.pending.length > 0 && <DropdownMenuSeparator />}
+                            <DropdownMenuItem onSelect={() => setPeriodOpen(true)}>
+                                <CalendarRange />
+                                Período da sincronização
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
                             <DropdownMenuItem
                                 variant="destructive"
                                 onSelect={disconnect}
@@ -107,6 +113,7 @@ export function GoogleCalendarActions() {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
+                <GoogleSyncPeriodDialog open={periodOpen} onOpenChange={setPeriodOpen} />
                 {review && (
                     <GoogleReviewSheet
                         key={review.id}

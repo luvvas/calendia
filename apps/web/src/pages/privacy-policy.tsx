@@ -2,7 +2,7 @@ import { LegalLayout, Section } from "./legal/legal-layout";
 
 export function PrivacyPolicyPage() {
     return (
-        <LegalLayout title="Política de Privacidade" updatedAt="maio de 2026">
+        <LegalLayout title="Política de Privacidade" updatedAt="dezembro de 2026">
             <p className="text-sm text-muted-foreground leading-relaxed">
                 A <strong className="text-foreground">Calendia</strong> ("nós", "nosso") é uma
                 plataforma de gestão clínica para psicólogos brasileiros. Esta Política de
@@ -92,8 +92,11 @@ export function PrivacyPolicyPage() {
                     <li>
                         <strong className="text-foreground">Registros de acesso (logs):</strong>{" "}
                         nos termos do art. 15 da Lei nº 12.965/2014, armazenamos registros de
-                        acesso (data, hora e IP) por prazo mínimo de 6 (seis) meses, sob sigilo e
-                        em ambiente seguro.
+                        acesso (data, hora, IP, porta de origem quando disponível e user-agent de
+                        cada login, logout e uso da plataforma; em tentativas de login sem
+                        sucesso, também o e-mail digitado, nunca a senha) por 6 (seis) meses, sob
+                        sigilo e em ambiente seguro. Esses registros não ficam visíveis na
+                        plataforma e só são fornecidos mediante ordem judicial (art. 15, §3º).
                     </li>
                     <li>
                         <strong className="text-foreground">Relatórios de erro:</strong>{" "}
@@ -267,7 +270,8 @@ export function PrivacyPolicyPage() {
                     <li>
                         Após a exclusão da conta, todos os dados pessoais são removidos em até{" "}
                         <strong className="text-foreground">30 dias</strong> dos sistemas de
-                        produção e backups rotativos — incluindo arquivos armazenados em S3.
+                        produção e backups rotativos — incluindo arquivos armazenados em S3. Ficam
+                        ressalvadas as retenções por obrigação legal descritas abaixo.
                     </li>
                     <li>
                         Prontuários <em>finalizados</em> estão sujeitos à obrigação legal de
@@ -277,7 +281,10 @@ export function PrivacyPolicyPage() {
                     </li>
                     <li>
                         Registros de acesso (logs) são mantidos por 6 meses, conforme art. 15
-                        da Lei nº 12.965/2014.
+                        da Lei nº 12.965/2014, <strong className="text-foreground">inclusive
+                        após a exclusão da conta</strong>, por cumprimento de obrigação legal
+                        (LGPD Art. 7º, II, e Art. 16, I). Ao fim desse prazo, são apagados
+                        automaticamente.
                     </li>
                     <li>
                         Logs de erro anonimizados podem ser retidos pelo Sentry por até 90 dias.
