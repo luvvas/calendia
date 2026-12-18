@@ -220,7 +220,9 @@ Civil art. 5º, VIII, and art. 15), not the clinical-record read log planned in
 `task-2fa-e-log-de-acesso.md`.
 
 - `login`: Better Auth `databaseHooks.session.create.after` (sign-in and sign-up,
-  which also opens a session).
+  which also opens a session). Changing the password with "Sair dos outros
+  dispositivos" (`revokeOtherSessions`) deletes every session and opens a new one for
+  the current browser, so it also writes a `login` row.
 - `logout`: `databaseHooks.session.delete.after` when the endpoint path is
   `/sign-out` (expired-session cleanup and account deletion do not count).
 - `login_falhou`: `hooks.after` on `/sign-in/email` when the endpoint returned an

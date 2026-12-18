@@ -107,5 +107,83 @@ describe("rate limit das rotas de auth", () => {
         }
         expect(last).toBe(429);
     });
-});
 
+    it("alterar senha exige a senha atual e passa a valer no login", async () => {
+        const ana = await signUp();
+        const novaSenha = "Nova@Senha456";
+
+        const errada = await authRequest(
+            "/api/auth/change-password",
+            { currentPassword: "errada-123456", newPassword: novaSenha },
+            uniqueIp(),
+            { cookie: ana.cookie },
+        );
+        expect(errada.status).toBe(400);
+        expect((await errada.json()).code).toBe("INVALID_PASSWORD");
+
+        const curta = await authRequest(
+            "/api/auth/change-password",
+            { currentPassword: PASSWORD, newPassword: "1234567" },
+            uniqueIp(),
+            { cookie: ana.cookie },
+        );
+        expect(curta.status).toBe(400);
+        expect((await curta.json()).code).toBe("PASSWORD_TOO_SHORT");
+
+        const ok = await authRequest(
+            "/api/auth/change-password",
+            { currentPassword: PASSWORD, newPassword: novaSenha },
+            uniqueIp(),
+            { cookie: ana.cookie },
+        );
+        expect(ok.status).toBe(200);
+
+        const antiga = await authRequest("/api/auth/sign-in/email", { email: ana.email, password: PASSWORD });
+        expect(antiga.status).toBe(401);
+        const nova = await authRequest("/api/auth/sign-in/email", { email: ana.email, password: novaSenha });
+        expect(nova.status).toBe(200);
+    });
+
+    it("alterar senha sem sessão responde 401", async () => {
+        const r = await authRequest("/api/auth/change-password", { currentPassword: PASSWORD, newPassword: "Nova@Senha456" });
+        expect(r.status).toBe(401);
+    });
+
+    it("alterar senha com revokeOtherSessions derruba as outras sessões e mantém a atual com cookie novo", async () => {
+        const ana = await signUp();
+        const outroAparelho = cookieFrom(
+            await authRequest("/api/auth/sign-in/email", { email: ana.email, password: PASSWORD }),
+        );
+
+        const ok = await authRequest(
+            "/api/auth/change-password",
+            { currentPassword: PASSWORD, newPassword: "Nova@Senha456", revokeOtherSessions: true },
+            uniqueIp(),
+            { cookie: ana.cookie },
+        );
+        expect(ok.status).toBe(200);
+
+        await expectTrpcError((await callerForCookie(outroAparelho)).patient.list(), "UNAUTHORIZED");
+        await expectTrpcError((await callerForCookie(ana.cookie)).patient.list(), "UNAUTHORIZED");
+        const atual = await callerForCookie(cookieFrom(ok));
+        expect((await atual.psychologist.me())?.id).toBe(ana.id);
+    });
+
+    it("alterar senha sem revokeOtherSessions mantém as outras sessões", async () => {
+        const ana = await signUp();
+        const outroAparelho = cookieFrom(
+            await authRequest("/api/auth/sign-in/email", { email: ana.email, password: PASSWORD }),
+        );
+
+        const ok = await authRequest(
+            "/api/auth/change-password",
+            { currentPassword: PASSWORD, newPassword: "Nova@Senha456", revokeOtherSessions: false },
+            uniqueIp(),
+            { cookie: ana.cookie },
+        );
+        expect(ok.status).toBe(200);
+
+        expect((await (await callerForCookie(outroAparelho)).psychologist.me())?.id).toBe(ana.id);
+        expect((await (await callerForCookie(ana.cookie)).psychologist.me())?.id).toBe(ana.id);
+    });
+});

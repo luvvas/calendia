@@ -191,7 +191,7 @@ apps/api/tests-integration/
                        no S3/TURN/SMTP/Sentry), drops and re-migrates the schema
   setup/helpers.ts   ← createApp() instance, signUp() via /api/auth, tRPC callers
                        from the session cookie, factories, fetch stub, PDF upload
-  auth.test.ts                 ← sign-up/in/out, UNAUTHORIZED, rate limits (#39)
+  auth.test.ts                 ← sign-up/in/out, change password, UNAUTHORIZED, rate limits (#39)
   isolation-account.test.ts    ← psychologist A vs B on every module, exportData,
                                  password reset e-mail, deleteAccount
   patient.test.ts              ← event store + projection, encryption at rest,

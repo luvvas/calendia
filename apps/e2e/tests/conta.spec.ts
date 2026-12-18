@@ -27,6 +27,38 @@ test("perfil: exportar dados e excluir a conta", async ({ page, psychologist }) 
     await expect(page).toHaveURL(/\/login/);
 });
 
+test("perfil: alterar senha confere a atual e vale no próximo login", async ({ page, psychologist }) => {
+    const novaSenha = "Nova@Senha456";
+    await page.goto("/inicio");
+
+    await page.getByRole("button", { name: new RegExp(psychologist.name) }).click();
+    const perfil = page.getByRole("dialog", { name: "Meu Perfil" });
+    await perfil.getByRole("tab", { name: "Segurança" }).click();
+    await perfil.getByRole("button", { name: "Alterar senha" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Alterar senha" });
+    await dialog.getByLabel("Senha atual").fill("senha-errada-1");
+    await dialog.getByLabel("Nova senha", { exact: true }).fill(novaSenha);
+    await dialog.getByLabel("Confirmar nova senha").fill(novaSenha);
+    await dialog.getByRole("button", { name: "Alterar senha" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("A senha atual está incorreta.");
+
+    await dialog.getByLabel("Senha atual").fill(PASSWORD);
+    await dialog.getByRole("button", { name: "Alterar senha" }).click();
+    await expect(page.getByText("Senha alterada. Os outros dispositivos foram desconectados.")).toBeVisible();
+    await expect(dialog).toBeHidden();
+    await expect(perfil).toBeVisible();
+    await expect(page.getByText("Perfil atualizado")).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.getByLabel("Email").fill(psychologist.email);
+    await page.getByLabel("Senha").fill(novaSenha);
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await expect(page).toHaveURL(/\/inicio/);
+});
+
 test("sair encerra a sessão e protege as rotas", async ({ page, psychologist }) => {
     await page.goto("/inicio");
     await page.getByRole("button", { name: "Sair" }).click();
