@@ -59,6 +59,38 @@ test("perfil: alterar senha confere a atual e vale no próximo login", async ({ 
     await expect(page).toHaveURL(/\/inicio/);
 });
 
+test("perfil: trocar e-mail pede a senha e espera a confirmação no endereço novo", async ({ page, psychologist }) => {
+    const novo = `novo-${Date.now()}@teste.calendia.app.br`;
+    await page.goto("/inicio");
+
+    await page.getByRole("button", { name: new RegExp(psychologist.name) }).click();
+    const perfil = page.getByRole("dialog", { name: "Meu Perfil" });
+    await expect(perfil.getByLabel("E-mail de acesso")).toHaveValue(psychologist.email);
+    await perfil.getByRole("button", { name: "Alterar", exact: true }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Alterar e-mail" });
+    await dialog.getByLabel("Novo e-mail").fill(novo);
+    await dialog.getByLabel("Senha atual").fill("senha-errada-1");
+    await dialog.getByRole("button", { name: "Enviar link" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("A senha atual está incorreta.");
+
+    await dialog.getByLabel("Senha atual").fill(PASSWORD);
+    await dialog.getByRole("button", { name: "Enviar link" }).click();
+    const enviado = page.getByRole("dialog", { name: "Confirme no novo e-mail" });
+    await expect(enviado).toContainText(novo);
+    await enviado.getByRole("button", { name: "Entendi" }).click();
+    await expect(perfil).toBeVisible();
+    await expect(page.getByText("Perfil atualizado")).toHaveCount(0);
+    await expect(perfil.getByLabel("E-mail de acesso")).toHaveValue(psychologist.email);
+});
+
+test("link de troca de e-mail vencido mostra o motivo", async ({ page }) => {
+    await page.goto("/email-alterado?error=TOKEN_EXPIRED");
+    await expect(page.getByText("Não foi possível trocar o e-mail")).toBeVisible();
+    await expect(page.getByText("O link expirou.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ir para o login" })).toBeVisible();
+});
+
 test("sair encerra a sessão e protege as rotas", async ({ page, psychologist }) => {
     await page.goto("/inicio");
     await page.getByRole("button", { name: "Sair" }).click();

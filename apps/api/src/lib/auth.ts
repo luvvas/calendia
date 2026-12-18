@@ -1,5 +1,5 @@
 import { betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { db } from "../db";
 import * as schema from "../db/schema";
@@ -8,6 +8,8 @@ import { betaInviteService } from "../services/beta-invite.service";
 import { accessLogService } from "../services/access-log.service";
 
 type HookContext = { headers?: Headers; request?: Request; path?: string } | null | undefined;
+
+const EMAIL_VERIFICATION_TTL_SECONDS = 60 * 60;
 
 function requestHeaders(context: HookContext) {
     return context?.headers ?? context?.request?.headers ?? null;
@@ -26,6 +28,13 @@ export const auth = betterAuth({
             await emailService.sendPasswordReset(user.email, url);
         },
     },
+    emailVerification: {
+        expiresIn: EMAIL_VERIFICATION_TTL_SECONDS,
+        sendVerificationEmail: async ({ user, url }) => {
+            await emailService.sendEmailChangeVerification(user.email, url);
+        },
+    },
+    disabledPaths: ["/send-verification-email"],
     databaseHooks: {
         user: {
             create: {
@@ -63,10 +72,38 @@ export const auth = betterAuth({
         },
     },
     hooks: {
+        before: createAuthMiddleware(async (ctx) => {
+            if (ctx.path !== "/change-email") return;
+            const body = ctx.body as { currentPassword?: unknown } | undefined;
+            const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
+            const session = await getSessionFromCtx(ctx);
+            if (!session) throw new APIError("UNAUTHORIZED");
+            const account = await ctx.context.internalAdapter.findCredentialAccount(session.user.id);
+            const valid =
+                !!currentPassword &&
+                !!account?.password &&
+                (await ctx.context.password.verify({ hash: account.password, password: currentPassword }));
+            if (!valid) {
+                throw new APIError("BAD_REQUEST", { code: "INVALID_PASSWORD", message: "A senha atual está incorreta." });
+            }
+        }),
         after: createAuthMiddleware(async (ctx) => {
-            if (ctx.path !== "/sign-in/email" || !isAPIError(ctx.context.returned)) return;
-            const body = ctx.body as { email?: unknown } | undefined;
-            await accessLogService.recordFailedLogin(body?.email, requestHeaders(ctx));
+            if (ctx.path === "/sign-in/email" && isAPIError(ctx.context.returned)) {
+                const body = ctx.body as { email?: unknown } | undefined;
+                await accessLogService.recordFailedLogin(body?.email, requestHeaders(ctx));
+                return;
+            }
+            if (ctx.path === "/change-email" && !isAPIError(ctx.context.returned)) {
+                const session = await getSessionFromCtx(ctx);
+                const body = ctx.body as { newEmail?: unknown } | undefined;
+                const newEmail = typeof body?.newEmail === "string" ? body.newEmail.trim().toLowerCase() : "";
+                if (!session || !newEmail || newEmail === session.user.email) return;
+                try {
+                    await emailService.sendEmailChangeNotice(session.user.email, newEmail);
+                } catch (err) {
+                    console.error(`[email] Falha ao avisar o e-mail atual sobre a troca: ${err instanceof Error ? err.message : String(err)}`);
+                }
+            }
         }),
     },
     user: {
@@ -91,6 +128,9 @@ export const auth = betterAuth({
                 type: "string",
                 required: false,
             },
+        },
+        changeEmail: {
+            enabled: true,
         },
     },
     trustedOrigins: [
