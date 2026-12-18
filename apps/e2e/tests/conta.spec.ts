@@ -1,4 +1,5 @@
 import { readFileSync } from "fs";
+import { strFromU8, unzipSync } from "fflate";
 import { PASSWORD, expect, test, trpc } from "./fixtures";
 
 test("perfil: exportar dados e excluir a conta", async ({ page, psychologist }) => {
@@ -10,7 +11,10 @@ test("perfil: exportar dados e excluir a conta", async ({ page, psychologist }) 
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Exportar meus dados" }).click();
     const file = await download;
-    const exported = JSON.parse(readFileSync((await file.path())!, "utf8"));
+    expect(file.suggestedFilename()).toMatch(/^calendia-export-\d{4}-\d{2}-\d{2}\.zip$/);
+    const zip = unzipSync(new Uint8Array(readFileSync((await file.path())!)));
+    expect(Object.keys(zip)).toEqual(expect.arrayContaining(["dados.json", "LEIA-ME.txt"]));
+    const exported = JSON.parse(strFromU8(zip["dados.json"]));
     expect(exported.psychologist.email).toBe(psychologist.email);
     expect(exported.patients.map((p: { nome: string }) => p.nome)).toEqual(["Paciente Exportado"]);
     await expect(page.getByText("Dados exportados com sucesso!")).toBeVisible();

@@ -36,6 +36,20 @@ Typical route pattern:
 4. Delegate business logic to a service or CQRS command/query.
 5. Return plain objects that tRPC/SuperJSON can serialize.
 
+Plain Hono routes in `app.ts` (outside tRPC) exist only where the answer is not
+JSON:
+
+- `GET /api/account/export`: "Exportar meus dados". Checks the Better Auth session
+  and streams a `.zip` built by `services/account-export.service.ts` (fflate):
+  `dados.json` (the `psychologistService.exportData` payload, with `arquivo`,
+  `linkExterno` or `arquivoIndisponivel` on documents and clinical records),
+  `LEIA-ME.txt`, and the PDFs under `arquivos/pacientes/<paciente>/documentos|prontuario/`
+  and `arquivos/documentos-gerais/`. Legacy documents whose `content` is a PDF data
+  URL become files too. A file missing from storage is listed in the LEIA-ME and does
+  not fail the export. Files are read one at a time and the stream respects back
+  pressure, so memory stays near one PDF (10 MB max). 10 exports per IP per hour.
+- `/api/storage/local-upload|local-download/:token`: the local storage driver.
+
 ## Authentication And Authorization
 
 - Better Auth uses Drizzle and the auth tables in `schema.ts`.

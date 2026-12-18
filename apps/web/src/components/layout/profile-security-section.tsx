@@ -8,6 +8,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
+import { logger } from "@/lib/logger";
 import { signOutAndReset } from "@/lib/session";
 import { trpc } from "@/lib/trpc";
 import { Download, KeyRound, Loader2, TriangleAlert } from "lucide-react";
@@ -21,9 +22,7 @@ export function ProfileSecuritySection() {
     const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
     const navigate = useNavigate();
 
-    const { refetch: fetchExport, isFetching: isExporting } = trpc.psychologist.exportData.useQuery(undefined, {
-        enabled: false,
-    });
+    const [isExporting, setIsExporting] = useState(false);
 
     const deleteAccountMutation = trpc.psychologist.deleteAccount.useMutation({
         onSuccess: async () => {
@@ -37,19 +36,33 @@ export function ProfileSecuritySection() {
     const isDeletingAccount = deleteAccountMutation.isPending;
 
     const handleExport = async () => {
-        const { data, error } = await fetchExport();
-        if (error || !data) {
+        setIsExporting(true);
+        try {
+            const response = await fetch(`${import.meta.env.VITE_API_URL || ""}/api/account/export`, {
+                credentials: "include",
+            });
+            if (!response.ok) {
+                const body = await response.json().catch(() => null);
+                toast.error(body?.message ?? "Erro ao exportar dados. Tente novamente.");
+                return;
+            }
+            const blob = await response.blob();
+            const fileName =
+                /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1] ??
+                `calendia-export-${new Date().toISOString().slice(0, 10)}.zip`;
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = fileName;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 0);
+            toast.success("Dados exportados com sucesso!");
+        } catch (err) {
+            logger.error("Erro ao exportar dados", err);
             toast.error("Erro ao exportar dados. Tente novamente.");
-            return;
+        } finally {
+            setIsExporting(false);
         }
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `calendia-export-${new Date().toISOString().slice(0, 10)}.json`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 0);
-        toast.success("Dados exportados com sucesso!");
     };
 
     return (
@@ -69,8 +82,8 @@ export function ProfileSecuritySection() {
             <div className="border rounded-lg p-4 space-y-3">
                 <p className="text-sm font-medium">Exportar meus dados</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                    Baixe uma cópia de todos os seus dados em formato JSON. O arquivo inclui
-                    pacientes, prontuários, documentos, transações e agendamentos.
+                    Baixe uma cópia de todos os seus dados em um arquivo .zip: pacientes, prontuários,
+                    documentos, transações e agendamentos em JSON, mais os PDFs anexados.
                 </p>
                 <Button
                     type="button"

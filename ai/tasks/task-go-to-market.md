@@ -64,8 +64,8 @@ NOME DO APP  (decisão de produto)
       `task-envio-de-email.md`
 
 ### 4b. Promessas do formulário sobre dados
-- [ ] "Exportar meus dados" incluir os arquivos dos documentos (hoje
-      `psychologistService.exportData` devolve só os metadados)
+- [x] "Exportar meus dados" inclui os arquivos: `.zip` com `dados.json`, `LEIA-ME.txt`
+      e os PDFs de documentos e prontuário por paciente (dez/2026)
 - [ ] Política de privacidade com o aviso de 90 dias antes de encerrar o projeto
 - [ ] Testar a restauração de um backup do banco
 - [ ] Gravações para o YouTube usam só dados do seed
