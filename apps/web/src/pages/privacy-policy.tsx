@@ -290,6 +290,34 @@ export function PrivacyPolicyPage() {
                         Logs de erro anonimizados podem ser retidos pelo Sentry por até 90 dias.
                     </li>
                 </ul>
+                <p className="mt-4 font-medium text-foreground">Se a Calendia for encerrada</p>
+                <ul className="list-disc list-inside space-y-1 pl-2">
+                    <li>
+                        Avisaremos com pelo menos{" "}
+                        <strong className="text-foreground">90 dias de antecedência</strong>,
+                        por e-mail (no endereço de acesso de cada conta) e na própria plataforma,
+                        salvo se uma ordem judicial ou obrigação legal exigir prazo menor.
+                    </li>
+                    <li>
+                        Durante esse prazo, a plataforma continua funcionando e a exportação
+                        completa fica disponível em{" "}
+                        <strong className="text-foreground">
+                            Perfil → Segurança → Exportar meus dados
+                        </strong>{" "}
+                        (dados em JSON e os PDFs anexados).
+                    </li>
+                    <li>
+                        A guarda dos prontuários exigida pela Resolução CFP nº 001/2009 é dever
+                        do psicólogo. O aviso existe para que você exporte e guarde esses
+                        registros fora da Calendia antes do fim do prazo.
+                    </li>
+                    <li>
+                        Ao fim do prazo, as contas são desativadas e todos os dados são apagados
+                        dos sistemas de produção em até 30 dias e das cópias de backup em até 90
+                        dias, quando elas expiram. Os registros de acesso são mantidos só pelo
+                        restante do prazo legal de 6 meses.
+                    </li>
+                </ul>
             </Section>
 
             <Section title="10. Seus direitos como titular">
