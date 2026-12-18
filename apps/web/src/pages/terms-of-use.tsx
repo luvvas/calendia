@@ -2,7 +2,7 @@ import { LegalLayout, Section } from "./legal/legal-layout";
 
 export function TermsOfUsePage() {
     return (
-        <LegalLayout title="Termos de Uso" updatedAt="maio de 2026">
+        <LegalLayout title="Termos de Uso" updatedAt="dezembro de 2026">
             <p className="text-sm text-muted-foreground leading-relaxed">
                 Ao criar uma conta ou utilizar o{" "}
                 <strong className="text-foreground">Calendia</strong>, você concorda com
@@ -190,6 +190,15 @@ export function TermsOfUsePage() {
                     plataforma, sua configuração, apresentação ou funcionalidades. A
                     continuidade de uso após publicação de alterações confirma a aceitação
                     das novas condições.
+                </p>
+                <p>
+                    Se a Calendia for encerrada, avisaremos com pelo menos{" "}
+                    <strong className="text-foreground">90 dias de antecedência</strong>, por
+                    e-mail e na plataforma, salvo se uma ordem judicial ou obrigação legal exigir
+                    prazo menor. Nesse período o serviço segue funcionando e a exportação
+                    completa dos dados fica disponível, para que você guarde seus registros,
+                    incluindo os prontuários, cuja guarda é dever do psicólogo. Os detalhes de
+                    exclusão dos dados estão na Política de Privacidade, seção 9.
                 </p>
             </Section>
 

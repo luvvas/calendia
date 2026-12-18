@@ -52,9 +52,11 @@ NOME DO APP  (decisão de produto)
       `task-envio-de-email.md`).
 
 ### 4. Formulário de beta
-- [ ] Criar o form com nome, URL e e-mail de suporte (rascunho em
-      `~/Documents/calendia-promo/formulario/beta-form.md`, fora do repo)
-- [ ] Perguntas de triagem (CRP, especialidade, volume de pacientes)
+- [x] Criar o form com nome, URL e e-mail de suporte (rascunho em
+      `~/Documents/calendia-promo/formulario/beta-form.md`, fora do repo; textos com
+      Calendia, `calendia.app.br` e `privacidade@` aplicados em 18/12/2026)
+- [x] Perguntas de triagem (CRP, tempo de atuação, modalidade, abordagem, volume de
+      pacientes, sozinho ou em clínica)
 
 ### 4a. Liberação do beta por convite
 - [x] Cadastro só para e-mails na tabela `beta_invite` (`BETA_INVITE_ONLY`, ligado por
@@ -66,7 +68,8 @@ NOME DO APP  (decisão de produto)
 ### 4b. Promessas do formulário sobre dados
 - [x] "Exportar meus dados" inclui os arquivos: `.zip` com `dados.json`, `LEIA-ME.txt`
       e os PDFs de documentos e prontuário por paciente (dez/2026)
-- [ ] Política de privacidade com o aviso de 90 dias antes de encerrar o projeto
+- [x] Aviso de 90 dias antes de encerrar o projeto: Política de Privacidade (seção 9,
+      "Se a Calendia for encerrada") e Termos de Uso (seção 7), dez/2026
 - [ ] Testar a restauração de um backup do banco
 - [ ] Gravações para o YouTube usam só dados do seed
 
