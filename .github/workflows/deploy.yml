@@ -229,7 +229,7 @@ jobs:
         run: |
           ssh vps 'mkdir -p ~/psy-manager/scripts'
           scp docker-compose.prod.yml vps:psy-manager/docker-compose.prod.yml
-          scp scripts/deploy.sh scripts/backup-db.sh vps:psy-manager/scripts/
+          scp scripts/deploy.sh scripts/backup-db.sh scripts/restore-test.sh vps:psy-manager/scripts/
           printf '%s\n' "$PROD_ENV_FILE" | ssh vps 'umask 077 && cat > ~/psy-manager/.env.prod'
 
       # Token goes over stdin so it never shows up in a process list.
