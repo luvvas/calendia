@@ -79,7 +79,8 @@ bun run dev
   are in the Resend dashboard (Emails). Without `SMTP_HOST` the API only logs
   `[email] SMTP não configurado` and sends nothing.
 - Backups: `scripts/backup-db.sh` (cron, 03:00) → `pg_dump | gzip [| age]` →
-  separate R2 bucket with a 90-day lifecycle rule.
+  separate R2 bucket with a 90-day lifecycle rule. Restore test: see
+  "Backup Restore Test".
 
 ## E-mail Sending (Resend)
 
@@ -100,6 +101,43 @@ only sends to verified addresses in the account (`ai/tasks/task-envio-de-email.m
   first test (2026-12-18) all three passed, but Outlook put the message in junk
   because the domain is new; reputation builds with regular sending.
 - Follow-up: move DMARC to `quarantine` after a few weeks of clean reports.
+
+## Backup Restore Test
+
+A backup only counts once it has been restored. `scripts/restore-test.sh` (copied
+to the VPS by every deploy) downloads the newest dump from the backup bucket,
+restores it into a throwaway Postgres (`calendia-restore-test-db`, same image as
+production, own Docker network, no published port) and checks:
+
+1. the gzip is intact and the dump applies with `ON_ERROR_STOP`;
+2. every production table exists in the restore; prints backup vs current counts
+   and warns about tables empty in the backup but not in production;
+3. the newest Drizzle migration matches production (a warning is expected only
+   when a deploy with a migration ran after the backup);
+4. the current `ENCRYPTION_KEY(S)` decrypts every encrypted column: runs
+   `bun src/db/reencrypt.ts --dry-run` from the running API image against the
+   restore. Any value that does not decrypt fails the test.
+
+Against production it only runs `SELECT`s. The dump stays in a `mktemp -d`
+(mode 700) and is deleted on exit, together with the container and network. Success
+appends a line to `~/restore-test.log`.
+
+Procedure (monthly, and after any change to backups, Postgres or encryption keys):
+
+1. `ssh` into the VPS, then `cd ~/psy-manager`.
+2. `bash scripts/restore-test.sh`. If the backups are `.age`, copy the private key
+   to the VPS only for the test and run
+   `AGE_IDENTITY=<path> bash scripts/restore-test.sh`, then delete the key file.
+3. Expect `Restauração ok.` Any `FALHOU:` line is an incident: the nightly
+   backups are not restorable as they are.
+4. `--keep` keeps the restored database for inspection and prints the commands to
+   open and remove it. `--file <dump>` tests a specific local dump.
+
+The disk needs room for one restored copy of the database. With today's volume the
+whole run takes under a minute.
+
+Not covered: the document PDFs live in the R2 documents bucket, which has no
+backup of its own. The test proves the database comes back, not the files.
 
 ## Secret Rotation
 

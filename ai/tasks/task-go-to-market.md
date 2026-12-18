@@ -70,7 +70,8 @@ NOME DO APP  (decisão de produto)
       e os PDFs de documentos e prontuário por paciente (dez/2026)
 - [x] Aviso de 90 dias antes de encerrar o projeto: Política de Privacidade (seção 9,
       "Se a Calendia for encerrada") e Termos de Uso (seção 7), dez/2026
-- [ ] Testar a restauração de um backup do banco
+- [ ] Testar a restauração de um backup do banco: `scripts/restore-test.sh` pronto
+      (roteiro em `deployment.md`, "Backup Restore Test"); falta rodar na VPS
 - [ ] Gravações para o YouTube usam só dados do seed
 
 ### 5. Renomear `psy-manager` no que é user-facing
