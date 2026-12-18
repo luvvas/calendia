@@ -53,8 +53,8 @@ bun run dev
   documents bucket. Better Auth trusts only `BETTER_AUTH_URL`, so after a switch
   the old origin gets 403 on sign-in.
 - Mailboxes: Cloudflare Email Routing forwards `contato@` and `privacidade@` to
-  the maintainer and drops `noreply@`. It only receives; sending is the SMTP
-  section below.
+  the maintainer and drops `noreply@`. It only receives; sending goes through
+  Resend (below).
 - Client IP comes from `cf-connecting-ip` (trusted because the origin is only
   reachable through the Tunnel).
 - Access log (`app_access_log`, Marco Civil art. 15): the source port needs a
@@ -72,45 +72,34 @@ bun run dev
 - Sign-up is invite-only in production (`BETA_INVITE_ONLY`, default `true` in
   `docker-compose.prod.yml`). Invite with
   `docker compose -f docker-compose.prod.yml exec api bun src/db/beta-invite.ts add <email>`.
-- E-mail: forgot-password and session reminders need the `SMTP_*` variables in
-  `PROD_ENV_FILE`. **SMTP is not configured in production yet**, so neither is sent
-  today. Without `SMTP_HOST` the forgot-password flow only logs
-  `[email] SMTP não configurado` (the user still sees the success message), and the
-  reminder scheduler logs `[lembrete] SMTP não configurado` once at startup and
-  `[email] SMTP não configurado. Lembrete do agendamento <id> ...` once per
-  appointment, never marks `reminderSentAt` and keeps retrying until the session
-  starts. See "Activating e-mail in production" below.
+- E-mail: sent through Resend (free plan: 3,000/month, 100/day) over SMTP from
+  `noreply@calendia.app.br`, region `sa-east-1`. Forgot-password and session
+  reminders go out on their own. The `SMTP_*` values are in `PROD_ENV_FILE`; the
+  password is a Resend API key with sending access to the domain only. Delivery logs
+  are in the Resend dashboard (Emails). Without `SMTP_HOST` the API only logs
+  `[email] SMTP não configurado` and sends nothing.
 - Backups: `scripts/backup-db.sh` (cron, 03:00) → `pg_dump | gzip [| age]` →
   separate R2 bucket with a 90-day lifecycle rule.
 
-## Activating E-mail In Production
+## E-mail Sending (Resend)
 
-Pending: the domain exists (`calendia.app.br`), the SMTP provider is not chosen
-yet. The zone already has Email Routing records: 3 MX, an SPF `TXT`
-(`v=spf1 include:_spf.mx.cloudflare.net ~all`) and a DKIM `TXT`
-(`cf2024-1._domainkey`). A sending provider must be added to that same SPF record,
-never a second one.
+Active since 2026-12-18. Cloudflare Email Sending was ruled out: on Workers Free it
+only sends to verified addresses in the account (`ai/tasks/task-envio-de-email.md`).
 
-1. Pick an SMTP provider with no new paid service (the task's constraint: a free
-   tier or a mailbox the project already has).
-2. Fill in `PROD_ENV_FILE` (template `.env.prod.example`): `SMTP_HOST`,
-   `SMTP_PORT`, `SMTP_SECURE` (`true` only for implicit TLS, usually port 465),
-   `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` (`"Calendia <noreply@calendia.app.br>"`).
-   `docker-compose.prod.yml` already passes them to the API; the next deploy picks
-   them up.
-3. In the Cloudflare DNS of `calendia.app.br`:
-   - SPF: add the provider's `include:` to the existing record, keeping
-     `include:_spf.mx.cloudflare.net`.
-   - DKIM: the `TXT`/`CNAME` selector records the provider generates.
-   - DMARC: a `TXT` at `_dmarc.calendia.app.br`, starting with `p=none` and an `rua=`
-     mailbox to read reports, then moving to `quarantine`/`reject`.
-   - DNS only (grey cloud) on those records; they are not proxied.
-4. Check: request a password reset for your own account and turn a reminder on for a
-   test patient with your own e-mail; look at the API logs
-   (`docker compose -f docker-compose.prod.yml logs api`) and at the headers of the
-   received message (SPF/DKIM/DMARC `pass`).
-
-Until then the scheduler runs harmlessly: it only reads due appointments and logs.
+- `PROD_ENV_FILE`: `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`,
+  `SMTP_USER=resend`, `SMTP_PASS=<Resend API key>`,
+  `SMTP_FROM="Calendia <noreply@calendia.app.br>"`.
+- DNS of `calendia.app.br`, all DNS only:
+  - DKIM: `TXT` at `resend._domainkey`;
+  - return path: `CNAME` `send` and `CNAME` `rsend` pointing at Resend (`*.rmta.net`),
+    so the root SPF (Email Routing) stays untouched;
+  - DMARC: `TXT` at `_dmarc`, `v=DMARC1; p=none; rua=mailto:contato@calendia.app.br`.
+- In Resend: receiving, click tracking and open tracking off; TLS opportunistic.
+- Check: request a password reset for your own account; the headers must show
+  `spf=pass`, `dkim=pass` (`header.d=calendia.app.br`) and `dmarc=pass`. On the
+  first test (2026-12-18) all three passed, but Outlook put the message in junk
+  because the domain is new; reputation builds with regular sending.
+- Follow-up: move DMARC to `quarantine` after a few weeks of clean reports.
 
 ## Secret Rotation
 

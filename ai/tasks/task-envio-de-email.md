@@ -1,6 +1,9 @@
 # Task: Envio de e-mails em produção
 
-Status: ready — provedor escolhido: Resend, plano gratuito, via SMTP.
+Status: done — envio ativo em produção desde 18/12/2026 (Resend, plano gratuito, via SMTP).
+Primeiro teste: SPF, DKIM e DMARC `pass` no Outlook, mas a mensagem caiu no lixo
+eletrônico por o domínio ser novo; a tela de "esqueci minha senha" passou a lembrar de
+olhar o spam. O lembrete de sessão ainda não foi testado ponta a ponta.
 
 ## Goal
 
@@ -31,7 +34,7 @@ nunca chegou, e a senha teve de ser trocada à mão.
 - DNS da zona `calendia.app.br` (Cloudflare) já tem o Email Routing, que só **recebe**:
   3 MX, SPF `v=spf1 include:_spf.mx.cloudflare.net ~all` e DKIM `cf2024-1._domainkey`.
   `contato@` e `privacidade@` encaminham; `noreply@` descarta. Passo a passo de produção
-  em `ai/context/deployment.md`, seção "Activating E-mail In Production".
+  em `ai/context/deployment.md`, seção "E-mail Sending (Resend)".
 - Restrição do projeto: nenhum serviço pago novo.
 
 ## Decisão: Resend (plano gratuito)
