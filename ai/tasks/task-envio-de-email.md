@@ -3,7 +3,8 @@
 Status: done — envio ativo em produção desde 18/12/2026 (Resend, plano gratuito, via SMTP).
 Primeiro teste: SPF, DKIM e DMARC `pass` no Outlook, mas a mensagem caiu no lixo
 eletrônico por o domínio ser novo; a tela de "esqueci minha senha" passou a lembrar de
-olhar o spam. O lembrete de sessão ainda não foi testado ponta a ponta.
+olhar o spam. Lembrete de sessão testado ponta a ponta no mesmo dia (paciente com o e-mail
+do mantenedor).
 
 ## Goal
 
@@ -126,5 +127,7 @@ No Gmail, "Mostrar original" mostra SPF, DKIM e DMARC.
   (`clinic.service.ts`), por isso a troca sem confirmação deixaria a conta presa a um
   endereço digitado errado.
 - DMARC de `p=none` para `quarantine`.
+- Remetente sem `noreply@` e respostas do lembrete indo para a psicóloga:
+  `task-remetente-e-resposta-email.md`.
 - Avaliar mostrar à usuária um aviso quando o envio falhar no servidor, sem revelar se o
   e-mail existe (hoje a falha só aparece no log).
