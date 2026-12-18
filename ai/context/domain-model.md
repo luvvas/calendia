@@ -35,8 +35,10 @@ plus `emailVerification.sendVerificationEmail`, used only for this flow.
   no user, so the link works once.
 - The current address gets a notice at request time (`hooks.after`), so a stolen
   session cannot move the account silently.
-- An address already used by another account answers success without sending
-  anything (no account enumeration).
+- An address already used by another account answers `EMAIL_IN_USE`, checked only
+  after the password: finding out whether an e-mail has an account needs a session,
+  the account password and stays under the 5-per-hour limit, so the clear message is
+  worth it (a maintainer test waited for a link that was never sent).
 - `/send-verification-email` is in `disabledPaths`: there is no sign-up
   verification, so nothing else may trigger that e-mail.
 - Every other place reads `user.email` live (clinic invites, appointment owner),

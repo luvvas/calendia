@@ -100,15 +100,27 @@ describe("troca de e-mail da psicóloga", () => {
         expect((await authRequest("/api/auth/sign-in/email", { email: ana.email, password: PASSWORD })).status).toBe(200);
     });
 
-    it("e-mail já usado por outra conta não recebe link e nada muda", async () => {
-        const { verification } = spyEmails();
+    it("e-mail já usado por outra conta responde EMAIL_IN_USE, sem link nem aviso", async () => {
+        const { verification, notice } = spyEmails();
         const ana = await signUp();
         const bia = await signUp("Bia Dona Do Email");
 
-        const r = await requestChange(ana, { newEmail: bia.email, currentPassword: PASSWORD });
-        expect(r.status).toBe(200);
+        const r = await requestChange(ana, { newEmail: ` ${bia.email.toUpperCase()} `, currentPassword: PASSWORD });
+        expect(r.status).toBe(400);
+        expect((await r.json()).code).toBe("EMAIL_IN_USE");
         expect(verification).not.toHaveBeenCalled();
+        expect(notice).not.toHaveBeenCalled();
         expect((await authRequest("/api/auth/sign-in/email", { email: ana.email, password: PASSWORD })).status).toBe(200);
+    });
+
+    it("com a senha errada, e-mail em uso não é revelado", async () => {
+        spyEmails();
+        const ana = await signUp();
+        const bia = await signUp("Bia Dona Do Email");
+
+        const r = await requestChange(ana, { newEmail: bia.email, currentPassword: "errada-123456" });
+        expect(r.status).toBe(400);
+        expect((await r.json()).code).toBe("INVALID_PASSWORD");
     });
 
     it("o mesmo e-mail de hoje é recusado", async () => {
