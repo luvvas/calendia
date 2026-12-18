@@ -47,7 +47,7 @@ NOME DO APP  (decisão de produto)
 - Responder "como" o domínio exige um provedor de envio (passo 3).
 
 ### 3. Envio de e-mail
-- [ ] Ver `task-envio-de-email.md` (Cloudflare Email Sending, SPF/DKIM/DMARC, teste no
+- [ ] Ver `task-envio-de-email.md` (Resend via SMTP, SPF/DKIM/DMARC, teste no
       Gmail e no Outlook).
 
 ### 4. Formulário de beta

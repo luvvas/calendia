@@ -50,8 +50,7 @@ e o que falta.
 - [x] `app.lucasmachado.cloud` desligado (sem usuários, não precisou de redirect).
 - [x] E-mail: `contato@` e `privacidade@` encaminham pelo Cloudflare Email Routing,
       `noreply@` descarta.
-- [ ] Envio: provedor SMTP, SPF com o `include:` dele, DKIM e DMARC. O Cloudflare
-      Email Sending (plano gratuito do Workers) é uma opção a avaliar.
+- [ ] Envio: Resend via SMTP, com DKIM, SPF e DMARC (`task-envio-de-email.md`).
 
 ### 2. Ícones, instalação e compartilhamento
 
