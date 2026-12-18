@@ -47,6 +47,14 @@ describe("rate limit das rotas de autenticação (issue #39)", () => {
         expect((await post(app, "/api/auth/forget-password", ip)).status).toBe(429);
     });
 
+    test("a 11ª chamada de POST /api/auth/change-password do mesmo IP retorna 429", async () => {
+        const app = buildApp();
+        const codes = await statuses(app, "/api/auth/change-password", "203.0.113.6", 11);
+
+        expect(codes.slice(0, 10)).toEqual(Array(10).fill(200));
+        expect(codes[10]).toBe(429);
+    });
+
     test("o limite é por IP: outro cliente segue liberado", async () => {
         const app = buildApp();
         await statuses(app, "/api/auth/sign-in/email", "203.0.113.4", 11);

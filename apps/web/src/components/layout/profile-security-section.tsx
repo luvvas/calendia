@@ -10,13 +10,15 @@ import {
 } from "@/components/ui/dialog";
 import { signOutAndReset } from "@/lib/session";
 import { trpc } from "@/lib/trpc";
-import { Download, Loader2, TriangleAlert } from "lucide-react";
+import { Download, KeyRound, Loader2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { ChangePasswordDialog } from "./change-password-dialog";
 
 export function ProfileSecuritySection() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
     const navigate = useNavigate();
 
     const { refetch: fetchExport, isFetching: isExporting } = trpc.psychologist.exportData.useQuery(undefined, {
@@ -52,6 +54,18 @@ export function ProfileSecuritySection() {
 
     return (
         <>
+            <div className="border rounded-lg p-4 space-y-3">
+                <p className="text-sm font-medium">Senha</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                    Troque a senha de acesso. Você vai precisar confirmar a senha atual.
+                </p>
+                <Button type="button" variant="outline" size="sm" onClick={() => setPasswordDialogOpen(true)}>
+                    <KeyRound className="mr-2 size-4" />
+                    Alterar senha
+                </Button>
+                <ChangePasswordDialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen} />
+            </div>
+
             <div className="border rounded-lg p-4 space-y-3">
                 <p className="text-sm font-medium">Exportar meus dados</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">

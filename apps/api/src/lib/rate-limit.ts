@@ -27,6 +27,14 @@ export function registerAuthRateLimiters(app: Hono) {
         message: "Muitas solicitações de recuperação de senha. Tente novamente em 1 hora.",
     });
 
+    const changePasswordRateLimiter = rateLimiter({
+        windowMs: 15 * 60 * 1000,
+        limit: 10,
+        keyGenerator: (c) => `change-password:${getIp(c)}`,
+        standardHeaders: "draft-6",
+        message: "Muitas tentativas de troca de senha. Tente novamente em 15 minutos.",
+    });
+
     const authRateLimiter = rateLimiter({
         windowMs: 15 * 60 * 1000,
         limit: 30,
@@ -38,5 +46,6 @@ export function registerAuthRateLimiters(app: Hono) {
     app.use("/api/auth/sign-in/*", signInRateLimiter);
     app.use("/api/auth/request-password-reset", passwordResetRateLimiter);
     app.use("/api/auth/forget-password", passwordResetRateLimiter);
+    app.use("/api/auth/change-password", changePasswordRateLimiter);
     app.use("/api/auth/*", authRateLimiter);
 }
