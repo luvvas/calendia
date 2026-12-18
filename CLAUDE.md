@@ -26,7 +26,9 @@ Leia só o que a tarefa pede:
 
 Skills do projeto em `.claude/skills/`: `nova-tela`, `react-best-practices`,
 `executar-task`, `entregar-task`, `abrir-pr`, `atualizar-branch`, `security-audit`,
-`cloudflare-security-audit`, `recriar-ambiente`.
+`cloudflare-security-audit`, `recriar-ambiente`, `grill-me` (só quando o usuário
+pedir: entrevista em rodadas para afiar um plano; delega para `grilling`, que vem do
+repositório de skills do Matt Pocock, licença MIT).
 
 ## Regras
 
