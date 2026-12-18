@@ -306,7 +306,8 @@ export function PrivacyPolicyPage() {
                     </li>
                     <li>
                         <strong className="text-foreground">Portabilidade:</strong> baixar uma
-                        cópia completa dos seus dados em formato JSON (disponível em{" "}
+                        cópia completa dos seus dados em um arquivo .zip, com os dados em JSON e os PDFs
+                        anexados (disponível em{" "}
                         <strong className="text-foreground">
                             Perfil → Exportar meus dados
                         </strong>

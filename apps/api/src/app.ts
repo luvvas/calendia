@@ -11,6 +11,7 @@ import { registerAuthRateLimiters } from "./lib/rate-limit";
 import { patientProjections } from "./cqrs/patient/patient.projections";
 import { appointmentProjections } from "./cqrs/appointment/appointment.projections";
 import { storageService } from "./services/storage.service";
+import { accountExportService } from "./services/account-export.service";
 import { eventBus } from "./lib/cqrs";
 
 let projectionsReady = false;
@@ -58,6 +59,19 @@ export function createApp() {
             { status: healthy ? "ok" : "degraded", deadLetterCount: deadLetters.length },
             healthy ? 200 : 503
         );
+    });
+
+    app.get("/api/account/export", async (c) => {
+        const session = await auth.api.getSession({ headers: c.req.raw.headers });
+        if (!session) return c.json({ code: "UNAUTHORIZED", message: "Entre na sua conta para exportar os dados." }, 401);
+        const { stream, fileName } = await accountExportService.build(session.user.id);
+        return new Response(stream, {
+            headers: {
+                "Content-Type": "application/zip",
+                "Content-Disposition": `attachment; filename="${fileName}"`,
+                "Cache-Control": "no-store",
+            },
+        });
     });
 
     app.put("/api/storage/local-upload/:token", (c) => {
