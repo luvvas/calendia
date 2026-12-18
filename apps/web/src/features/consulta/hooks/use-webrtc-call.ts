@@ -1,9 +1,34 @@
-import { useRef, useState, useCallback, useEffect } from "react";
+import { useRef, useState, useCallback, useEffect, useMemo } from "react";
 import { logger } from "@/lib/logger";
+import { parseChannelMessage, type ChannelMessage } from "../lib/call-protocol";
 
 export type CallStatus = "idle" | "connecting" | "waiting" | "active" | "ended" | "error";
 
 export type MediaInputKind = "audioinput" | "videoinput";
+
+export type ChannelListener = (message: ChannelMessage) => void;
+
+export interface CallChannel {
+    open: boolean;
+    send: (message: ChannelMessage) => boolean;
+    subscribe: (listener: ChannelListener) => () => void;
+}
+
+const CHANNEL_LABEL = "consulta";
+
+export type ScreenShareResult = "started" | "browser-tab" | "unavailable";
+
+const SCREEN_SHARE_OPTIONS = {
+    video: { displaySurface: "window", width: { max: 1920 }, height: { max: 1080 }, frameRate: { max: 15 } },
+    audio: false,
+    selfBrowserSurface: "exclude",
+    surfaceSwitching: "exclude",
+    monitorTypeSurfaces: "include",
+} as DisplayMediaStreamOptions;
+
+function isBrowserTab(track: MediaStreamTrack) {
+    return track.getSettings().displaySurface === "browser";
+}
 
 interface Options {
     sessionId: string;
@@ -29,6 +54,9 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
     const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
     const [status, setStatus] = useState<CallStatus>("idle");
     const [errorMessage, setErrorMessage] = useState<string | undefined>();
+    const [channelOpen, setChannelOpen] = useState(false);
+    const [isSharingScreen, setIsSharingScreen] = useState(false);
+    const [remoteSharingScreen, setRemoteSharingScreen] = useState(false);
 
     const wsRef = useRef<WebSocket | null>(null);
     const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -36,6 +64,9 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
     const statusRef = useRef<CallStatus>("idle");
     const iceCandidateQueue = useRef<RTCIceCandidateInit[]>([]);
     const remoteDescriptionSet = useRef(false);
+    const channelRef = useRef<RTCDataChannel | null>(null);
+    const listenersRef = useRef(new Set<ChannelListener>());
+    const screenTrackRef = useRef<MediaStreamTrack | null>(null);
 
     function updateStatus(s: CallStatus) {
         statusRef.current = s;
@@ -48,25 +79,84 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         }
     }, []);
 
+    const sendMessage = useCallback((message: ChannelMessage) => {
+        const channel = channelRef.current;
+        if (channel?.readyState !== "open") return false;
+        channel.send(JSON.stringify(message));
+        return true;
+    }, []);
+
+    const subscribe = useCallback((listener: ChannelListener) => {
+        listenersRef.current.add(listener);
+        return () => {
+            listenersRef.current.delete(listener);
+        };
+    }, []);
+
+    const closeChannel = useCallback(() => {
+        const channel = channelRef.current;
+        channelRef.current = null;
+        if (channel) {
+            channel.onopen = null;
+            channel.onclose = null;
+            channel.onmessage = null;
+            channel.close();
+        }
+        setChannelOpen(false);
+        setRemoteSharingScreen(false);
+    }, []);
+
+    const attachChannel = useCallback((channel: RTCDataChannel) => {
+        channelRef.current = channel;
+        channel.onopen = () => {
+            setChannelOpen(true);
+            if (screenTrackRef.current) channel.send(JSON.stringify({ t: "screen", active: true }));
+        };
+        channel.onclose = () => {
+            if (channelRef.current !== channel) return;
+            setChannelOpen(false);
+            setRemoteSharingScreen(false);
+        };
+        channel.onmessage = (e: MessageEvent) => {
+            const message = parseChannelMessage(e.data);
+            if (!message) return;
+            if (message.t === "screen") setRemoteSharingScreen(message.active);
+            listenersRef.current.forEach((listener) => listener(message));
+        };
+    }, []);
+
+    const stopScreenTrack = useCallback(() => {
+        const track = screenTrackRef.current;
+        screenTrackRef.current = null;
+        if (track) {
+            track.onended = null;
+            track.stop();
+        }
+        setIsSharingScreen(false);
+    }, []);
+
     const stopLocalTracks = useCallback(() => {
+        stopScreenTrack();
         localStreamRef.current?.getTracks().forEach((t) => t.stop());
         localStreamRef.current = null;
         setLocalStream(null);
-    }, []);
+    }, [stopScreenTrack]);
 
     const endCall = useCallback(() => {
         stopLocalTracks();
+        closeChannel();
         pcRef.current?.close();
         pcRef.current = null;
         wsRef.current?.close();
         wsRef.current = null;
         setRemoteStream(null);
         updateStatus("ended");
-    }, [stopLocalTracks]);
+    }, [stopLocalTracks, closeChannel]);
 
     const startCall = useCallback(async () => {
         const current = statusRef.current;
         if (current === "connecting" || current === "waiting" || current === "active") return;
+        closeChannel();
         pcRef.current?.close();
         pcRef.current = null;
         wsRef.current?.close();
@@ -88,28 +178,69 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         localStreamRef.current = stream;
         setLocalStream(stream);
 
-        const pc = new RTCPeerConnection({ iceServers });
-        pcRef.current = pc;
+        const createPeer = () => {
+            const peer = new RTCPeerConnection({ iceServers });
+            pcRef.current = peer;
 
-        stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+            const media = localStreamRef.current ?? stream;
+            media.getTracks().forEach((t) => {
+                const sender = peer.addTrack(t, media);
+                if (t.kind === "video" && screenTrackRef.current) {
+                    sender.replaceTrack(screenTrackRef.current).catch((err) =>
+                        logger.error("Erro ao retomar o compartilhamento de tela", err)
+                    );
+                }
+            });
 
-        pc.ontrack = (e) => {
-            if (e.streams?.[0]) setRemoteStream(e.streams[0]);
-        };
+            peer.ontrack = (e) => {
+                if (e.streams?.[0]) setRemoteStream(e.streams[0]);
+            };
 
-        pc.onicecandidate = (e) => {
-            if (e.candidate) sendWs({ type: "ice", candidate: e.candidate });
-        };
-
-        pc.onconnectionstatechange = () => {
-            if (pc.connectionState === "connected") updateStatus("active");
-            if (["failed", "closed"].includes(pc.connectionState)) {
-                stopLocalTracks();
-                setRemoteStream(null);
-                pcRef.current = null;
-                updateStatus("ended");
+            if (role === "psychologist") {
+                attachChannel(peer.createDataChannel(CHANNEL_LABEL, { ordered: true }));
+            } else {
+                peer.ondatachannel = (e) => {
+                    if (e.channel.label === CHANNEL_LABEL) attachChannel(e.channel);
+                };
             }
+
+            peer.onicecandidate = (e) => {
+                if (e.candidate) sendWs({ type: "ice", candidate: e.candidate });
+            };
+
+            peer.onconnectionstatechange = () => {
+                if (pcRef.current !== peer) return;
+                if (peer.connectionState === "connected") updateStatus("active");
+                if (["failed", "closed"].includes(peer.connectionState)) {
+                    stopLocalTracks();
+                    closeChannel();
+                    setRemoteStream(null);
+                    pcRef.current = null;
+                    updateStatus("ended");
+                }
+            };
+
+            return peer;
         };
+
+        const ensureLocalStream = async () => {
+            const current = localStreamRef.current;
+            if (current && current.getTracks().every((t) => t.readyState === "live")) return;
+            const fresh = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            localStreamRef.current = fresh;
+            setLocalStream(fresh);
+        };
+
+        const retirePeer = (peer: RTCPeerConnection) => {
+            peer.ontrack = null;
+            peer.ondatachannel = null;
+            peer.onicecandidate = null;
+            peer.onconnectionstatechange = null;
+            closeChannel();
+            peer.close();
+        };
+
+        let pc = createPeer();
 
         const ws = new WebSocket(getWsUrl(sessionId));
         wsRef.current = ws;
@@ -127,6 +258,14 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
             const msg = JSON.parse(e.data as string) as { type: string; [k: string]: unknown };
 
             if (msg.type === "ready" && role === "psychologist") {
+                if (remoteDescriptionSet.current || pcRef.current !== pc) {
+                    retirePeer(pc);
+                    remoteDescriptionSet.current = false;
+                    iceCandidateQueue.current = [];
+                    setRemoteStream(null);
+                    await ensureLocalStream();
+                    pc = createPeer();
+                }
                 const offer = await pc.createOffer();
                 await pc.setLocalDescription(offer);
                 sendWs({ type: "offer", sdp: pc.localDescription });
@@ -163,6 +302,8 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
             }
 
             if (msg.type === "peer_left") {
+                stopScreenTrack();
+                closeChannel();
                 updateStatus("ended");
             }
         };
@@ -179,6 +320,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
 
         ws.onerror = () => {
             stopLocalTracks();
+            closeChannel();
             pcRef.current?.close();
             pcRef.current = null;
             setRemoteStream(null);
@@ -192,7 +334,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
                 updateStatus("ended");
             }
         };
-    }, [sessionId, role, joinToken, iceServers, sendWs, stopLocalTracks]);
+    }, [sessionId, role, joinToken, iceServers, sendWs, stopLocalTracks, stopScreenTrack, closeChannel, attachChannel]);
 
     const switchDevice = useCallback(async (kind: MediaInputKind, deviceId: string) => {
         const stream = localStreamRef.current;
@@ -216,7 +358,10 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
 
         newTrack.enabled = oldTrack?.enabled ?? true;
 
-        const sender = pcRef.current?.getSenders().find((s) => s.track?.kind === newTrack.kind);
+        const sharingScreen = !isAudio && screenTrackRef.current !== null;
+        const sender = sharingScreen
+            ? undefined
+            : pcRef.current?.getSenders().find((s) => s.track?.kind === newTrack.kind);
         if (sender) {
             try {
                 await sender.replaceTrack(newTrack);
@@ -235,13 +380,82 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         setLocalStream(nextStream);
     }, []);
 
+    const videoSender = useCallback(
+        () => pcRef.current?.getTransceivers().find((t) => t.receiver.track.kind === "video")?.sender,
+        []
+    );
+
+    const stopScreenShare = useCallback(async () => {
+        if (!screenTrackRef.current) return;
+        stopScreenTrack();
+        sendMessage({ t: "screen", active: false });
+        const cameraTrack = localStreamRef.current?.getVideoTracks()[0] ?? null;
+        await videoSender()?.replaceTrack(cameraTrack);
+    }, [stopScreenTrack, sendMessage, videoSender]);
+
+    const startScreenShare = useCallback(async (): Promise<ScreenShareResult> => {
+        if (role !== "psychologist" || screenTrackRef.current || !navigator.mediaDevices?.getDisplayMedia) {
+            return "unavailable";
+        }
+        if (!videoSender()) return "unavailable";
+
+        const display = await navigator.mediaDevices.getDisplayMedia(SCREEN_SHARE_OPTIONS);
+        const track = display.getVideoTracks()[0];
+        display.getAudioTracks().forEach((t) => t.stop());
+        if (!track) return "unavailable";
+        const sender = videoSender();
+        if (!sender || statusRef.current !== "active") {
+            track.stop();
+            return "unavailable";
+        }
+        if (isBrowserTab(track)) {
+            track.stop();
+            return "browser-tab";
+        }
+        track.contentHint = "detail";
+
+        try {
+            await sender.replaceTrack(track);
+        } catch (err) {
+            track.stop();
+            throw err;
+        }
+        screenTrackRef.current = track;
+        track.onended = () => {
+            stopScreenShare().catch((err) => logger.error("Erro ao parar o compartilhamento de tela", err));
+        };
+        setIsSharingScreen(true);
+        sendMessage({ t: "screen", active: true });
+        return "started";
+    }, [role, sendMessage, stopScreenShare, videoSender]);
+
     useEffect(() => {
         return () => {
+            screenTrackRef.current?.stop();
+            channelRef.current?.close();
             localStreamRef.current?.getTracks().forEach((t) => t.stop());
             pcRef.current?.close();
             wsRef.current?.close();
         };
     }, []);
 
-    return { localStream, remoteStream, status, errorMessage, startCall, endCall, switchDevice };
+    const channel = useMemo<CallChannel>(
+        () => ({ open: channelOpen, send: sendMessage, subscribe }),
+        [channelOpen, sendMessage, subscribe]
+    );
+
+    return {
+        localStream,
+        remoteStream,
+        status,
+        errorMessage,
+        startCall,
+        endCall,
+        switchDevice,
+        channel,
+        isSharingScreen,
+        remoteSharingScreen,
+        startScreenShare,
+        stopScreenShare,
+    };
 }

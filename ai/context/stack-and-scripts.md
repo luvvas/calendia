@@ -173,7 +173,8 @@ real API (`apps/e2e/scripts/api-server.ts` on 3101), which recreates the
   `trpc`/`trpcQuery` seed data through the API; the journey under test goes
   through the UI. `window.confirm` dialogs are auto-accepted.
 - Selectors: `getByLabel`/`getByRole` and the existing `id`s; no `data-testid`.
-- Teleconsulta runs real WebRTC between two contexts with fake media devices.
+- Teleconsulta runs real WebRTC between two contexts with fake media devices (the
+  patient on a phone viewport), covering screen share, chat and whiteboard.
 - `playwright.config.ts` pins `TZ=America/Sao_Paulo` for the test process (the
   browser uses the same `timezoneId` and the API sets its own `TZ`). Tests build
   dates with `new Date()`; on a UTC runner they would land on another day or time.
