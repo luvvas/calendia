@@ -6,6 +6,12 @@
 
 - The API exposes tRPC procedures under `/trpc`.
 - Better Auth handles auth endpoints under `/api/auth/*`.
+- Auth rate limits (`apps/api/src/lib/rate-limit.ts`, per IP, in memory): sign-in
+  10/15 min, password reset 5/h, change password 10/15 min, change e-mail 5/h, and a
+  general cap of 30/15 min on `/api/auth/*` that skips `GET /api/auth/get-session`
+  (the SPA calls it on every navigation). A 429 answers JSON
+  `{ code: "RATE_LIMITED", message }`, so the Better Auth client exposes the pt-BR
+  message in `error.message`.
 - The web app talks to tRPC through `@trpc/react-query`.
 - Vite proxies `/trpc` and `/api/auth` to the API during local development.
 - PostgreSQL stores business data, auth data, projections, and event-store data.

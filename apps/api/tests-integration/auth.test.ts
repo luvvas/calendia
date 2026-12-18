@@ -1,8 +1,10 @@
 /// <reference types="bun" />
 
 import { describe, expect, it } from "bun:test";
+import { createAuthClient } from "better-auth/client";
 import {
     PASSWORD,
+    app,
     anonymousCaller,
     authRequest,
     callerForCookie,
@@ -185,5 +187,29 @@ describe("rate limit das rotas de auth", () => {
 
         expect((await (await callerForCookie(outroAparelho)).psychologist.me())?.id).toBe(ana.id);
         expect((await (await callerForCookie(ana.cookie)).psychologist.me())?.id).toBe(ana.id);
+    });
+
+    it("o cliente do Better Auth recebe a mensagem do 429 em pt-BR, não o erro de senha", async () => {
+        const ana = await signUp();
+        const ip = uniqueIp();
+        const client = createAuthClient({
+            baseURL: "http://localhost:3001",
+            fetchOptions: {
+                customFetchImpl: (input, init) => {
+                    const request = new Request(input, init);
+                    request.headers.set("cf-connecting-ip", ip);
+                    request.headers.set("origin", "http://localhost:5173");
+                    return app.fetch(request);
+                },
+            },
+        });
+
+        for (let i = 0; i < 10; i++) {
+            await client.signIn.email({ email: ana.email, password: "errada-123456" });
+        }
+        const { error } = await client.signIn.email({ email: ana.email, password: PASSWORD });
+        expect(error?.status).toBe(429);
+        expect(error?.message).toBe("Muitas tentativas de login. Tente novamente em 15 minutos.");
+        expect((error as { code?: string } | null)?.code).toBe("RATE_LIMITED");
     });
 });
