@@ -32,6 +32,7 @@ export function PsychologistPage() {
         switchDevice,
         channel,
         isSharingScreen,
+        screenStream,
         remoteSharingScreen,
         startScreenShare,
         stopScreenShare,
@@ -99,6 +100,7 @@ export function PsychologistPage() {
             errorMessage={errorMessage}
             channel={channel}
             isSharingScreen={isSharingScreen}
+            screenStream={screenStream}
             remoteSharingScreen={remoteSharingScreen}
             onStartScreenShare={startScreenShare}
             onStopScreenShare={stopScreenShare}

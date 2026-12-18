@@ -167,6 +167,14 @@ not end a call whose `RTCPeerConnection` is alive (not `failed`/`closed`), and a
 API (Encerrar, leaving the screen, `pagehide` without bfcache). On a peer's bye
 the psychologist goes back to "waiting" (the patient can rejoin) and the patient
 to "ended"; local camera and mic stay on so the rebuild needs no new permission.
+Screen sharing starts from our own chooser ("Uma janela" / "Tela inteira", passed as
+`displaySurface`), keeps focus on the call where `CaptureController` exists, shows an
+in-call preview of what the patient sees and, in Chrome/Edge desktop, a Document
+Picture-in-Picture window (patient video + stop) rendered with a React portal. Each
+side reports over the data channel how it shows the other's video (`{t:"view"}`:
+box aspect and cover/contain); the receiver draws a frame on its own self-view
+(`lib/framing.ts`) when that crop is relevant, and either side can switch its main
+video between filling the screen and showing the whole image.
 A valid `join` replaces a stale socket for that role. Not done yet: reconnecting
 the signaling socket mid-call (the psychologist's `wsAuthToken` is single use).
 

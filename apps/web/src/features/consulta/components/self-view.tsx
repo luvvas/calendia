@@ -1,5 +1,13 @@
 import { ArrowLeftRight, Minus, Video } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import {
+    useEffect,
+    useRef,
+    useState,
+    type KeyboardEvent,
+    type PointerEvent,
+    type ReactNode,
+    type RefObject,
+} from "react";
 import { cn } from "@/lib/utils";
 import {
     fitWidthToStage,
@@ -18,6 +26,7 @@ interface SelfViewProps {
     onPrefsChange: (next: Partial<SelfViewPrefs>) => void;
     onSwap: () => void;
     onMinimize: () => void;
+    guide?: ReactNode;
 }
 
 const CORNER_CLASSES: Record<Corner, string> = {
@@ -41,7 +50,16 @@ interface PointerState {
     active: boolean;
 }
 
-export function SelfView({ videoRef, muted, contain, prefs, onPrefsChange, onSwap, onMinimize }: SelfViewProps) {
+export function SelfView({
+    videoRef,
+    muted,
+    contain,
+    prefs,
+    onPrefsChange,
+    onSwap,
+    onMinimize,
+    guide,
+}: SelfViewProps) {
     const [offset, setOffset] = useState<{ x: number; y: number } | null>(null);
     const [liveWidth, setLiveWidth] = useState<number | null>(null);
     const [stageWidth, setStageWidth] = useState(0);
@@ -182,6 +200,7 @@ export function SelfView({ videoRef, muted, contain, prefs, onPrefsChange, onSwa
                     muted={muted}
                     className={cn("pointer-events-none h-full w-full", contain ? "object-contain" : "object-cover")}
                 />
+                {guide}
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity">
                     <ArrowLeftRight className="size-5 text-white" />
                 </div>

@@ -25,6 +25,7 @@ export function JoinPage() {
         switchDevice,
         channel,
         isSharingScreen,
+        screenStream,
         remoteSharingScreen,
         startScreenShare,
         stopScreenShare,
@@ -77,6 +78,7 @@ export function JoinPage() {
                 errorMessage={errorMessage}
                 channel={channel}
                 isSharingScreen={isSharingScreen}
+                screenStream={screenStream}
                 remoteSharingScreen={remoteSharingScreen}
                 onStartScreenShare={startScreenShare}
                 onStopScreenShare={stopScreenShare}

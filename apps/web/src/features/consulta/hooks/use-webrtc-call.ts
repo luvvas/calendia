@@ -1,5 +1,10 @@
 import { useRef, useState, useCallback, useEffect, useMemo } from "react";
 import { logger } from "@/lib/logger";
+import {
+    createCaptureController,
+    getDocumentPictureInPicture,
+    type CaptureControllerLike,
+} from "../lib/browser-apis";
 import { parseChannelMessage, type ChannelMessage } from "../lib/call-protocol";
 
 export type CallStatus = "idle" | "connecting" | "waiting" | "active" | "ended" | "error";
@@ -20,14 +25,18 @@ const BYE_FLUSH_MS = 500;
 const PEER_LEFT_GRACE_MS = 10_000;
 
 export type ScreenShareResult = "started" | "browser-tab" | "unavailable";
+export type ScreenSurface = "window" | "monitor";
 
-const SCREEN_SHARE_OPTIONS = {
-    video: { displaySurface: "window", width: { max: 1920 }, height: { max: 1080 }, frameRate: { max: 15 } },
-    audio: false,
-    selfBrowserSurface: "exclude",
-    surfaceSwitching: "exclude",
-    monitorTypeSurfaces: "include",
-} as DisplayMediaStreamOptions;
+function screenShareOptions(surface: ScreenSurface, controller: CaptureControllerLike | undefined) {
+    return {
+        video: { displaySurface: surface, width: { max: 1920 }, height: { max: 1080 }, frameRate: { max: 15 } },
+        audio: false,
+        selfBrowserSurface: "exclude",
+        surfaceSwitching: "exclude",
+        monitorTypeSurfaces: "include",
+        ...(controller ? { controller } : {}),
+    } as DisplayMediaStreamOptions;
+}
 
 function isBrowserTab(track: MediaStreamTrack) {
     return track.getSettings().displaySurface === "browser";
@@ -59,6 +68,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
     const [errorMessage, setErrorMessage] = useState<string | undefined>();
     const [channelOpen, setChannelOpen] = useState(false);
     const [isSharingScreen, setIsSharingScreen] = useState(false);
+    const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
     const [remoteSharingScreen, setRemoteSharingScreen] = useState(false);
 
     const wsRef = useRef<WebSocket | null>(null);
@@ -122,6 +132,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
             track.stop();
         }
         setIsSharingScreen(false);
+        setScreenStream(null);
     }, []);
 
     const stopLocalTracks = useCallback(() => {
@@ -467,14 +478,22 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         await videoSender()?.replaceTrack(cameraTrack);
     }, [stopScreenTrack, sendMessage, videoSender]);
 
-    const startScreenShare = useCallback(async (): Promise<ScreenShareResult> => {
+    const startScreenShare = useCallback(async (surface: ScreenSurface = "window"): Promise<ScreenShareResult> => {
         if (role !== "psychologist" || screenTrackRef.current || !navigator.mediaDevices?.getDisplayMedia) {
             return "unavailable";
         }
         if (!videoSender()) return "unavailable";
 
-        const display = await navigator.mediaDevices.getDisplayMedia(SCREEN_SHARE_OPTIONS);
+        const controller = getDocumentPictureInPicture() ? createCaptureController() : undefined;
+        const display = await navigator.mediaDevices.getDisplayMedia(screenShareOptions(surface, controller));
         const track = display.getVideoTracks()[0];
+        if (controller && track?.getSettings().displaySurface === "window") {
+            try {
+                controller.setFocusBehavior("focus-capturing-application");
+            } catch (err) {
+                logger.error("Erro ao manter o foco na chamada", err);
+            }
+        }
         display.getAudioTracks().forEach((t) => t.stop());
         if (!track) return "unavailable";
         const sender = videoSender();
@@ -499,6 +518,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
             stopScreenShare().catch((err) => logger.error("Erro ao parar o compartilhamento de tela", err));
         };
         setIsSharingScreen(true);
+        setScreenStream(new MediaStream([track]));
         sendMessage({ t: "screen", active: true });
         return "started";
     }, [role, sendMessage, stopScreenShare, videoSender]);
@@ -537,6 +557,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         switchDevice,
         channel,
         isSharingScreen,
+        screenStream,
         remoteSharingScreen,
         startScreenShare,
         stopScreenShare,
