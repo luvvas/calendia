@@ -8,7 +8,7 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { validateWorkSchedule, type WorkSchedule } from "@/lib/work-schedule";
 import { formatCEP, formatCPF, formatCRP, formatPhone } from "@/utils/format";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Clock, Loader2, Palette, Shield, User } from "lucide-react";
+import { Clock, Loader2, Palette, Receipt, Shield, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -39,16 +39,6 @@ const profileSchema = z.object({
         .optional()
         .nullable()
         .refine((v) => !v || /^[A-Za-z]{2}$/.test(v), "Use a sigla com 2 letras"),
-    googleSyncDaysBack: z
-        .number({ invalid_type_error: "Informe um número de dias" })
-        .int("Use um número inteiro")
-        .min(0, "Mínimo de 0 dias")
-        .max(365, "Máximo de 365 dias"),
-    googleSyncDaysAhead: z
-        .number({ invalid_type_error: "Informe um número de dias" })
-        .int("Use um número inteiro")
-        .min(1, "Mínimo de 1 dia")
-        .max(365, "Máximo de 365 dias"),
     reminderDefaultEnabled: z.boolean(),
     reminderDefaultMinutesBefore: z.number().int().positive(),
 });
@@ -76,8 +66,6 @@ function fromProfile(profile: Profile): ProfileValues {
         addressComplement: profile.addressComplement || "",
         addressDistrict: profile.addressDistrict || "",
         state: profile.state || "",
-        googleSyncDaysBack: profile.googleSyncDaysBack,
-        googleSyncDaysAhead: profile.googleSyncDaysAhead,
         reminderDefaultEnabled: profile.reminderDefaultEnabled,
         reminderDefaultMinutesBefore: profile.reminderDefaultMinutesBefore,
     };
@@ -136,7 +124,8 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
     const isSubmitting = updateMutation.isPending;
 
     const onInvalid = (fieldErrors: Partial<Record<keyof ProfileValues, unknown>>) => {
-        if (fieldErrors.googleSyncDaysBack || fieldErrors.googleSyncDaysAhead) setActiveTab("expediente");
+        if (fieldErrors.name) setActiveTab("perfil");
+        else if (fieldErrors.cpf || fieldErrors.state || fieldErrors.pixKey) setActiveTab("recibos");
     };
 
     const { register, control, handleSubmit, setValue, formState: { errors } } = useForm<ProfileValues>({
@@ -189,8 +178,6 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                 tableHeader: validHex(themeConfig.tableHeader),
             },
             workSchedule,
-            googleSyncDaysBack: data.googleSyncDaysBack,
-            googleSyncDaysAhead: data.googleSyncDaysAhead,
             reminderDefaultEnabled: data.reminderDefaultEnabled,
             reminderDefaultMinutesBefore: data.reminderDefaultMinutesBefore,
         });
@@ -199,17 +186,20 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
     return (
         <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="flex flex-col h-full">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col w-full space-y-4">
-                <TabsList className="grid w-full grid-cols-4 h-auto p-1 bg-muted/50">
-                    <TabsTrigger value="perfil" className="flex-col gap-1 py-2 text-[10px] xs:text-xs">
+                <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 h-auto p-1 bg-muted/50">
+                    <TabsTrigger value="perfil" className="min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-[10px] leading-tight xs:text-xs">
                         <User className="h-4 w-4" /> Perfil
                     </TabsTrigger>
-                    <TabsTrigger value="expediente" className="flex-col gap-1 py-2 text-[10px] xs:text-xs">
+                    <TabsTrigger value="recibos" className="min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-[10px] leading-tight xs:text-xs">
+                        <Receipt className="h-4 w-4" /> Recibos
+                    </TabsTrigger>
+                    <TabsTrigger value="expediente" className="min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-[10px] leading-tight xs:text-xs">
                         <Clock className="h-4 w-4" /> Expediente
                     </TabsTrigger>
-                    <TabsTrigger value="customizacao" className="flex-col gap-1 py-2 text-[10px] xs:text-xs">
+                    <TabsTrigger value="customizacao" className="min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-[10px] leading-tight xs:text-xs">
                         <Palette className="h-4 w-4" /> Customização
                     </TabsTrigger>
-                    <TabsTrigger value="seguranca" className="flex-col gap-1 py-2 text-[10px] xs:text-xs">
+                    <TabsTrigger value="seguranca" className="min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-[10px] leading-tight xs:text-xs">
                         <Shield className="h-4 w-4" /> Segurança
                     </TabsTrigger>
                 </TabsList>
@@ -268,7 +258,10 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                         </div>
                     </div>
 
-                    <div className="space-y-4 border-t pt-4">
+                </TabsContent>
+
+                <TabsContent value="recibos" className="flex-1 space-y-4 overflow-y-auto px-1 pt-4">
+                    <div className="space-y-4">
                         <div>
                             <p className="text-sm font-medium">Dados para recibos</p>
                             <p className="text-xs text-muted-foreground">
@@ -343,7 +336,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                         </div>
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-2 border-t pt-4">
                         <Label htmlFor="pixKey">Chave Pix</Label>
                         <Input id="pixKey" {...register("pixKey")} placeholder="CPF, e-mail, telefone ou chave aleatória" />
                         <p className="text-xs text-muted-foreground">
@@ -355,45 +348,6 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
 
                 <TabsContent value="expediente" className="flex-1 space-y-4 overflow-y-auto px-1 pt-4">
                     <WorkScheduleEditor value={workSchedule} onChange={setWorkSchedule} />
-
-                    <div className="space-y-4 border-t pt-4">
-                        <div>
-                            <p className="text-sm font-medium">Sincronização com o Google Agenda</p>
-                            <p className="text-xs text-muted-foreground">
-                                Período lido do Google ao clicar em Sincronizar Agenda, contado a partir de hoje.
-                            </p>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="googleSyncDaysBack">Dias anteriores</Label>
-                                <Input
-                                    id="googleSyncDaysBack"
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={0}
-                                    max={365}
-                                    {...register("googleSyncDaysBack", { valueAsNumber: true })}
-                                />
-                                {errors.googleSyncDaysBack && (
-                                    <p className="text-xs text-destructive">{errors.googleSyncDaysBack.message}</p>
-                                )}
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="googleSyncDaysAhead">Dias seguintes</Label>
-                                <Input
-                                    id="googleSyncDaysAhead"
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={1}
-                                    max={365}
-                                    {...register("googleSyncDaysAhead", { valueAsNumber: true })}
-                                />
-                                {errors.googleSyncDaysAhead && (
-                                    <p className="text-xs text-destructive">{errors.googleSyncDaysAhead.message}</p>
-                                )}
-                            </div>
-                        </div>
-                    </div>
 
                     <div className="border-t pt-4">
                         <ReminderSettings
