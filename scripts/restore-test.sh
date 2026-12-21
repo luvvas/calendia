@@ -12,7 +12,8 @@ Uso:
 
 Restaura num Postgres descartável (container calendia-restore-test-db, sem porta
 publicada) e confere: o dump aplica sem erro, as tabelas e contagens batem com
-produção, a última migração é a mesma e a ENCRYPTION_KEY atual decripta os dados.
+produção, a última migração é a mesma, a ENCRYPTION_KEY atual decripta os dados e
+os arquivos citados no banco existem no backup de arquivos (files/).
 Em produção só faz leituras.
 
 Variáveis opcionais:
@@ -79,17 +80,22 @@ if [[ -z "${API_IMAGE:-}" ]]; then
         || fail "não achei o container $API_CONTAINER; defina API_IMAGE"
 fi
 
-if [[ -z "$DUMP_FILE" ]]; then
-    : "${BACKUP_S3_ENDPOINT:?BACKUP_S3_ENDPOINT not set}"
-    : "${BACKUP_S3_BUCKET:?BACKUP_S3_BUCKET not set}"
-    : "${BACKUP_S3_ACCESS_KEY_ID:?BACKUP_S3_ACCESS_KEY_ID not set}"
-    : "${BACKUP_S3_SECRET_ACCESS_KEY:?BACKUP_S3_SECRET_ACCESS_KEY not set}"
+backup_remote_configured() {
+    [[ -n "${BACKUP_S3_ENDPOINT:-}" && -n "${BACKUP_S3_BUCKET:-}" \
+        && -n "${BACKUP_S3_ACCESS_KEY_ID:-}" && -n "${BACKUP_S3_SECRET_ACCESS_KEY:-}" ]]
+}
+
+if backup_remote_configured; then
     export RCLONE_CONFIG_R2_TYPE=s3
     export RCLONE_CONFIG_R2_PROVIDER=Cloudflare
     export RCLONE_CONFIG_R2_ENDPOINT="$BACKUP_S3_ENDPOINT"
     export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID"
     export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY"
     export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+fi
+
+if [[ -z "$DUMP_FILE" ]]; then
+    backup_remote_configured || fail "variáveis BACKUP_S3_* incompletas em $ENV_FILE"
 
     step "Procurando o backup mais recente em r2:${BACKUP_S3_BUCKET}/db-backups/"
     LATEST=$(rclone lsf "r2:${BACKUP_S3_BUCKET}/db-backups/" | grep -E '^psy_manager-.*\.sql\.gz(\.age)?$' | sort | tail -n 1)
@@ -175,6 +181,26 @@ docker run --rm --network "$TEST_NET" "${KEY_ENV[@]}" \
     -e DATABASE_URL="postgres://${PGUSER_NAME}:${TEST_PASSWORD}@${TEST_DB}:5432/${PGDB_NAME}" \
     "$API_IMAGE" bun src/db/reencrypt.ts --dry-run \
     || fail "há valores que a chave atual não decripta (veja acima)"
+
+step "Conferindo os arquivos do banco restaurado no backup de arquivos"
+if backup_remote_configured; then
+    KEYS_SQL="select storage_key from document where storage_key is not null union select storage_key from clinical_record where storage_key is not null"
+    query "$TEST_DB" "$KEYS_SQL" | LC_ALL=C sort -u > "$WORK_DIR/keys-db"
+    rclone lsf -R --files-only --fast-list "r2:${BACKUP_S3_BUCKET}/files/" | LC_ALL=C sort -u > "$WORK_DIR/keys-backup" \
+        || fail "não consegui listar r2:${BACKUP_S3_BUCKET}/files/"
+    TOTAL_KEYS=$(wc -l < "$WORK_DIR/keys-db")
+    LC_ALL=C comm -23 "$WORK_DIR/keys-db" "$WORK_DIR/keys-backup" > "$WORK_DIR/keys-missing"
+    MISSING_KEYS=$(wc -l < "$WORK_DIR/keys-missing")
+    echo "Arquivos no backup: $((TOTAL_KEYS - MISSING_KEYS)) de $TOTAL_KEYS"
+    if (( MISSING_KEYS > 0 )); then
+        echo "Ausentes em files/ (procure em files-deleted/):"
+        head -n 20 "$WORK_DIR/keys-missing" | sed 's/^/  /'
+        (( MISSING_KEYS > 20 )) && echo "  ... e mais $((MISSING_KEYS - 20))"
+        WARNINGS=$((WARNINGS + 1))
+    fi
+else
+    echo "Pulado: variáveis BACKUP_S3_* ausentes."
+fi
 
 step "Resultado"
 if (( WARNINGS > 0 )); then
