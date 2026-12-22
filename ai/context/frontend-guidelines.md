@@ -68,8 +68,11 @@ psychologist's Instagram, professional and never childish.
   are hardcoded Tailwind palette classes on purpose; keep them semantic.
 - Logo: `CalendiaMark`, `CalendiaWatermark` and `CalendiaWordmark` in
   `apps/web/src/components/brand/calendia-mark.tsx` (version V5: seven wide petals);
-  `apps/web/public/favicon.svg` is the same drawing with fixed colors. Never redraw
-  the flower inline. Inside a `SidebarMenuButton` the `[&_svg]:size-4` rule shrinks
+  `apps/web/public/favicon.svg` is only the flower head with fixed colors (the stem
+  vanishes at 16–32 px). `apple-touch-icon.png`, `favicon.ico` and `og-image.png` in `public/`
+  come from the same drawing: change the logo, regenerate them all. Never redraw
+  the flower inline. Full-page screens outside the app layout (patient call entry,
+  route error) use `BrandScreen` (`components/brand/brand-screen.tsx`). Inside a `SidebarMenuButton` the `[&_svg]:size-4` rule shrinks
   every svg, so size the mark with an important class (`size-8!`).
 
 ## Feature Structure

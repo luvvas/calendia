@@ -126,7 +126,7 @@ const faqItems = [
     {
         question: "Preciso instalar algum programa?",
         answer:
-            "Não. A Calendia roda inteiramente no navegador — Chrome, Firefox, Edge ou Safari atualizado. Porém, também há a possibilidade de baixar o aplicativo.",
+            "Não. A Calendia roda inteiramente no navegador — Chrome, Firefox, Edge ou Safari atualizado. Se preferir, dá para instalar a Calendia como aplicativo no computador, pelo menu do Chrome, Edge ou Safari.",
     },
     {
         question: "Meus dados ficam visíveis para outros psicólogos?",
