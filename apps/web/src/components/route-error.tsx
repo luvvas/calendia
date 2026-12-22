@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { isRouteErrorResponse, Link, useRouteError } from "react-router-dom";
 import { TriangleAlert } from "lucide-react";
+import { BrandScreen } from "@/components/brand/brand-screen";
 import { Button } from "@/components/ui/button";
 import { logger } from "@/lib/logger";
 
@@ -13,7 +14,7 @@ export function RouteError() {
     }, [error, isNotFound]);
 
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+        <BrandScreen>
             <div className="flex size-16 items-center justify-center rounded-2xl bg-muted">
                 <TriangleAlert className="size-8 text-muted-foreground" />
             </div>
@@ -35,6 +36,6 @@ export function RouteError() {
                     Recarregar
                 </Button>
             </div>
-        </div>
+        </BrandScreen>
     );
 }

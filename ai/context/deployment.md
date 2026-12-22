@@ -230,8 +230,13 @@ its file.
 Cost: R2 bills storage (10 GB-month free) and operations (1M Class A and 10M
 Class B per month free). The mirror roughly doubles the PDF volume; the daily run
 lists both sides (`--fast-list`, one Class A call per 1000 objects) and only
-transfers what changed. Volume when this went live: pending, measure with
-`rclone size docs:$S3_BUCKET` on the VPS.
+transfers what changed. Volume when this went live (2026-12-22): 15 objects,
+5.2 MiB in `files/`, far inside the free tier. Measure again with `rclone size
+r2:$BACKUP_S3_BUCKET/files` on the VPS.
+
+Validated in production on 2026-12-22: first run mirrored the bucket, a PDF
+uploaded and then deleted in the app moved to `files-deleted/<timestamp>/` on the
+next run, and `restore-test.sh` reported "Arquivos no backup: 11 de 11".
 
 Accepted risk (decided 2026-12-21): both copies live in the same Cloudflare
 account. A compromised or closed account, or a compromised VPS (it holds the
@@ -243,9 +248,13 @@ The mirror keeps the PDFs as uploaded (no `age`), like the source bucket.
 
 ## Secret Rotation
 
-The runbook for every secret is still pending (phase 1 of
-`ai/tasks/task-key-rotation.md`, to be validated against the VPS). Only
-`ENCRYPTION_KEY` is covered so far.
+Policy (decided 2026-12-22): secrets are rotated only when a leak is suspected,
+by hand. There is no periodic rotation. The emergency playbook is the inventory
+table in `ai/tasks/task-key-rotation.md`: where each secret lives and the order
+to replace it without downtime. For most secrets that means creating a new one,
+pasting it into `PROD_ENV_FILE`, deploying, then revoking the old one.
+`ENCRYPTION_KEY` is the exception: replacing it directly loses every encrypted
+value, so it has its own procedure below.
 
 ### `ENCRYPTION_KEY` (key ring + `db:reencrypt`)
 
