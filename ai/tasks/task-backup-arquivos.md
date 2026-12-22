@@ -1,6 +1,6 @@
 # Task: Backup dos arquivos (PDFs) do bucket de documentos
 
-Status: draft
+Status: review
 
 ## Goal
 
@@ -51,11 +51,33 @@ Existing behavior:
 - Do not read or expose `.env` secrets.
 - Orçamento apertado: nada de serviço pago novo.
 
-## Open Questions
+## Decisions
 
-- Basta o espelho em outro bucket da mesma conta Cloudflare, ou vale uma segunda
-  cópia fora da Cloudflare (outro provedor ou um disco local criptografado com
-  `age`)? Uma conta comprometida ou encerrada leva os dois buckets juntos.
+- 2026-12-21: basta o espelho no bucket de backups, na mesma conta Cloudflare. O
+  risco de uma conta comprometida ou encerrada levar os dois buckets fica aceito e
+  registrado em `ai/context/deployment.md` ("Files Backup"). Cópia fora da
+  Cloudflare fica para quando o volume ou a base de usuárias justificar.
+- Token de origem separado (`BACKUP_SOURCE_S3_*`, Object Read only no bucket de
+  documentos): o R2 aplica uma só permissão por token, então ler os documentos e
+  escrever nos backups pede dois tokens.
+- `files-deleted/` expira em 85 dias (não 90): o arquivo só é movido na próxima
+  execução com sucesso, o R2 pode levar ~1 dia para apagar, e a política promete a
+  remoção dos backups em até 90 dias.
+- Trava de exclusão em massa: o script aborta se mais de max(20, 10% do espelho)
+  arquivos sumiriam de `files/` (`BACKUP_FILES_ALLOW_MASS_DELETE=1` libera).
+
+## Post-merge (manual, na Cloudflare e na VPS)
+
+1. Criar o token R2 "Object Read only" só no bucket de documentos e pôr
+   `BACKUP_SOURCE_S3_ACCESS_KEY_ID/SECRET` no secret `PROD_ENV_FILE`.
+2. Trocar a regra de lifecycle do bucket de backups: `db-backups/` 90 dias,
+   `files-deleted/` 85 dias, nenhuma regra no bucket inteiro.
+3. Deploy (copia o `backup-files.sh`), adicionar a linha do cron das 03:30 e rodar
+   o script uma vez à mão.
+4. Anotar o volume (`rclone size`) em `deployment.md`.
+5. Apagar um PDF de teste pela aplicação, conferir que aparece em
+   `files-deleted/` no dia seguinte e restaurá-lo pelo roteiro.
+6. `bash scripts/restore-test.sh`: esperar "Arquivos no backup: N de N".
 
 ## Acceptance Criteria
 

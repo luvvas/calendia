@@ -82,7 +82,8 @@ bun run dev
   are in the Resend dashboard (Emails). Without `SMTP_HOST` the API only logs
   `[email] SMTP não configurado` and sends nothing.
 - Backups: `scripts/backup-db.sh` (cron, 03:00) → `pg_dump | gzip [| age]` →
-  separate R2 bucket with a 90-day lifecycle rule. Restore test: see
+  separate R2 bucket (`db-backups/`, 90-day lifecycle rule). Document PDFs:
+  `scripts/backup-files.sh` (cron, 03:30), see "Files Backup". Restore test: see
   "Backup Restore Test".
 
 ## E-mail Sending (Resend)
@@ -120,6 +121,11 @@ production, own Docker network, no published port) and checks:
 4. the current `ENCRYPTION_KEY(S)` decrypts every encrypted column: runs
    `bun src/db/reencrypt.ts --dry-run` from the running API image against the
    restore. Any value that does not decrypt fails the test.
+5. every `storage_key` of `document` and `clinical_record` in the restore exists
+   in the files mirror (`files/` in the backup bucket). Prints "Arquivos no
+   backup: X de Y" and lists up to 20 missing keys; any missing key is a warning
+   (look for it in `files-deleted/`). Skipped when the `BACKUP_S3_*` variables
+   are absent (only possible with `--file`).
 
 Against production it only runs `SELECT`s. The dump stays in a `mktemp -d`
 (mode 700) and is deleted on exit, together with the container and network. Success
@@ -139,8 +145,101 @@ Procedure (monthly, and after any change to backups, Postgres or encryption keys
 The disk needs room for one restored copy of the database. With today's volume the
 whole run takes under a minute.
 
-Not covered: the document PDFs live in the R2 documents bucket, which has no
-backup of its own. The test proves the database comes back, not the files.
+## Files Backup
+
+The documents bucket (PDFs of `document` and `clinical_record`) has no versioning
+and the app deletes for real (`storageService.deleteObject`), so
+`scripts/backup-files.sh` keeps a daily copy in the backup bucket:
+
+```
+0 3 * * * bash $HOME/psy-manager/scripts/backup-db.sh >> $HOME/backup.log 2>&1
+30 3 * * * bash $HOME/psy-manager/scripts/backup-files.sh >> $HOME/backup.log 2>&1
+```
+
+It runs `rclone sync docs:<S3_BUCKET> r2:<BACKUP_S3_BUCKET>/files --backup-dir
+r2:<BACKUP_S3_BUCKET>/files-deleted/<UTC timestamp>`. Every object deleted or
+overwritten in the documents bucket since the last run is moved to
+`files-deleted/<timestamp>/<storage key>` instead of disappearing. It runs after
+the DB dump, so the newest dump never points to files newer than the mirror.
+
+Credentials (two R2 tokens, neither is the app's):
+
+- `BACKUP_SOURCE_S3_ACCESS_KEY_ID/SECRET`: **Object Read only**, scoped to the
+  documents bucket. Endpoint and bucket come from `S3_ENDPOINT`/`S3_BUCKET`.
+- `BACKUP_S3_*`: the existing backup token (Object Read & Write, backup bucket
+  only).
+
+Neither reaches the API container (`docker-compose.prod.yml` passes only the
+`S3_*` variables), so a leaked app token can delete documents but not the backup.
+A compromised VPS still reaches both tokens; see the accepted risk below.
+
+Lifecycle rules on the backup bucket (R2 rules accept a prefix filter):
+
+| Prefix | Expires after | Why |
+|---|---|---|
+| `db-backups/` | 90 days | dump retention |
+| `files-deleted/` | 85 days | the privacy policy promises backups of a deleted account are gone within 90 days; the move happens at the next successful run and R2 may take about a day to delete an expired object, so 85 leaves a few days of margin |
+| `files/` | never | it is the live mirror; deleted files leave it on the next run |
+
+There must be **no** bucket-wide rule, or the mirror itself would expire.
+
+The 90-day promise depends on the script succeeding: while it fails, files of a
+deleted account stay in `files/`, which never expires. Check `~/backup.log`
+weekly (and during the monthly restore test); a failure must be fixed within
+about 4 days.
+
+Mass-deletion guard: before syncing, the script compares both listings and
+aborts (exit 1, `ABORTADO` in the log, nothing moved) when more than
+max(20, 10% of the mirror) files would leave `files/`. A wiped or emptied
+documents bucket (leaked app token, wrong bucket name) therefore never drags the
+mirror into `files-deleted/` and its expiry clock. If the deletion was
+legitimate (e.g. a large account deleted), run it once by hand with
+`BACKUP_FILES_ALLOW_MASS_DELETE=1 bash scripts/backup-files.sh`.
+
+Restore one file (on the VPS, `cd ~/psy-manager`, `set -a && source .env.prod
+&& set +a`). Writing into the documents bucket needs the app token, because the
+backup's source token is read-only:
+
+```bash
+export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare \
+  RCLONE_CONFIG_R2_ENDPOINT="$BACKUP_S3_ENDPOINT" \
+  RCLONE_CONFIG_R2_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID" \
+  RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY" \
+  RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+export RCLONE_CONFIG_APP_TYPE=s3 RCLONE_CONFIG_APP_PROVIDER=Cloudflare \
+  RCLONE_CONFIG_APP_ENDPOINT="$S3_ENDPOINT" \
+  RCLONE_CONFIG_APP_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID" \
+  RCLONE_CONFIG_APP_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY" \
+  RCLONE_CONFIG_APP_NO_CHECK_BUCKET=true
+KEY=documents/<psychologistId>/<file>
+rclone lsf -R --files-only "r2:$BACKUP_S3_BUCKET/files-deleted/" | grep -F "$KEY"
+rclone copyto "r2:$BACKUP_S3_BUCKET/files-deleted/<timestamp>/$KEY" "app:$S3_BUCKET/$KEY"
+```
+
+A file still in the mirror (deleted after the last run, or overwritten) comes
+from `files/$KEY` instead. Pick the newest timestamp before the incident. The
+key must still match a row in the database for the app to show it.
+
+Restore the whole bucket (bucket lost or wiped): same remotes, then
+`rclone copy "r2:$BACKUP_S3_BUCKET/files" "app:$S3_BUCKET"`, then copy back from
+`files-deleted/<timestamp>/` whatever the incident deleted after the last run.
+**Disable the 03:30 cron first**: the guard stops a sync against an empty
+source, but not one against a partially restored bucket below the threshold. Then run `bash scripts/restore-test.sh` to check every `storage_key` has
+its file.
+
+Cost: R2 bills storage (10 GB-month free) and operations (1M Class A and 10M
+Class B per month free). The mirror roughly doubles the PDF volume; the daily run
+lists both sides (`--fast-list`, one Class A call per 1000 objects) and only
+transfers what changed. Volume when this went live: pending, measure with
+`rclone size docs:$S3_BUCKET` on the VPS.
+
+Accepted risk (decided 2026-12-21): both copies live in the same Cloudflare
+account. A compromised or closed account, or a compromised VPS (it holds the
+backup token with write access), takes both. A second copy outside Cloudflare
+(another provider, or a local disk encrypted with `age`) is deferred until the
+volume or the user base justifies it.
+
+The mirror keeps the PDFs as uploaded (no `age`), like the source bucket.
 
 ## Secret Rotation
 
