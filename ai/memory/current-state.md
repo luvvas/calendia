@@ -81,7 +81,9 @@ set, and keeps only integers 1–65535.
 `ENCRYPTION_KEY` rotation: key ring (`ENCRYPTION_KEYS`) and `db:reencrypt` exist; the
 script writes projections and `event_store` directly on purpose (see
 `backend-guidelines.md`). Do not "fix" it into CQRS commands. Procedure in
-`deployment.md` ("Secret Rotation"); never rotated in production yet.
+`deployment.md` ("Secret Rotation"); never rotated in production yet. Secrets are
+rotated only on a suspected leak, by hand (decided 2026-12-22). Do not add periodic
+rotation or rotation-date tracking.
 
 ## Known Gaps And Watchpoints
 

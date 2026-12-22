@@ -248,9 +248,13 @@ The mirror keeps the PDFs as uploaded (no `age`), like the source bucket.
 
 ## Secret Rotation
 
-The runbook for every secret is still pending (phase 1 of
-`ai/tasks/task-key-rotation.md`, to be validated against the VPS). Only
-`ENCRYPTION_KEY` is covered so far.
+Policy (decided 2026-12-22): secrets are rotated only when a leak is suspected,
+by hand. There is no periodic rotation. The emergency playbook is the inventory
+table in `ai/tasks/task-key-rotation.md`: where each secret lives and the order
+to replace it without downtime. For most secrets that means creating a new one,
+pasting it into `PROD_ENV_FILE`, deploying, then revoking the old one.
+`ENCRYPTION_KEY` is the exception: replacing it directly loses every encrypted
+value, so it has its own procedure below.
 
 ### `ENCRYPTION_KEY` (key ring + `db:reencrypt`)
 

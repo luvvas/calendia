@@ -1,7 +1,8 @@
 # Task: Rotação de segredos (VPS + Cloudflare)
 
-Status: ready — Fase 2 mergeada no PR #69 (16/12/2026); Fase 1 pendente. A API key do
-Resend (`SMTP_PASS`) já está na tabela.
+Status: done — Fase 2 mergeada no PR #69 (16/12/2026). A Fase 1 foi descartada em
+22/12/2026: rotação só em caso de vazamento, manual, e a tabela de inventário abaixo
+é o roteiro de emergência.
 
 > Reescrita em 2026-11-03 após a saída da AWS. A versão anterior (SSM, OIDC, IAM,
 > Secrets Manager, KMS) está no histórico do git e não se aplica mais.
@@ -43,9 +44,27 @@ conseguir rotacionar `ENCRYPTION_KEY` sem perder dados nem derrubar o app.
 | Token do Tunnel | VPS | Queda do app durante a troca | Só em caso de vazamento: *Refresh token* no painel e `cloudflared service install <novo>` |
 | `SENTRY_AUTH_TOKEN` | GitHub | Nenhum | Gerar no Sentry → secret |
 
+## Decisão (22/12/2026)
+
+Rotação só quando houver suspeita de vazamento, feita à mão. Não há rotação
+periódica: para senhas e chaves de API a recomendação atual (NIST SP 800-63B, por
+exemplo) é trocar quando houver comprometimento, e a troca por calendário traz mais
+risco operacional do que tira. Num vazamento, use a tabela de inventário acima, que
+diz onde cada segredo vive e a ordem para trocá-lo sem derrubar o app. A
+`ENCRYPTION_KEY` é a única que não se troca direto, e o procedimento dela está em
+`ai/context/deployment.md` ("Secret Rotation").
+
+Descartado: o runbook detalhado de cada linha validado na VPS e o registro da data
+da última rotação (Fase 1).
+
+## Follow-ups
+
+- Ensaiar o `db:reencrypt` num dump restaurado (`scripts/restore-test.sh --keep`)
+  antes de precisar dele num vazamento. Ele regrava todos os dados cifrados.
+
 ## Requirements
 
-### Fase 1 — Procedimentos (documentação)
+### Fase 1 — Procedimentos (documentação) — descartada em 22/12/2026
 
 - Transformar a tabela acima em runbook em `ai/context/deployment.md` (passo a passo de cada linha),
   validando cada comando contra a VPS real.
@@ -78,9 +97,9 @@ conseguir rotacionar `ENCRYPTION_KEY` sem perder dados nem derrubar o app.
 
 ## Acceptance Criteria
 
-- [ ] Runbook de rotação em `ai/context/deployment.md` cobre todas as linhas do inventário.
+- [~] Runbook de rotação em `ai/context/deployment.md` cobre todas as linhas do inventário. Descartado: a tabela de inventário é o roteiro.
 - [x] `ENCRYPTION_KEYS` com duas chaves decripta dados das duas; testes cobrindo isso.
-- [ ] `db:reencrypt` testado num dump restaurado localmente antes de rodar em produção.
+- [ ] `db:reencrypt` testado num dump restaurado localmente antes de rodar em produção. Ficou como follow-up.
 
 ## Suggested Verification
 
