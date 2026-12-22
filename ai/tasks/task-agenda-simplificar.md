@@ -1,6 +1,7 @@
 # Task: Agenda mais simples de usar (recorrência, arrastar e menos cliques)
 
-Status: review
+Status: done — PR #88 (18/12/2026). As ideias que ficaram de fora esperam conversa com
+as psicólogas.
 
 ## Goal
 
