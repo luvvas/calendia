@@ -1,6 +1,6 @@
 # Task: Videochamada — compartilhar a tela com clareza e enquadramento no celular
 
-Status: review
+Status: done — PR #90 (18/12/2026); testada em produção em 22/12/2026.
 
 ## Goal
 

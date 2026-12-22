@@ -1,6 +1,6 @@
 # Task: Videochamada mais completa (câmera móvel, chat e quadro)
 
-Status: review
+Status: done — PR #87 (18/12/2026); testada em produção em 22/12/2026.
 
 ## Goal
 
@@ -144,7 +144,6 @@ para exercitar o TURN.
 
 ## Follow-ups
 
-- Teste manual pendente: chamada entre computador e celular em redes diferentes (4G),
-  para exercitar o canal de dados via TURN.
+- Teste manual em produção feito pelo mantenedor em 22/12/2026.
 - Tela e câmera ao mesmo tempo (segunda faixa, com renegociação) e som do computador
   no compartilhamento ficaram para depois.
