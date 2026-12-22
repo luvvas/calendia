@@ -72,7 +72,8 @@ NOME DO APP  (decisão de produto)
       "Se a Calendia for encerrada") e Termos de Uso (seção 7), dez/2026
 - [x] Testar a restauração de um backup do banco: `scripts/restore-test.sh`, ok em
       produção em 18/12/2026 (22 tabelas, migração igual, chave atual decripta tudo).
-      Os PDFs ainda não têm backup: `task-backup-arquivos.md`
+      Os PDFs têm cópia diária desde 22/12/2026 (`scripts/backup-files.sh`,
+      `ai/context/deployment.md`, "Files Backup")
 - [ ] Gravações para o YouTube usam só dados do seed
 
 ### 5. Renomear `psy-manager` no que é user-facing

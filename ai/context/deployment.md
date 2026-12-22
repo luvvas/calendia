@@ -230,8 +230,13 @@ its file.
 Cost: R2 bills storage (10 GB-month free) and operations (1M Class A and 10M
 Class B per month free). The mirror roughly doubles the PDF volume; the daily run
 lists both sides (`--fast-list`, one Class A call per 1000 objects) and only
-transfers what changed. Volume when this went live: pending, measure with
-`rclone size docs:$S3_BUCKET` on the VPS.
+transfers what changed. Volume when this went live (2026-12-22): 15 objects,
+5.2 MiB in `files/`, far inside the free tier. Measure again with `rclone size
+r2:$BACKUP_S3_BUCKET/files` on the VPS.
+
+Validated in production on 2026-12-22: first run mirrored the bucket, a PDF
+uploaded and then deleted in the app moved to `files-deleted/<timestamp>/` on the
+next run, and `restore-test.sh` reported "Arquivos no backup: 11 de 11".
 
 Accepted risk (decided 2026-12-21): both copies live in the same Cloudflare
 account. A compromised or closed account, or a compromised VPS (it holds the
