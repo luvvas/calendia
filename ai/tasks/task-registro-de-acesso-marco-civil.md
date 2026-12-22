@@ -1,6 +1,6 @@
 # Task: Registro de acesso à aplicação (Marco Civil, art. 15)
 
-Status: review
+Status: done — PR #74 (18/12/2026).
 
 ## Goal
 

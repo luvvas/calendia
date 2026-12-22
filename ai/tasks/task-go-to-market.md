@@ -1,8 +1,8 @@
 # Task: Go-to-Market — Checklist pra Onboarding de Psicólogos (Beta)
 
 Status: in progress — nome (Calendia) e domínio (`calendia.app.br`) resolvidos em dez/2026;
-envio de e-mail ativo desde 18/12/2026; faltam formulário do beta e as promessas sobre
-dados.
+envio de e-mail ativo desde 18/12/2026; promessas sobre dados cumpridas (exportação com
+PDFs, aviso de 90 dias, backup); formulário testado em 22/12/2026, falta divulgar.
 
 > Atualizada em 2026-11-03 para o setup VPS + Cloudflare. Route 53/ACM, SES e o
 > lembrete por WhatsApp via Lambda saíram junto com a AWS.
