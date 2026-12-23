@@ -19,7 +19,7 @@ import {
     PottedPlant,
     SideTable,
     WallClock,
-} from "./landing-objects";
+} from "@/components/brand/office-objects";
 import { LandingSection } from "./landing-section";
 
 const cycle: { icon: LucideIcon; title: string; description: string }[] = [

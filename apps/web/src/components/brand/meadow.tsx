@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
 const WIDTH = 440;
@@ -92,7 +91,7 @@ function Bud() {
     );
 }
 
-function BloomStem({ bloom, order }: { bloom: Bloom; order: number }) {
+function BloomStem({ bloom, order, still }: { bloom: Bloom; order: number; still: boolean }) {
     const { x, height, bend, size, tilt, view, leaves } = bloom;
     const headX = x + bend * 0.6;
     const headY = GROUND - height;
@@ -102,8 +101,8 @@ function BloomStem({ bloom, order }: { bloom: Bloom; order: number }) {
     });
     return (
         <g
-            className="origin-bottom animate-meadow-sway [transform-box:fill-box] motion-reduce:animate-none"
-            style={{ animationDelay: `${order * -0.9}s`, animationDuration: `${6 + (order % 3)}s` } as CSSProperties}
+            className={still ? undefined : "origin-bottom animate-meadow-sway [transform-box:fill-box] motion-reduce:animate-none"}
+            style={still ? undefined : { animationDelay: `${order * -0.9}s`, animationDuration: `${6 + (order % 3)}s` }}
         >
             <path
                 d={`M${x} ${GROUND + 8} V${GROUND} Q${x + bend} ${GROUND - height * 0.5} ${headX} ${headY}`}
@@ -134,14 +133,14 @@ function BloomStem({ bloom, order }: { bloom: Bloom; order: number }) {
     );
 }
 
-export function HeroMeadow({ className }: { className?: string }) {
+export function Meadow({ className, still = false }: { className?: string; still?: boolean }) {
     return (
         <svg viewBox={`0 0 ${WIDTH} ${GROUND}`} aria-hidden="true" className={cn("pointer-events-none overflow-visible", className)}>
             {BACK_BLOOMS.map((bloom, index) => (
-                <BloomStem key={bloom.x} bloom={bloom} order={index} />
+                <BloomStem key={bloom.x} bloom={bloom} order={index} still={still} />
             ))}
             {FRONT_BLOOMS.map((bloom, index) => (
-                <BloomStem key={bloom.x} bloom={bloom} order={index + BACK_BLOOMS.length} />
+                <BloomStem key={bloom.x} bloom={bloom} order={index + BACK_BLOOMS.length} still={still} />
             ))}
         </svg>
     );

@@ -49,16 +49,24 @@ psychologist's Instagram, professional and never childish.
   page background stays linen in every theme. `tests/theme.test.ts` checks contrast when
   a theme is added. `themeConfig.illustrations = false` sets `data-no-illustrations` on
   `<html>`; decorative objects inside the app must hide under it.
+- Scenery inside the app reuses the landing objects, only where nobody is working:
+  the welcome banner on Início (`welcome-banner.tsx`, the lamp lights up from 18h to
+  6h), truly empty lists (`EmptyArt`, or `emptyState.art` in `DataTable`; a search with
+  no match keeps the magnifier) and still calendulas at the bottom of the sidebar. No
+  objects on the agenda with sessions, filled tables, clinical records or the video
+  call. Objects follow the account theme through `--decor` (defaults to `--primary`);
+  wrap each one in `data-slot="illustration"` with `in-data-[no-illustrations]:hidden`.
+  Login and patient entry use `ScreenScenery`, always in `--brand-terracotta`.
 - `DataTable` headers use `--table-header` / `--table-header-foreground` (white with
   muted text); the user's custom color (`--table-header-bg`) wins.
-- Landing hero: light background, and a bed of calendulas (`hero-meadow.tsx`: full
+- Landing hero: light background, and a bed of calendulas (`components/brand/meadow.tsx`: full
   open blooms with three rings of wide petals, V5 side-view heads, buds and leaves, no
   grass, swaying slightly and still under `prefers-reduced-motion`) sitting right on top of the carousel card,
   stems growing from behind its top edge. No closing CTA section; the FAQ is the
   last block. Landing screenshots live in `apps/web/src/assets/screenshots/` (WebP,
   1920×909, captured from seeded, fictional data; the call uses illustrated video, never a
   real person); retake them when the UI changes. The login/register/reset screens (`AuthShell`) are
-  just the form centered on the light background, with the logo at the top left. A key phrase of each headline is in
+  the form centered on the light background, the logo at the top left and `ScreenScenery` at the bottom. A key phrase of each headline is in
   `text-primary`. No gradients or glows.
 - Landing sections alternate full-bleed linen and terracotta (`--primary`) through
   `LandingSection` (`landing-section.tsx`, `tone="linen" | "coral"`), in the three
@@ -66,7 +74,7 @@ psychologist's Instagram, professional and never childish.
   directly on terracotta is solid `text-primary-foreground`, never translucent (4.8:1
   leaves no room); cards on it set `text-card-foreground`. The coral tone
   and the footer also override `--ring` with ivory, or keyboard focus would vanish.
-- Landing scenery is a psychologist's office in flat SVG (`landing-objects.tsx`:
+- Landing scenery is a psychologist's office in flat SVG (`components/brand/office-objects.tsx`:
   armchair, lamps, plants, books and tea, frames, clock, calendar). Each section is the
   floor of the one above: `shelf` objects stand on the boundary in their own reserved
   row, and `left`/`right` objects hang in the side margins from 1360px up, so nothing

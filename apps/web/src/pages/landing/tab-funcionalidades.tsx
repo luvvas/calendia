@@ -19,7 +19,7 @@ import {
     PottedPlant,
     SideTable,
     WallClock,
-} from "./landing-objects";
+} from "@/components/brand/office-objects";
 import { LandingSection, SectionHeading } from "./landing-section";
 import agendamentoImg from "@/assets/screenshots/agendamento.webp";
 import clinicasImg from "@/assets/screenshots/clinicas.webp";

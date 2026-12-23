@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, type LucideIcon } from "lucide-react";
+import { EmptyArt } from "@/components/brand/empty-art";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -7,15 +8,13 @@ interface HomePanelProps {
     title: string;
     description: string;
     action?: { label: string; to: string };
-    empty?: { icon: LucideIcon; title: string; description: string };
+    empty?: { icon: LucideIcon; art?: React.ReactNode; title: string; description: string };
     isEmpty?: boolean;
     isLoading?: boolean;
     children?: React.ReactNode;
 }
 
 export function HomePanel({ title, description, action, empty, isEmpty, isLoading = false, children }: HomePanelProps) {
-    const EmptyIcon = empty?.icon;
-
     return (
         <div className="flex h-full flex-col rounded-lg border bg-card">
             <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
@@ -39,9 +38,9 @@ export function HomePanel({ title, description, action, empty, isEmpty, isLoadin
                     <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-10 w-2/3" />
                 </div>
-            ) : isEmpty && empty && EmptyIcon ? (
+            ) : isEmpty && empty ? (
                 <div className="m-4 flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/10 px-4 py-8 text-center">
-                    <EmptyIcon className="mb-3 size-10 text-muted-foreground opacity-20" />
+                    <EmptyArt icon={empty.icon} iconClassName="mb-3 size-10 text-muted-foreground opacity-20" art={empty.art} />
                     <h3 className="font-medium">{empty.title}</h3>
                     <p className="mt-1 max-w-sm text-sm text-muted-foreground">{empty.description}</p>
                 </div>

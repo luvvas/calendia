@@ -2,6 +2,7 @@ import { Ban, CheckCircle2, Clock, HandCoins, MessageCircle, Printer, Receipt, U
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CoinJar } from "@/components/brand/office-objects";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { StatsCards } from "@/components/stats-cards";
 import { AppSheet } from "@/components/layout/app-sheet";
@@ -275,6 +276,7 @@ export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientB
                     title: "Nenhuma cobrança",
                     description: "Quando uma sessão deste paciente for marcada como concluída, a cobrança aparece aqui.",
                     icon: Wallet,
+                    art: <CoinJar className="h-24" />,
                 }}
             />
 
@@ -289,6 +291,7 @@ export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientB
                     title: "Nenhum pagamento",
                     description: "Os pagamentos registrados deste paciente aparecem aqui, com recibo para imprimir.",
                     icon: Receipt,
+                    art: <CoinJar className="h-24" />,
                 }}
             />
 

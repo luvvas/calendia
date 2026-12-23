@@ -122,6 +122,9 @@ test("perfil: escolher um tema pronto, desligar ilustrações e voltar ao padrã
     };
     await page.goto("/inicio");
     const original = await primary();
+    const illustration = page.getByRole("region", { name: "Boas-vindas" }).locator("[data-slot=illustration]");
+    await expect(page.getByText("Você não tem sessões hoje.")).toBeVisible();
+    await expect(illustration).toBeVisible();
 
     let perfil = await openTheme();
     await expect(perfil.getByRole("radio", { name: /Calendia/ })).toBeChecked();
@@ -138,6 +141,8 @@ test("perfil: escolher um tema pronto, desligar ilustrações e voltar ao padrã
     await page.reload();
     await expect.poll(primary).toBe("#5f7350");
     await expect(page.locator("html")).toHaveAttribute("data-no-illustrations", "");
+    await expect(page.getByText("Você não tem sessões hoje.")).toBeVisible();
+    await expect(page.locator("[data-slot=illustration]:visible")).toHaveCount(0);
 
     perfil = await openTheme();
     await expect(perfil.getByRole("radio", { name: /Sálvia/ })).toBeChecked();
@@ -153,4 +158,13 @@ test("perfil: escolher um tema pronto, desligar ilustrações e voltar ao padrã
     await expect(page.getByRole("button", { name: new RegExp(psychologist.name) })).toBeVisible();
     await expect.poll(primary).toBe(original);
     await expect(page.locator("html")).not.toHaveAttribute("data-no-illustrations", "");
+    await expect(illustration).toBeVisible();
+});
+
+test("início: não afirma que o dia está livre quando a agenda não carrega", async ({ page, psychologist }) => {
+    await page.route(/\/trpc\/[^?]*appointment\.list/, (route) => route.abort());
+    await page.goto("/inicio");
+    await expect(page.getByText("Nenhuma sessão marcada")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("region", { name: "Boas-vindas" })).toContainText(psychologist.name.split(" ")[0]);
+    await expect(page.getByText("Você não tem sessões hoje.")).toHaveCount(0);
 });
