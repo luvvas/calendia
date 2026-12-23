@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ChevronDown, FileSpreadsheet, UploadCloud } from "lucide-react";
 import {
@@ -29,6 +30,7 @@ export function CsvColumnMapper<Id extends string>({
     onMappingChange,
     onFileSelect,
 }: CsvColumnMapperProps<Id>) {
+    const { t } = useTranslation();
     const [isDragging, setIsDragging] = useState(false);
 
     if (!csvData) {
@@ -55,10 +57,10 @@ export function CsvColumnMapper<Id extends string>({
                 </div>
                 <div>
                     <h3 className="font-semibold text-lg">
-                        {isDragging ? "Solte o arquivo aqui" : "Arraste o arquivo para esta área"}
+                        {isDragging ? t("csv.drop") : t("csv.drag")}
                     </h3>
                     <p className="text-sm text-muted-foreground max-w-md mx-auto mt-1">
-                        Solte seu arquivo .csv aqui para iniciar o mapeamento.
+                        {t("csv.hint")}
                     </p>
                 </div>
             </div>
@@ -99,7 +101,7 @@ export function CsvColumnMapper<Id extends string>({
                                                 inUse && "opacity-50 cursor-not-allowed"
                                             )}
                                         >
-                                            {field.label} {inUse && "(Em uso)"}
+                                            {field.label} {inUse && t("csv.inUse")}
                                         </DropdownMenuItem>
                                     );
                                 };
@@ -115,7 +117,7 @@ export function CsvColumnMapper<Id extends string>({
                                                     currentField && !currentField.required && "text-sky-600 font-semibold"
                                                 )}
                                             >
-                                                <span className="uppercase tracking-wider">{currentField?.label ?? "Ignorar Coluna"}</span>
+                                                <span className="uppercase tracking-wider">{currentField?.label ?? t("csv.skip")}</span>
                                                 <ChevronDown className="size-3.5 opacity-50 group-hover:opacity-100 transition-opacity" />
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="start" className="w-56 max-h-80 overflow-y-auto">
@@ -123,18 +125,18 @@ export function CsvColumnMapper<Id extends string>({
                                                     onClick={() => onMappingChange(column, "skip")}
                                                     className={!currentField ? "bg-accent" : ""}
                                                 >
-                                                    Ignorar Coluna
+                                                    {t("csv.skip")}
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
                                                 {grouped ? (
                                                     <>
                                                         <DropdownMenuLabel className="text-xs text-muted-foreground font-medium">
-                                                            Obrigatórios
+                                                            {t("csv.required")}
                                                         </DropdownMenuLabel>
                                                         {required.map(renderItem)}
                                                         <DropdownMenuSeparator />
                                                         <DropdownMenuLabel className="text-xs text-muted-foreground font-medium">
-                                                            Opcionais
+                                                            {t("csv.optional")}
                                                         </DropdownMenuLabel>
                                                         {optional.map(renderItem)}
                                                     </>
@@ -164,7 +166,7 @@ export function CsvColumnMapper<Id extends string>({
                                     colSpan={csvData.headers.length}
                                     className="text-center py-4 text-muted-foreground text-sm bg-muted/10"
                                 >
-                                    Mostrando {PREVIEW_ROWS} de {csvData.rows.length} linhas...
+                                    {t("csv.preview", { shown: PREVIEW_ROWS, total: csvData.rows.length })}
                                 </TableCell>
                             </TableRow>
                         )}

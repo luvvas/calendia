@@ -25,7 +25,8 @@ Existing behavior:
 
 ## Constraints
 
-- Keep user-facing text in pt-BR.
+- User-facing text comes from the catalogs in pt-BR, en and es; patient-facing text
+  stays pt-BR (`ai/context/i18n.md`).
 - Follow existing patterns in nearby files.
 - Do not touch unrelated modules.
 - Do not read or expose `.env` secrets.

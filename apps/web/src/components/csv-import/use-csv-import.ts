@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
@@ -16,6 +17,7 @@ async function readCsv(file: File): Promise<string[][]> {
 }
 
 export function useCsvImport<Id extends string>(fields: readonly CsvField<Id>[]) {
+    const { t } = useTranslation();
     const [csvData, setCsvData] = useState<CsvData | null>(null);
     const [mappings, setMappings] = useState<CsvMappings<Id>>({});
 
@@ -23,18 +25,18 @@ export function useCsvImport<Id extends string>(fields: readonly CsvField<Id>[])
         try {
             const data = await readCsv(file);
             if (data.length === 0) {
-                toast.error("Arquivo está vazio.");
+                toast.error(t("csv.empty"));
                 return false;
             }
             const headers = data[0].map((h) => String(h).trim());
             const rows = data.slice(1).filter((row) => row.length > 1 || row[0] !== "");
             setCsvData({ headers, rows });
             setMappings(Object.fromEntries(headers.map((_, i) => [String(i), "skip"])) as CsvMappings<Id>);
-            toast.success(`Arquivo "${file.name}" carregado!`);
+            toast.success(t("csv.loaded", { name: file.name }));
             return true;
         } catch (err) {
             logger.error("Erro ao ler CSV", err);
-            toast.error(`Erro ao ler CSV: ${getErrorMessage(err)}`);
+            toast.error(t("csv.readError", { message: getErrorMessage(err) }));
             return false;
         }
     };

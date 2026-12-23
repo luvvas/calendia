@@ -1,8 +1,9 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { format, isValid, parse } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import { Calendar as CalendarIcon } from "lucide-react";
 
+import { dateFnsLocale } from "@/i18n/date-fns-locale";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -40,6 +41,7 @@ function parseDate(text: string): Date | undefined {
 }
 
 export function DatePicker({ date, setDate, placeholder, className, id, disabled }: DatePickerProps) {
+    const { t } = useTranslation();
     const [text, setText] = useState(date ? format(date, DISPLAY_FORMAT) : "");
     const [open, setOpen] = useState(false);
 
@@ -74,7 +76,7 @@ export function DatePicker({ date, setDate, placeholder, className, id, disabled
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={10}
-                placeholder={placeholder || "dd/mm/aaaa"}
+                placeholder={placeholder || t("date.placeholder")}
                 value={text}
                 disabled={disabled}
                 onChange={(e) => handleTextChange(e.target.value)}
@@ -87,7 +89,7 @@ export function DatePicker({ date, setDate, placeholder, className, id, disabled
                         variant="ghost"
                         size="icon"
                         disabled={disabled}
-                        aria-label="Abrir calendário"
+                        aria-label={t("date.openCalendar")}
                         className="absolute right-0.5 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground"
                     >
                         <CalendarIcon className="h-4 w-4" />
@@ -106,7 +108,7 @@ export function DatePicker({ date, setDate, placeholder, className, id, disabled
                         startMonth={new Date(MIN_YEAR, 0)}
                         endMonth={new Date(endYear, 11)}
                         autoFocus
-                        locale={ptBR}
+                        locale={dateFnsLocale()}
                     />
                 </PopoverContent>
             </Popover>

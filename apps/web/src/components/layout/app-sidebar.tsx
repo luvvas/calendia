@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { CalendiaMark, CalendiaWordmark } from "@/components/brand/calendia-mark";
 import { Meadow } from "@/components/brand/meadow";
 import { AppSheet } from "@/components/layout/app-sheet";
@@ -28,6 +29,7 @@ import {
     MessageSquareDot,
     Users,
     Loader2,
+    type LucideIcon,
 } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -39,44 +41,45 @@ const ProfileForm = lazy(() => import("./profile-form").then((m) => ({ default: 
 
 const NAV_ITEMS = [
     {
-        title: "Início",
+        labelKey: "nav.home",
         url: "/inicio",
         icon: Home,
         ready: true,
     },
     {
-        title: "Agendamento",
+        labelKey: "nav.appointments",
         url: "/agendamento",
         icon: CalendarDays,
         ready: true,
     },
     {
-        title: "Financeiro",
+        labelKey: "nav.financial",
         url: "/financeiro",
         icon: DollarSign,
         ready: true,
     },
     {
-        title: "Documentos",
+        labelKey: "nav.documents",
         url: "/documentos",
         icon: FileText,
         ready: true,
     },
     {
-        title: "Pacientes",
+        labelKey: "nav.patients",
         url: "/pacientes",
         icon: Users,
         ready: true,
     },
     {
-        title: "Clínicas",
+        labelKey: "nav.clinics",
         url: "/clinicas",
         icon: Building2,
         ready: true,
     },
-];
+] as const satisfies { labelKey: string; url: string; icon: LucideIcon; ready: boolean }[];
 
 export function AppSidebar() {
+    const { t } = useTranslation();
     const location = useLocation();
     const navigate = useNavigate();
     const { data: session } = useSession();
@@ -119,15 +122,15 @@ export function AppSidebar() {
 
                 <SidebarContent>
                     <SidebarGroup>
-                        <SidebarGroupLabel>Módulos</SidebarGroupLabel>
+                        <SidebarGroupLabel>{t("nav.modules")}</SidebarGroupLabel>
                         <SidebarGroupContent>
                             <SidebarMenu>
                                 {NAV_ITEMS.map((item) => (
-                                    <SidebarMenuItem key={item.title}>
+                                    <SidebarMenuItem key={item.url}>
                                         <SidebarMenuButton
                                             asChild
                                             isActive={location.pathname.startsWith(item.url)}
-                                            tooltip={item.title}
+                                            tooltip={t(item.labelKey)}
                                             className="data-active:font-semibold data-active:[&_svg]:text-sidebar-primary"
                                         >
                                             <Link
@@ -136,10 +139,10 @@ export function AppSidebar() {
                                                 onFocus={() => preloadRoute(item.url)}
                                             >
                                                 <item.icon />
-                                                <span>{item.title}</span>
+                                                <span>{t(item.labelKey)}</span>
                                                 {!item.ready && (
                                                     <span className="ml-auto rounded-md bg-sidebar-accent px-1.5 py-0.5 text-[10px] font-medium text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden">
-                                                        Em breve
+                                                        {t("nav.comingSoon")}
                                                     </span>
                                                 )}
                                             </Link>
@@ -164,9 +167,9 @@ export function AppSidebar() {
                     <SidebarMenu>
                         <SidebarMenuItem>
                             <FeedbackDialog>
-                                <SidebarMenuButton className="mb-2" tooltip="Enviar feedback">
+                                <SidebarMenuButton className="mb-2" tooltip={t("nav.feedback")}>
                                     <MessageSquareDot />
-                                    <span>Enviar feedback</span>
+                                    <span>{t("nav.feedback")}</span>
                                 </SidebarMenuButton>
                             </FeedbackDialog>
                         </SidebarMenuItem>
@@ -174,7 +177,7 @@ export function AppSidebar() {
                             <div className="flex items-center w-full group-data-[collapsible=icon]:flex-col gap-1 p-0">
                                 <SidebarMenuButton
                                     size="lg"
-                                    tooltip="Meu Perfil"
+                                    tooltip={t("nav.profile")}
                                     onClick={() => setIsProfileOpen(true)}
                                     className="flex-1"
                                 >
@@ -184,17 +187,17 @@ export function AppSidebar() {
                                         </AvatarFallback>
                                     </Avatar>
                                     <div className="grid flex-1 text-left text-sm leading-tight overflow-hidden">
-                                        <span className="truncate font-semibold">{session?.user?.name || "Psicólogo"}</span>
+                                        <span className="truncate font-semibold">{session?.user?.name || t("nav.userFallback")}</span>
                                         <span className="truncate text-xs text-sidebar-foreground/65">
-                                            {session?.user?.email || "Carregando..."}
+                                            {session?.user?.email || t("nav.userLoading")}
                                         </span>
                                     </div>
                                 </SidebarMenuButton>
                                 <button
                                     type="button"
                                     onClick={handleLogout}
-                                    title="Sair"
-                                    aria-label="Sair"
+                                    title={t("nav.signOut")}
+                                    aria-label={t("nav.signOut")}
                                     className="flex size-9 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
                                 >
                                     <LogOut className="size-4" />
@@ -210,7 +213,7 @@ export function AppSidebar() {
             <AppSheet
                 open={isProfileOpen}
                 onOpenChange={setIsProfileOpen}
-                title="Meu Perfil"
+                title={t("nav.profile")}
             >
                 <Suspense
                     fallback={

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { Input } from "@/components/ui/input";
 
@@ -31,24 +32,27 @@ type TimeInputProps = Omit<React.ComponentProps<"input">, "type" | "value" | "on
 };
 
 export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
-    ({ value = "", onChange, onBlur, ...props }, ref) => (
-        <Input
-            ref={ref}
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="HH:MM"
-            maxLength={5}
-            value={value}
-            onChange={(e) => onChange?.(maskTime(e.target.value))}
-            onBlur={(e) => {
-                const normalized = normalizeTime(value);
-                if (normalized !== value) onChange?.(normalized);
-                onBlur?.(e);
-            }}
-            {...props}
-        />
-    ),
+    ({ value = "", onChange, onBlur, ...props }, ref) => {
+        const { t } = useTranslation();
+        return (
+            <Input
+                ref={ref}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder={t("date.timePlaceholder")}
+                maxLength={5}
+                value={value}
+                onChange={(e) => onChange?.(maskTime(e.target.value))}
+                onBlur={(e) => {
+                    const normalized = normalizeTime(value);
+                    if (normalized !== value) onChange?.(normalized);
+                    onBlur?.(e);
+                }}
+                {...props}
+            />
+        );
+    },
 );
 TimeInput.displayName = "TimeInput";
 
