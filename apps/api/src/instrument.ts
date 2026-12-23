@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/hono/node";
+import { scrubEvent } from "./lib/scrub-event";
 
 Sentry.init({
     dsn: process.env.SENTRY_DSN,
@@ -6,15 +7,7 @@ Sentry.init({
     environment: process.env.NODE_ENV ?? "development",
     tracesSampleRate: 0.1,
     sendDefaultPii: false,
-    beforeSend(event) {
-        const headers = event.request?.headers;
-        if (headers) {
-            for (const key of Object.keys(headers)) {
-                if (/cookie|authorization|x-auth-token|password|token|auth/i.test(key)) {
-                    delete headers[key];
-                }
-            }
-        }
-        return event;
-    },
+    beforeSend: scrubEvent,
+    beforeSendTransaction: scrubEvent,
+    beforeSendSpan: scrubEvent,
 });

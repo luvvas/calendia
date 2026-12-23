@@ -107,6 +107,9 @@ versions), which is storage maintenance, not a domain change.
 
 ## Security Notes
 
+- Everything sent to Sentry goes through `lib/scrub-event.ts` (same file in `apps/web`, a test
+  keeps both equal): it removes query strings, tokens in paths, database values,
+  e-mails, IPs and element labels. A new route with a secret in the path must be added to `SECRET_PATH`.
 - Never read or paste real `.env` values in prompts or docs.
 - Keep tenant boundaries clear: default to filtering by logged-in psychologist.
 - Be extra careful around clinical records, document downloads, and clinic
