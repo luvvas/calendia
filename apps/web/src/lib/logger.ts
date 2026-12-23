@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/react";
+import { reportError } from "./monitoring";
 
 export const logger = {
     error(context: string, error?: unknown) {
@@ -6,6 +6,6 @@ export const logger = {
             console.error(`[${context}]`, error);
             return;
         }
-        Sentry.captureException(error ?? new Error(context), { tags: { context } });
+        reportError(error ?? new Error(context), { tags: { context } });
     },
 };

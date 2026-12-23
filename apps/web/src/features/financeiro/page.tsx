@@ -6,8 +6,6 @@ import { AppHeader } from "@/components/layout/app-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatsCards } from "./components/stats-cards";
-import { IncomeChart } from "./components/income-chart";
-import { CategoryPieChart } from "./components/category-pie-chart";
 import { RecentTransactions } from "./components/recent-transactions";
 import { DateRangePicker } from "./components/date-range-picker";
 import { ExportButton } from "./components/export-button";
@@ -27,6 +25,10 @@ import type { Transaction, TransactionInput } from "./types";
 import { useFeatureFlag } from "@/lib/feature-flags";
 import { Skeleton } from "@/components/ui/skeleton";
 
+const IncomeChart = lazy(() => import("./components/income-chart").then((m) => ({ default: m.IncomeChart })));
+const CategoryPieChart = lazy(() =>
+    import("./components/category-pie-chart").then((m) => ({ default: m.CategoryPieChart }))
+);
 const ReceivablesTab = lazy(() =>
     import("./components/receivables-tab").then((m) => ({ default: m.ReceivablesTab }))
 );
@@ -263,10 +265,14 @@ export function FinanceiroPage() {
                     <TabsContent value="resumo" className="space-y-4 outline-none">
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                             <div className="lg:col-span-2">
-                                <IncomeChart transactions={allTransactions} />
+                                <Suspense fallback={<Skeleton className="h-97.5 w-full rounded-xl" />}>
+                                    <IncomeChart transactions={allTransactions} />
+                                </Suspense>
                             </div>
                             <div className="lg:col-span-1">
-                                <CategoryPieChart transactions={allTransactions} />
+                                <Suspense fallback={<Skeleton className="h-97.5 w-full rounded-xl" />}>
+                                    <CategoryPieChart transactions={allTransactions} />
+                                </Suspense>
                             </div>
                         </div>
 

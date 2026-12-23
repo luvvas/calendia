@@ -46,7 +46,6 @@ export default defineConfig([
   {
     files: TRANSLATED_FILES,
     ignores: [
-      'src/components/ui/pagination.tsx',
       'src/features/consulta/join-page.tsx',
       'src/pages/legal/{privacy-policy,terms-of-use}.*.tsx',
     ],
