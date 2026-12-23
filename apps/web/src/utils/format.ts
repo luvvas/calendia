@@ -1,3 +1,5 @@
+import { i18n } from "@/i18n";
+
 export function formatCRP(value: string) {
     const digits = value.replace(/\D/g, "");
     if (digits.length <= 2) return digits;
@@ -51,7 +53,7 @@ export function formatCurrency(value: number | string | null | undefined, option
     return (options?.whole ? BRL_WHOLE : BRL).format(Number.isFinite(n) ? n : 0);
 }
 
-export function getErrorMessage(error: unknown, fallback = "Erro inesperado. Tente novamente."): string {
+export function getErrorMessage(error: unknown, fallback: string = i18n.t("errors.unexpected")): string {
     if (error instanceof Error && error.message) return error.message;
     if (typeof error === "string" && error) return error;
     return fallback;

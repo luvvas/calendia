@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useDeferredValue, useState } from "react";
 import { Search, type LucideIcon } from "lucide-react";
 import { EmptyArt } from "@/components/brand/empty-art";
@@ -39,11 +40,12 @@ export function DataTable<T extends { id: string | number }>({
     data,
     isLoading = false,
     columns,
-    searchPlaceholder = "Buscar...",
+    searchPlaceholder,
     searchFilter,
     getRowKey,
     emptyState,
 }: DataTableProps<T>) {
+    const { t } = useTranslation();
     const [searchQuery, setSearchQuery] = useState("");
     const deferredQuery = useDeferredValue(searchQuery);
     const isStale = searchQuery !== deferredQuery;
@@ -57,7 +59,7 @@ export function DataTable<T extends { id: string | number }>({
             <div className="relative w-full max-w-sm">
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                    placeholder={searchPlaceholder}
+                    placeholder={searchPlaceholder ?? t("table.search")}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9"
@@ -72,9 +74,9 @@ export function DataTable<T extends { id: string | number }>({
                             iconClassName="size-12 text-muted-foreground/50 mb-3"
                             art={isEmpty ? emptyState?.art : undefined}
                         />
-                        <h3 className="font-semibold text-lg">{emptyState?.title || "Nenhum resultado encontrado"}</h3>
+                        <h3 className="font-semibold text-lg">{emptyState?.title || t("table.emptyTitle")}</h3>
                         <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-                            {emptyState?.description || "Não encontramos nenhum item correspondente aos filtros atuais."}
+                            {emptyState?.description || t("table.emptyDescription")}
                         </p>
                     </div>
                 ) : (

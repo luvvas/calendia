@@ -5,6 +5,18 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+const TEXT = '/^(?!Calendia$)(?=.*[A-Za-zÀ-ÿ]{2})/'
+const TEXT_ATTRIBUTES = '/^(alt|aria-label|buttonLabel|description|label|placeholder|title|tooltip)$/'
+const message = 'Texto visível vem do catálogo em src/i18n/locales (ver ai/context/i18n.md).'
+
+const TRANSLATED_FILES = [
+  'src/components/*.tsx',
+  'src/components/{brand,csv-import,ui}/**/*.{ts,tsx}',
+  'src/components/layout/{app-header,app-layout,app-sheet,app-sidebar,feedback-dialog,sidebar-resize-rail}.tsx',
+  'src/pages/{coming-soon,google-callback,not-found}.tsx',
+  'src/{app,main,router}.tsx',
+]
+
 export default defineConfig([
   globalIgnores(['dist']),
   {
@@ -27,6 +39,22 @@ export default defineConfig([
     rules: {
       'react-refresh/only-export-components': 'off',
       'react-hooks/set-state-in-effect': 'off',
+    },
+  },
+  {
+    files: TRANSLATED_FILES,
+    ignores: ['src/components/ui/pagination.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: `JSXText[value=${TEXT}]`, message },
+        { selector: `JSXAttribute[name.name=${TEXT_ATTRIBUTES}] > Literal[value=${TEXT}]`, message },
+        {
+          selector: `:matches(JSXElement, JSXFragment) > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression) > Literal[value=${TEXT}]`,
+          message,
+        },
+        { selector: "CallExpression[callee.object.name='toast'] > :matches(Literal, TemplateLiteral).arguments", message },
+      ],
     },
   },
 ])

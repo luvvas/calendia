@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,12 +11,13 @@ interface FileInputProps extends Omit<React.ComponentProps<"input">, "type"> {
 
 export function FileInput({
     className,
-    buttonLabel = "Escolher arquivo",
-    placeholder = "Nenhum arquivo selecionado",
+    buttonLabel,
+    placeholder,
     onChange,
     disabled,
     ...props
 }: FileInputProps) {
+    const { t } = useTranslation();
     const inputRef = useRef<HTMLInputElement>(null);
     const [fileName, setFileName] = useState<string | null>(null);
 
@@ -40,7 +42,7 @@ export function FileInput({
                         files && files.length > 0
                             ? files.length === 1
                                 ? files[0].name
-                                : `${files.length} arquivos selecionados`
+                                : t("file.selected", { count: files.length })
                             : null
                     );
                     onChange?.(e);
@@ -55,7 +57,7 @@ export function FileInput({
                 onClick={() => inputRef.current?.click()}
             >
                 <Upload className="size-3.5" />
-                {buttonLabel}
+                {buttonLabel ?? t("file.choose")}
             </Button>
             <span
                 className={cn(
@@ -63,7 +65,7 @@ export function FileInput({
                     fileName ? "text-foreground" : "text-muted-foreground"
                 )}
             >
-                {fileName ?? placeholder}
+                {fileName ?? placeholder ?? t("file.none")}
             </span>
         </div>
     );

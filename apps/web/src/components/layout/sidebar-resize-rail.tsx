@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { useRef, type PointerEvent } from "react";
@@ -21,6 +22,7 @@ function currentSidebarWidth(rail: HTMLElement) {
 }
 
 export function SidebarResizeRail() {
+    const { t } = useTranslation();
     const { state, toggleSidebar, setWidth, previewWidth } = useSidebar();
     const dragRef = useRef<DragState | null>(null);
 
@@ -65,7 +67,7 @@ export function SidebarResizeRail() {
         <button
             type="button"
             data-sidebar="rail"
-            aria-label="Redimensionar barra lateral"
+            aria-label={t("nav.resize")}
             tabIndex={-1}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}

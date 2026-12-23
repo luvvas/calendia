@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { ChangeEvent } from "react";
 import { CheckCircle2, FileText, FileUp } from "lucide-react";
 import { FileInput } from "@/components/file-input";
@@ -6,9 +8,9 @@ import { Label } from "@/components/ui/label";
 const PDF_MIME_TYPE = "application/pdf";
 const MAX_PDF_SIZE = 10 * 1024 * 1024;
 
-function validatePdfFile(file: File): string | null {
-    if (file.type !== PDF_MIME_TYPE) return "Por favor, selecione apenas arquivos PDF.";
-    if (file.size > MAX_PDF_SIZE) return "O arquivo deve ter no máximo 10MB.";
+function validatePdfFile(file: File, t: TFunction): string | null {
+    if (file.type !== PDF_MIME_TYPE) return t("file.pdfOnly");
+    if (file.size > MAX_PDF_SIZE) return t("file.pdfTooLarge");
     return null;
 }
 
@@ -23,19 +25,20 @@ interface PdfFileFieldProps {
 
 export function PdfFileField({
     id = "pdfFile",
-    label = "Arquivo PDF",
+    label,
     file,
     error,
     hint,
     onChange,
 }: PdfFileFieldProps) {
+    const { t } = useTranslation();
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const selected = e.target.files?.[0];
         if (!selected) {
             onChange(null, null);
             return;
         }
-        const validationError = validatePdfFile(selected);
+        const validationError = validatePdfFile(selected, t);
         onChange(validationError ? null : selected, validationError);
     };
 
@@ -43,13 +46,13 @@ export function PdfFileField({
         <div className="space-y-1.5">
             <Label htmlFor={id} className="flex items-center gap-1.5">
                 <FileUp className="size-3.5" />
-                {label}
+                {label ?? t("file.pdf")}
             </Label>
             <FileInput id={id} accept={PDF_MIME_TYPE} onChange={handleChange} />
             {file ? (
                 <p className="flex items-center gap-1 text-xs font-medium text-emerald-600">
                     <CheckCircle2 className="size-3" />
-                    {file.name} ({(file.size / 1024 / 1024).toFixed(2)}MB)
+                    {`${file.name} (${(file.size / 1024 / 1024).toFixed(2)}MB)`}
                 </p>
             ) : hint ? (
                 <p className="flex items-center gap-1 text-xs text-muted-foreground">

@@ -1,3 +1,5 @@
+import { i18n } from "@/i18n";
+
 type UploadTarget = {
     uploadUrl: string;
     method: "PUT";
@@ -12,6 +14,6 @@ export async function uploadFileToTarget(file: File, target: UploadTarget) {
     });
 
     if (!response.ok) {
-        throw new Error("Não foi possível enviar o arquivo.");
+        throw new Error(i18n.t("errors.upload"));
     }
 }

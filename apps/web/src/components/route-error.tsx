@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { isRouteErrorResponse, Link, useRouteError } from "react-router-dom";
 import { TriangleAlert } from "lucide-react";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { logger } from "@/lib/logger";
 
 export function RouteError() {
+    const { t } = useTranslation();
     const error = useRouteError();
     const isNotFound = isRouteErrorResponse(error) && error.status === 404;
 
@@ -20,20 +22,20 @@ export function RouteError() {
             </div>
             <div className="max-w-md space-y-1">
                 <h1 className="text-lg font-semibold">
-                    {isNotFound ? "Página não encontrada" : "Algo deu errado"}
+                    {isNotFound ? t("notFound.title") : t("errors.routeTitle")}
                 </h1>
                 <p className="text-sm text-muted-foreground">
                     {isNotFound
-                        ? "A página que você está procurando não existe ou foi movida."
-                        : "Ocorreu um erro inesperado ao abrir esta tela. Recarregue a página; se continuar, envie um feedback."}
+                        ? t("notFound.description")
+                        : t("errors.routeDescription")}
                 </p>
             </div>
             <div className="flex gap-2">
                 <Button asChild variant="outline" size="sm">
-                    <Link to="/inicio">Voltar ao início</Link>
+                    <Link to="/inicio">{t("backToHome")}</Link>
                 </Button>
                 <Button size="sm" onClick={() => window.location.reload()}>
-                    Recarregar
+                    {t("reload")}
                 </Button>
             </div>
         </BrandScreen>

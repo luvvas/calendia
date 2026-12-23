@@ -2,7 +2,8 @@
 
 ## Style And UX
 
-- Keep user-facing strings in Brazilian Portuguese.
+- User-facing strings come from the catalogs in `apps/web/src/i18n/locales` (pt-BR, en,
+  es). See `i18n.md`. Patient-facing text stays in Brazilian Portuguese.
 - This is a clinical operations app, so favor dense, calm, scannable layouts.
 - Use the existing layout system: `AppLayout`, `AppSidebar`, `AppHeader`, and
   `AppSheet`.
@@ -141,7 +142,7 @@ See the `react-best-practices` skill.
   via `components/csv-import/`, `DataTable` with `isLoading` and `id`-keyed rows.
 - Browser storage keys are versioned and wrapped in try/catch: `psy:theme:v1` (last
   applied theme, applied in `main.tsx` before the first paint and cleared on logout),
-  `psy:sidebar-width:v1`, `agenda:only-mine:v1`, `agenda:series-ending-dismissed:v1`.
+  `psy:sidebar-width:v1`, `psy:locale:v1` (kept on logout), `agenda:only-mine:v1`, `agenda:series-ending-dismissed:v1`.
 - No comments in source code (see `CLAUDE.md`).
 
 ## Auth

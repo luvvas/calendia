@@ -19,6 +19,7 @@ Leia só o que a tarefa pede:
 | Procedures tRPC e rotas do web | o próprio código: `apps/api/src/routes/`, `apps/web/src/app.tsx` e `route-modules.ts` |
 | Entidades, regras de posse e de negócio | `ai/context/domain-model.md` |
 | Padrões de UI, dados e formulários no web; design system (cores, fontes, logo) | `ai/context/frontend-guidelines.md` |
+| Idiomas: catálogos, `t()`, datas, o que fica só em português | `ai/context/i18n.md` |
 | Padrões de routers, services e CQRS | `ai/context/backend-guidelines.md` |
 | Deploy, Docker, CI, Cloudflare | `ai/context/deployment.md` |
 | Estado atual, riscos conhecidos, o que **não** "consertar" | `ai/memory/current-state.md` |
@@ -32,7 +33,10 @@ repositório de skills do Matt Pocock, licença MIT).
 
 ## Regras
 
-- Todo texto que a usuária vê é em **português do Brasil**.
+- Todo texto que a usuária vê vem do catálogo (`apps/web/src/i18n/locales`), em `pt-BR`,
+  `en` e `es`; o português é a referência. O que o **paciente** vê é só em português do
+  Brasil. Telas ainda não convertidas seguem em português no código
+  (`ai/tasks/task-internacionalizacao.md`).
 - Commits seguem `CONTRIBUTING.md` (Conventional Commits; o hook `.githooks/commit-msg`
   rejeita o resto). O histórico de commits é a fonte das release notes.
 - Não leia nem cole segredos de `.env`/`.env.prod`; o formato público está em

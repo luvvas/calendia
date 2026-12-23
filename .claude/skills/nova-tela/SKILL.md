@@ -6,8 +6,8 @@ description: Cria uma nova tela no app web do psy-manager (apps/web) seguindo o 
 # Nova tela no psy-manager
 
 Objetivo: entregar uma tela nova que pareça ter sido feita junto com as outras. Antes de
-inventar qualquer coisa, copie o padrão de uma tela existente. Tudo que o usuário vê é em
-**português do Brasil**; nomes de código seguem o que já existe na feature vizinha.
+inventar qualquer coisa, copie o padrão de uma tela existente. Tudo que o usuário vê vem do
+catálogo em **pt-BR, en e es** (`ai/context/i18n.md`); nomes de código seguem o que já existe na feature vizinha.
 
 Referências vivas (leia a mais parecida com o pedido antes de escrever):
 
@@ -170,7 +170,7 @@ Use sempre `@/components/data-table` (busca, header com cor de tema, estado vazi
 - Célula principal: `font-medium text-foreground`; secundárias: `text-xs text-muted-foreground`,
   com ícone `size-3.5` à esquerda (`Mail`, `Phone`, `MapPin`...). Valor ausente: `"—"`.
 - Última coluna, `header: ""`, `className: "w-[12%] text-right"`, com as ações:
-  botões `variant="ghost" size="icon" className="size-8"`, ícone `size-3.5`, `title` em pt-BR
+  botões `variant="ghost" size="icon" className="size-8"`, ícone `size-3.5`, `title` do catálogo
   e `e.stopPropagation()` no `onClick`.
 - **Ordem das ações: Editar (`Pencil`) → ações específicas da entidade → Deletar (`Trash2`).**
   A ação específica usa um ícone que diga o que ela abre (ex.: prontuário = `ClipboardList`
@@ -190,7 +190,8 @@ Ver `templates/form.tsx`.
 - O formulário abre no `AppSheet` (`@/components/layout/app-sheet`, modal centralizado),
   título "Novo X" / "Editar X". Passe `key={editing ? editing.id : "new"}` ao formulário
   para reiniciar o estado ao trocar de registro.
-- Schema com `import * as z from "zod/v3"` e mensagens em pt-BR; tipo exportado
+- Schema com `import * as z from "zod/v3"` e mensagens do catálogo (schema criado por
+  função que recebe `t`); tipo exportado
   `XFormValues = z.infer<typeof schema>`. Só marque como obrigatório o que o negócio exige.
 - Campo: `div.space-y-1.5` com `Label htmlFor` + controle + erro
   `<p className="text-xs text-destructive">{errors.campo.message}</p>`.
@@ -200,7 +201,7 @@ Ver `templates/form.tsx`.
 - Controles prontos — use-os em vez do nativo:
   - data: `DatePicker` (`@/components/date-picker`, aceita digitar dd/mm/aaaa);
   - hora: `TimeInput` (`@/components/time-input`, sempre 24h HH:MM);
-  - arquivo: `FileInput` (`@/components/file-input`, textos em pt-BR). **Nunca** um
+  - arquivo: `FileInput` (`@/components/file-input`, textos já traduzidos). **Nunca** um
     `<input type="file">` visível: o navegador mostra "Browse... No file selected" em inglês.
     Input escondido acionado por botão próprio também serve (ex.: "Importar .csv").
   - select: `Select` do shadcn via `Controller`.
@@ -274,7 +275,7 @@ Stack: Hono + tRPC + Drizzle (Postgres), em `apps/api/src`.
 
 - `bun run build:web` (roda `tsc -b`) e `bun run --filter @psy-manager/web lint` sem erros novos; `npx tsc --noEmit -p .` em `apps/api` se mexeu lá.
 - Revise a tela contra o checklist: header com `size="sm"` e ação principal à direita;
-  textos todos em pt-BR (incluindo `title` dos botões, toasts, placeholders e estado vazio);
+  textos todos no catálogo, nos três idiomas (incluindo `title` dos botões, toasts, placeholders e estado vazio);
   larguras da grid somando 100%; ordem Editar → específicas → Deletar; rota + menu ligados.
 - Se der para abrir o app (`run`/navegador), confira a tela de verdade em largura de desktop
   e de celular. Se não der, diga ao usuário que não foi verificado visualmente.

@@ -3,6 +3,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { App } from "./app";
+import { applyLocale, i18n } from "./i18n";
+import { initialLocale } from "./i18n/locale";
 import { applyTheme, loadCachedTheme } from "./lib/theme";
 
 applyTheme(loadCachedTheme());
@@ -40,10 +42,14 @@ window.addEventListener("vite:preloadError", (event) => {
   window.location.reload();
 });
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <Sentry.ErrorBoundary fallback={<p>Ocorreu um erro inesperado.</p>}>
-      <App />
-    </Sentry.ErrorBoundary>
-  </StrictMode>
-);
+function renderApp() {
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <Sentry.ErrorBoundary fallback={() => <p>{i18n.t("errors.crash")}</p>}>
+        <App />
+      </Sentry.ErrorBoundary>
+    </StrictMode>
+  );
+}
+
+void applyLocale(initialLocale()).finally(renderApp);

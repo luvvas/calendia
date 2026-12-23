@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ export function AppSheet({
     trigger,
     children,
 }: AppSheetProps) {
+    const { t } = useTranslation();
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
@@ -41,7 +43,7 @@ export function AppSheet({
                         <DialogClose asChild>
                             <Button variant="ghost" size="icon-sm" className="-mr-2 shrink-0">
                                 <XIcon />
-                                <span className="sr-only">Fechar</span>
+                                <span className="sr-only">{t("close")}</span>
                             </Button>
                         </DialogClose>
                     </div>

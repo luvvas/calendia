@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { Bell } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -28,6 +29,7 @@ export function ReminderSettings({
     disabled,
     children,
 }: ReminderSettingsProps) {
+    const { t } = useTranslation();
     const minutes = minutesBefore ?? DEFAULT_REMINDER_MINUTES;
     const switchId = `${idPrefix}Enabled`;
     const selectId = `${idPrefix}MinutesBefore`;
@@ -47,14 +49,14 @@ export function ReminderSettings({
 
             {enabled && (
                 <div className="grid gap-2">
-                    <Label htmlFor={selectId}>Enviar</Label>
+                    <Label htmlFor={selectId}>{t("reminder.send")}</Label>
                     <Select
                         value={String(minutes)}
                         onValueChange={(v) => onMinutesBeforeChange(Number(v))}
                         disabled={disabled}
                     >
                         <SelectTrigger id={selectId}>
-                            <SelectValue placeholder="Quando enviar" />
+                            <SelectValue placeholder={t("reminder.when")} />
                         </SelectTrigger>
                         <SelectContent>
                             {reminderOptions(minutes).map((option) => (

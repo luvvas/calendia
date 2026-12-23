@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { lazy, Suspense, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { AppSheet } from "@/components/layout/app-sheet";
@@ -9,10 +10,11 @@ interface FeedbackDialogProps {
 }
 
 export function FeedbackDialog({ children }: FeedbackDialogProps) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
 
     return (
-        <AppSheet open={open} onOpenChange={setOpen} title="Enviar feedback" trigger={children}>
+        <AppSheet open={open} onOpenChange={setOpen} title={t("nav.feedback")} trigger={children}>
             <Suspense
                 fallback={
                     <div className="flex justify-center py-10">
