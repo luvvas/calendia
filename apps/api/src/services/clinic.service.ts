@@ -1,6 +1,7 @@
 import { eq, and, asc, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { clinic, clinicRoom, psychologistClinic, user } from "../db/schema";
+import { t } from "../i18n";
 
 async function isOwner(psychologistId: string, clinicId: string): Promise<boolean> {
     const [row] = await db
@@ -185,7 +186,7 @@ export const clinicService = {
             .where(and(eq(clinic.id, clinicId), eq(clinic.createdById, requesterId)));
 
         if (!ownerClinic) {
-            throw new Error("Clínica não encontrada ou sem permissão.");
+            throw new Error(t("notFound.clinicOrPermission"));
         }
 
         const [targetUser] = await db
@@ -271,7 +272,7 @@ export const clinicService = {
             .where(and(eq(clinic.id, clinicId), eq(clinic.createdById, psychologistId)));
 
         if (ownClinic) {
-            throw new Error("O dono não pode sair da própria clínica. Exclua a clínica, se for o caso.");
+            throw new Error(t("clinic.ownerCannotLeave"));
         }
 
         const [left] = await db
@@ -293,11 +294,11 @@ export const clinicService = {
             .where(and(eq(clinic.id, clinicId), eq(clinic.createdById, requesterId)));
 
         if (!ownerClinic) {
-            throw new Error("Clínica não encontrada ou sem permissão.");
+            throw new Error(t("notFound.clinicOrPermission"));
         }
 
         if (psychologistId === requesterId) {
-            throw new Error("O dono não pode se remover da própria clínica.");
+            throw new Error(t("clinic.ownerCannotRemoveSelf"));
         }
 
         const [deletedLink] = await db

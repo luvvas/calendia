@@ -3,6 +3,7 @@ import { router, protectedProcedure } from "../trpc/index";
 import { patientCommands } from "../cqrs/patient/patient.commands";
 import { patientQueries } from "../cqrs/patient/patient.queries";
 import { TRPCError } from "@trpc/server";
+import { t } from "../i18n";
 
 const optionalText = z
     .string()
@@ -13,12 +14,12 @@ const optionalText = z
 
 const optionalEmail = optionalText.refine(
     (v) => v === null || z.string().email().safeParse(v).success,
-    "E-mail inválido",
+    { error: () => t("validation.email") },
 );
 
 const optionalCpf = optionalText.refine(
     (v) => v === null || v.replace(/\D/g, "").length === 11,
-    "CPF inválido",
+    { error: () => t("validation.cpf") },
 );
 
 const optionalDate = z
@@ -27,7 +28,9 @@ const optionalDate = z
     .optional()
     .nullable()
     .transform((v) => (v ? new Date(v) : null))
-    .refine((d) => d === null || !Number.isNaN(d.getTime()), "Data inválida");
+    .refine((d) => d === null || !Number.isNaN(d.getTime()), {
+        error: () => t("validation.date"),
+    });
 
 export const patientRouter = router({
     list: protectedProcedure.query(async ({ ctx }) => {
@@ -41,7 +44,7 @@ export const patientRouter = router({
             if (!patient) {
                 throw new TRPCError({
                     code: "NOT_FOUND",
-                    message: "Paciente não encontrado",
+                    message: t("notFound.patient"),
                 });
             }
             return patient;

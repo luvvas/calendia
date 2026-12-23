@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { t } from "../i18n";
 
 export function isHttpUrl(value: string) {
     try {
@@ -16,5 +17,5 @@ export function isSafeDocumentUrl(value: string) {
 }
 
 export const optionalHttpUrl = z
-    .union([z.literal(""), z.string().trim().refine(isHttpUrl, "Apenas URLs http(s) são aceitas.")])
+    .union([z.literal(""), z.string().trim().refine(isHttpUrl, { error: () => t("validation.httpUrl") })])
     .optional();

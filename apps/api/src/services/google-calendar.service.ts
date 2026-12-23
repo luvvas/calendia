@@ -7,6 +7,7 @@ import { patientCommands } from "../cqrs/patient/patient.commands";
 import { decryptField, encryptField } from "../lib/encryption";
 import { assertPatientOwnership } from "../lib/ownership";
 import { localDay, localTime } from "../lib/work-schedule";
+import { t } from "../i18n";
 
 const PROVIDER = "google";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -49,7 +50,7 @@ export interface GoogleEventDecision {
 function notConnected() {
     return new TRPCError({
         code: "PRECONDITION_FAILED",
-        message: "A Agenda do Google não está conectada. Conecte novamente para sincronizar.",
+        message: t("google.notConnected"),
     });
 }
 
@@ -106,7 +107,7 @@ async function fetchEvents(accessToken: string, { timeMin, timeMax }: { timeMin:
         console.error("[GoogleCalendar] Falha ao listar eventos, status:", response.status);
         throw new TRPCError({
             code: "BAD_GATEWAY",
-            message: "Não foi possível ler a Agenda do Google. Tente novamente em instantes.",
+            message: t("google.readFailed"),
         });
     }
 
@@ -176,7 +177,7 @@ export const googleCalendarService = {
         });
         if (!response.ok) {
             console.error("[GoogleCalendar] Falha na troca do código OAuth, status:", response.status);
-            throw new Error("Falha ao conectar com o Google Calendar. Tente novamente.");
+            throw new Error(t("google.connectFailed"));
         }
 
         const data = await response.json();
@@ -338,7 +339,7 @@ export const googleCalendarService = {
             names ??= await patientNames(userId);
             pending.set(key, {
                 key,
-                title: event.summary || "Sem título",
+                title: event.summary || t("google.untitled"),
                 firstStart: start,
                 startTime,
                 endTime,

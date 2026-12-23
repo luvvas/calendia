@@ -1,6 +1,7 @@
 import { QueryCache, QueryClient } from "@tanstack/react-query";
 import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import superjson from "superjson";
+import { localeHeader } from "@/i18n/format";
 import { trpc } from "./trpc";
 
 function httpStatusOf(error: unknown): number | undefined {
@@ -36,6 +37,7 @@ export const trpcClient = trpc.createClient({
         httpBatchLink({
             url: `${import.meta.env.VITE_API_URL || ""}/trpc`,
             transformer: superjson,
+            headers: localeHeader,
             fetch: (url, options) => fetch(url, { ...options, credentials: "include" }),
         }),
     ],

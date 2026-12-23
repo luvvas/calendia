@@ -2,6 +2,8 @@ import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from "fflate";
 import { documentService } from "./document.service";
 import { psychologistService } from "./psychologist.service";
 import { storageService } from "./storage.service";
+import { currentLocale, translatorFor } from "../i18n";
+import type { Translate } from "../i18n/types";
 
 const PDF_DATA_URL_PREFIX = "data:application/pdf;base64,";
 
@@ -41,39 +43,17 @@ function isHttpUrl(value: string): boolean {
     return /^https?:\/\//i.test(value);
 }
 
-function readme(exportedAt: string, missing: string[]): string {
-    const lines = [
-        "Exportação dos seus dados na Calendia",
-        `Gerada em ${exportedAt} (UTC).`,
-        "",
-        "dados.json",
-        "  Todos os dados da conta em JSON: perfil, pacientes, prontuários, documentos,",
-        "  agendamentos, lançamentos financeiros, cobranças e pagamentos.",
-        "  Os campos \"arquivo\" apontam para o PDF correspondente dentro deste .zip.",
-        "",
-        "arquivos/pacientes/<paciente>/prontuario/",
-        "  PDFs anexados aos registros de prontuário de cada paciente.",
-        "arquivos/pacientes/<paciente>/documentos/",
-        "  PDFs dos documentos ligados a cada paciente.",
-        "arquivos/documentos-gerais/",
-        "  PDFs dos documentos sem paciente (modelos, por exemplo).",
-        "",
-        "Este arquivo contém dados de saúde dos seus pacientes. Guarde-o em local seguro",
-        "e apague as cópias de que não precisar mais.",
-    ];
+function readme(translate: Translate, exportedAt: string, missing: string[]): string {
+    const sections = [translate("export.readme", { exportedAt })];
     if (missing.length > 0) {
-        lines.push(
-            "",
-            "Arquivos que não puderam ser incluídos (não foram encontrados no armazenamento):",
-            ...missing.map((item) => `  - ${item}`),
-            "Se precisar deles, escreva para contato@calendia.app.br.",
-        );
+        sections.push(translate("export.missing", { items: missing.map((item) => `  - ${item}`).join("\n") }));
     }
-    return `${lines.join("\n")}\n`;
+    return `${sections.join("\n\n")}\n`;
 }
 
 export const accountExportService = {
     async build(psychologistId: string) {
+        const translate = translatorFor(currentLocale());
         const [data, documents] = await Promise.all([
             psychologistService.exportData(psychologistId),
             documentService.list(psychologistId),
@@ -96,7 +76,7 @@ export const accountExportService = {
             const dir = base ? `${base}/documentos` : "arquivos/documentos-gerais";
             const name = `${day(doc.createdAt)}-${slugify(doc.title, "documento")}-${doc.id.slice(0, 8)}.pdf`;
             const content = contentById.get(doc.id) ?? null;
-            const label = `Documento "${doc.title}" (${day(doc.createdAt)})`;
+            const label = translate("export.document", { title: doc.title, day: day(doc.createdAt) });
 
             if (doc.storageKey) {
                 const storageKey = doc.storageKey;
@@ -121,7 +101,7 @@ export const accountExportService = {
             const storageKey = record.storageKey;
             files.push({
                 path: `${dir}/${name}`,
-                label: `Prontuário "${record.title}" (${day(record.dateOfService)})`,
+                label: translate("export.record", { title: record.title, day: day(record.dateOfService) }),
                 load: () => storageService.readObject(storageKey, psychologistId),
             });
             return { ...record, arquivo: `${dir}/${name}` };
@@ -186,7 +166,7 @@ export const accountExportService = {
                                     2,
                                 ),
                             );
-                            addText("LEIA-ME.txt", readme(data.exportedAt, missing));
+                            addText("LEIA-ME.txt", readme(translate, data.exportedAt, missing));
                             zip.end();
                         } catch (err) {
                             console.error(

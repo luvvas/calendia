@@ -1,3 +1,4 @@
+import { localeHeader } from "@/i18n/format";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -39,6 +40,7 @@ export function ProfileSecuritySection() {
         setIsExporting(true);
         try {
             const response = await fetch(`${import.meta.env.VITE_API_URL || ""}/api/account/export`, {
+                headers: localeHeader(),
                 credentials: "include",
             });
             if (!response.ok) {

@@ -3,9 +3,7 @@ import { eq, and, between, desc } from "drizzle-orm";
 import { db } from "../db";
 import { financialTransaction, patient, payment, type TransactionStatus, type TransactionType } from "../db/schema";
 import { encryptField, decryptField } from "../lib/encryption";
-
-const LINKED_TO_PAYMENT =
-    "Esta receita veio de um pagamento de sessões. Para corrigir, desfaça o pagamento na aba Financeiro do paciente.";
+import { t } from "../i18n";
 
 async function linkedTransaction(psychologistId: string, id: string) {
     const [row] = await db
@@ -145,7 +143,7 @@ export const financialService = {
                 (data.status !== undefined && data.status !== linked.status) ||
                 (data.patientId !== undefined && (data.patientId || null) !== linked.patientId))
         ) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: LINKED_TO_PAYMENT });
+            throw new TRPCError({ code: "BAD_REQUEST", message: t("billing.linkedToPayment") });
         }
 
         const [updatedTx] = await db
@@ -170,7 +168,7 @@ export const financialService = {
 
     async delete(psychologistId: string, id: string) {
         if (await linkedTransaction(psychologistId, id)) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: LINKED_TO_PAYMENT });
+            throw new TRPCError({ code: "BAD_REQUEST", message: t("billing.linkedToPayment") });
         }
 
         const [deletedTx] = await db

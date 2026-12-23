@@ -2,6 +2,7 @@ import { and, asc, eq, gte } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { db } from "../db";
 import { appointment } from "../db/schema";
+import { t } from "../i18n";
 
 export interface SeriesSession {
     id: string;
@@ -29,7 +30,7 @@ export const appointmentSeriesService = {
             .where(and(eq(appointment.psychologistId, psychologistId), eq(appointment.seriesId, seriesId)))
             .limit(1);
         if (!row) {
-            throw new TRPCError({ code: "NOT_FOUND", message: "Série não encontrada." });
+            throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.series") });
         }
     },
 
@@ -40,7 +41,7 @@ export const appointmentSeriesService = {
             .where(and(eq(appointment.id, appointmentId), eq(appointment.psychologistId, psychologistId)))
             .limit(1);
         if (!current) {
-            throw new TRPCError({ code: "NOT_FOUND", message: "Agendamento não encontrado." });
+            throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.appointment") });
         }
         if (!current.seriesId) return [current];
 

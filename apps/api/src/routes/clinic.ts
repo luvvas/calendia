@@ -2,6 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../trpc/index";
 import { clinicService } from "../services/clinic.service";
+import { t } from "../i18n";
 
 export const clinicRouter = router({
     list: protectedProcedure.query(async ({ ctx }) => {
@@ -38,7 +39,7 @@ export const clinicRouter = router({
         .mutation(async ({ ctx, input }) => {
             const { id, ...data } = input;
             const result = await clinicService.update(ctx.session.user.id, id, data);
-            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: "Clínica não encontrada." });
+            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.clinic") });
             return result;
         }),
 
@@ -50,7 +51,7 @@ export const clinicRouter = router({
         )
         .mutation(async ({ ctx, input }) => {
             const result = await clinicService.delete(ctx.session.user.id, input.id);
-            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: "Clínica não encontrada." });
+            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.clinic") });
             return result;
         }),
 
@@ -58,7 +59,7 @@ export const clinicRouter = router({
         .input(z.object({ clinicId: z.string().min(1), name: z.string().trim().min(1).max(60) }))
         .mutation(async ({ ctx, input }) => {
             const room = await clinicService.addRoom(ctx.session.user.id, input.clinicId, input.name);
-            if (!room) throw new TRPCError({ code: "NOT_FOUND", message: "Clínica não encontrada." });
+            if (!room) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.clinic") });
             return room;
         }),
 
@@ -66,7 +67,7 @@ export const clinicRouter = router({
         .input(z.object({ roomId: z.string().min(1), name: z.string().trim().min(1).max(60) }))
         .mutation(async ({ ctx, input }) => {
             const room = await clinicService.renameRoom(ctx.session.user.id, input.roomId, input.name);
-            if (!room) throw new TRPCError({ code: "NOT_FOUND", message: "Sala não encontrada." });
+            if (!room) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.room") });
             return room;
         }),
 
@@ -74,7 +75,7 @@ export const clinicRouter = router({
         .input(z.object({ roomId: z.string().min(1) }))
         .mutation(async ({ ctx, input }) => {
             const result = await clinicService.archiveRoom(ctx.session.user.id, input.roomId);
-            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: "Sala não encontrada." });
+            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.room") });
             return result;
         }),
 
@@ -101,7 +102,7 @@ export const clinicRouter = router({
         .input(z.object({ clinicId: z.string().min(1) }))
         .mutation(async ({ ctx, input }) => {
             const result = await clinicService.acceptInvite(ctx.session.user.id, input.clinicId);
-            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: "Convite não encontrado." });
+            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.invite") });
             return { success: true };
         }),
 
@@ -109,7 +110,7 @@ export const clinicRouter = router({
         .input(z.object({ clinicId: z.string().min(1) }))
         .mutation(async ({ ctx, input }) => {
             const result = await clinicService.declineInvite(ctx.session.user.id, input.clinicId);
-            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: "Convite não encontrado." });
+            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.invite") });
             return { success: true };
         }),
 
@@ -122,7 +123,7 @@ export const clinicRouter = router({
             } catch (err: any) {
                 throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
             }
-            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: "Clínica não encontrada." });
+            if (!result) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.clinic") });
             return { success: true };
         }),
 

@@ -1,21 +1,22 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { Context } from "./context";
+import { t } from "../i18n";
 import { featureFlagService, type FeatureFlagKey } from "../services/feature-flag.service";
 
-const t = initTRPC.context<Context>().create({
+const trpc = initTRPC.context<Context>().create({
     transformer: superjson,
 });
 
-export const router = t.router;
-export const publicProcedure = t.procedure;
-export const createCallerFactory = t.createCallerFactory;
+export const router = trpc.router;
+export const publicProcedure = trpc.procedure;
+export const createCallerFactory = trpc.createCallerFactory;
 
-export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
+export const protectedProcedure = trpc.procedure.use(async ({ ctx, next }) => {
     if (!ctx.session) {
         throw new TRPCError({
             code: "UNAUTHORIZED",
-            message: "Você precisa estar autenticado para acessar este recurso.",
+            message: t("auth.required"),
         });
     }
     return next({
@@ -31,7 +32,7 @@ export const flaggedProcedure = (key: FeatureFlagKey) =>
         if (!(await featureFlagService.isEnabled(key, ctx.session.user.id))) {
             throw new TRPCError({
                 code: "FORBIDDEN",
-                message: "Este recurso ainda não está disponível para a sua conta.",
+                message: t("auth.featureUnavailable"),
             });
         }
         return next();

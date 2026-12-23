@@ -1,6 +1,7 @@
 import { S3Client } from "@aws-sdk/client-s3";
 import { randomUUID } from "crypto";
 import path from "path";
+import { t } from "../i18n";
 
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 export const URL_TTL_SECONDS = 10 * 60;
@@ -41,10 +42,10 @@ export function getLocalStorageDir() {
 
 export function assertPdf(contentType: string, fileSize: number) {
     if (contentType !== "application/pdf") {
-        throw new Error("Apenas arquivos PDF sao aceitos.");
+        throw new Error(t("validation.pdfOnly"));
     }
     if (fileSize <= 0 || fileSize > MAX_FILE_SIZE) {
-        throw new Error("O arquivo deve ter no maximo 10MB.");
+        throw new Error(t("validation.fileTooLarge"));
     }
 }
 

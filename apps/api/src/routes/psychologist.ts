@@ -3,17 +3,18 @@ import { router, protectedProcedure } from "../trpc/index";
 import { psychologistService } from "../services/psychologist.service";
 import { workScheduleSchema } from "../lib/work-schedule";
 import { MAX_REMINDER_MINUTES } from "../lib/reminder";
+import { t } from "../i18n";
 
 const optionalText = (max: number) =>
     z.string().trim().max(max).optional().nullable().transform((v) => (v === undefined ? undefined : v || null));
 
 const optionalCpf = optionalText(14)
     .transform((v) => (v ? v.replace(/\D/g, "") : v))
-    .refine((v) => !v || v.length === 11, "CPF inválido");
+    .refine((v) => !v || v.length === 11, { error: () => t("validation.cpf") });
 
 const optionalState = optionalText(2)
     .transform((v) => (v ? v.toUpperCase() : v))
-    .refine((v) => !v || /^[A-Z]{2}$/.test(v), "UF inválida");
+    .refine((v) => !v || /^[A-Z]{2}$/.test(v), { error: () => t("validation.state") });
 
 export const psychologistRouter = router({
     me: protectedProcedure.query(async ({ ctx }) => {

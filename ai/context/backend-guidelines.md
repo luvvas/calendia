@@ -91,7 +91,8 @@ versions), which is storage maintenance, not a domain change.
 ## Error Handling
 
 - Use `TRPCError` when the client should receive a specific tRPC error code.
-- Preserve Portuguese user-facing error messages where they are shown directly.
+- User-facing error messages come from the catalogs through `t()` (`ai/context/i18n.md`);
+  Portuguese is the reference.
 - Avoid leaking internal details or secrets in client-facing messages.
 
 ## Security Notes

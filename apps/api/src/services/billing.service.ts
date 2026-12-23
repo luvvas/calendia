@@ -4,6 +4,7 @@ import { db } from "../db";
 import { appointment, charge, financialTransaction, patient, payment, type PaymentMethod } from "../db/schema";
 import { decryptField, encryptField } from "../lib/encryption";
 import { localDay } from "../lib/work-schedule";
+import { t } from "../i18n";
 
 export const BILLING_MODELS = ["sessao_avulsa", "mensal"] as const;
 
@@ -148,7 +149,7 @@ export const billingService = {
             .from(patient)
             .where(and(eq(patient.id, patientId), eq(patient.psychologistId, psychologistId)))
             .limit(1);
-        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Paciente não encontrado." });
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.patient") });
 
         const [charges, payments] = await Promise.all([
             db
@@ -212,7 +213,7 @@ export const billingService = {
             if (open.length !== chargeIds.length) {
                 throw new TRPCError({
                     code: "BAD_REQUEST",
-                    message: "Alguma cobrança selecionada não está mais em aberto. Atualize a tela e tente de novo.",
+                    message: t("billing.chargeNotOpen"),
                 });
             }
 
@@ -257,7 +258,7 @@ export const billingService = {
                 .from(payment)
                 .where(and(eq(payment.id, paymentId), eq(payment.psychologistId, psychologistId)))
                 .for("update");
-            if (!found) throw new TRPCError({ code: "NOT_FOUND", message: "Pagamento não encontrado." });
+            if (!found) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.payment") });
 
             const reopened = await tx
                 .update(charge)
@@ -311,7 +312,7 @@ export const billingService = {
             .set({ status: "waived", updatedAt: new Date() })
             .where(and(eq(charge.id, chargeId), eq(charge.psychologistId, psychologistId), eq(charge.status, "open")))
             .returning({ id: charge.id });
-        if (!waived) throw new TRPCError({ code: "NOT_FOUND", message: "Cobrança em aberto não encontrada." });
+        if (!waived) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.openCharge") });
         return { success: true };
     },
 };

@@ -6,6 +6,7 @@ import * as schema from "../db/schema";
 import { emailService } from "../services/email.service";
 import { betaInviteService } from "../services/beta-invite.service";
 import { accessLogService } from "../services/access-log.service";
+import { t } from "../i18n";
 
 type HookContext = { headers?: Headers; request?: Request; path?: string } | null | undefined;
 
@@ -43,7 +44,7 @@ export const auth = betterAuth({
                         throw new APIError("FORBIDDEN", {
                             code: "BETA_INVITE_REQUIRED",
                             message:
-                                "O cadastro está liberado só para convidados do beta. Use o mesmo e-mail que você informou no formulário de inscrição.",
+                                t("auth.betaInviteRequired"),
                         });
                     }
                 },
@@ -84,7 +85,7 @@ export const auth = betterAuth({
                 !!account?.password &&
                 (await ctx.context.password.verify({ hash: account.password, password: currentPassword }));
             if (!valid) {
-                throw new APIError("BAD_REQUEST", { code: "INVALID_PASSWORD", message: "A senha atual está incorreta." });
+                throw new APIError("BAD_REQUEST", { code: "INVALID_PASSWORD", message: t("auth.wrongPassword") });
             }
             const newEmail = (ctx.body as { newEmail?: unknown } | undefined)?.newEmail;
             if (
@@ -94,7 +95,7 @@ export const auth = betterAuth({
             ) {
                 throw new APIError("BAD_REQUEST", {
                     code: "EMAIL_IN_USE",
-                    message: "Este e-mail já é usado por outra conta na Calendia.",
+                    message: t("auth.emailInUse"),
                 });
             }
         }),

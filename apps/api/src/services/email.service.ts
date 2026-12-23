@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { APP_TIME_ZONE } from "../lib/work-schedule";
+import { t } from "../i18n";
 
 function createTransporter() {
     if (!process.env.SMTP_HOST) {
@@ -21,6 +22,8 @@ function createTransporter() {
 
 const transporter = createTransporter();
 
+const BRAND = "Calendia";
+const CONTACT = "contato@calendia.app.br";
 const DEFAULT_FROM = '"Calendia" <noreply@calendia.app.br>';
 
 export type EmailOutcome = "sent" | "not_configured";
@@ -98,55 +101,55 @@ export function buildSessionReminder(reminder: SessionReminderEmail) {
 }
 
 export function buildEmailChangeVerification(newEmail: string, url: string) {
-    const subject = "Confirme seu novo e-mail — Calendia";
+    const subject = t("email.changeVerification.subject");
     const text = [
-        "Olá!",
+        t("email.greeting"),
         "",
-        `Foi pedida a troca do e-mail de acesso da sua conta na Calendia para ${newEmail}.`,
-        "Para confirmar, abra o link abaixo:",
+        t("email.changeRequested", { brand: BRAND, email: newEmail }),
+        t("email.changeVerification.openLink"),
         "",
         url,
         "",
-        "A troca só vale depois da confirmação. O link expira em 1 hora.",
-        "Se você não pediu essa troca, ignore este e-mail.",
+        t("email.changeVerification.expires"),
+        t("email.changeVerification.ignore"),
     ].join("\n");
     const html = `
 <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#2a211c;">
   <p style="margin:0 0 24px;font-size:22px;font-weight:700;color:#a95a45;">Calendia</p>
-  <h2 style="margin-bottom:8px;color:#2a211c;">Confirme seu novo e-mail</h2>
-  <p style="color:#5c4f45;">Foi pedida a troca do e-mail de acesso da sua conta na <strong>Calendia</strong> para <strong>${escapeHtml(newEmail)}</strong>.</p>
+  <h2 style="margin-bottom:8px;color:#2a211c;">${t("email.changeVerification.title")}</h2>
+  <p style="color:#5c4f45;">${t("email.changeRequested", { brand: `<strong>${BRAND}</strong>`, email: `<strong>${escapeHtml(newEmail)}</strong>` })}</p>
   <p style="margin:24px 0;">
     <a href="${escapeHtml(url)}"
        style="display:inline-block;padding:12px 24px;background:#a95a45;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;">
-      Confirmar novo e-mail
+      ${t("email.changeVerification.button")}
     </a>
   </p>
-  <p style="color:#7a6c62;font-size:0.85rem;">A troca só vale depois da confirmação. O link expira em 1 hora.</p>
-  <p style="color:#7a6c62;font-size:0.85rem;">Se você não pediu essa troca, ignore este e-mail.</p>
+  <p style="color:#7a6c62;font-size:0.85rem;">${t("email.changeVerification.expires")}</p>
+  <p style="color:#7a6c62;font-size:0.85rem;">${t("email.changeVerification.ignore")}</p>
 </div>`;
 
     return { subject, text, html };
 }
 
 export function buildEmailChangeNotice(newEmail: string) {
-    const subject = "Pedido de troca do e-mail da sua conta — Calendia";
+    const subject = t("email.changeNotice.subject");
     const text = [
-        "Olá!",
+        t("email.greeting"),
         "",
-        `Foi pedida a troca do e-mail de acesso da sua conta na Calendia para ${newEmail}.`,
-        "A troca só vale depois que alguém confirmar pelo link enviado ao novo endereço.",
+        t("email.changeRequested", { brand: BRAND, email: newEmail }),
+        t("email.changeNotice.pending"),
         "",
-        "Se foi você, não precisa fazer nada.",
-        "Se não foi você, troque sua senha no Perfil, em Segurança, e escreva para contato@calendia.app.br.",
+        t("email.changeNotice.wasYou"),
+        t("email.changeNotice.notYou", { contact: CONTACT }),
     ].join("\n");
     const html = `
 <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#2a211c;">
   <p style="margin:0 0 24px;font-size:22px;font-weight:700;color:#a95a45;">Calendia</p>
-  <h2 style="margin-bottom:8px;color:#2a211c;">Pedido de troca de e-mail</h2>
-  <p style="color:#5c4f45;">Foi pedida a troca do e-mail de acesso da sua conta na <strong>Calendia</strong> para <strong>${escapeHtml(newEmail)}</strong>.</p>
-  <p style="color:#5c4f45;">A troca só vale depois que alguém confirmar pelo link enviado ao novo endereço.</p>
-  <p style="color:#5c4f45;">Se foi você, não precisa fazer nada.</p>
-  <p style="color:#7a6c62;font-size:0.85rem;">Se não foi você, troque sua senha no Perfil, em Segurança, e escreva para <a href="mailto:contato@calendia.app.br" style="color:#a95a45;">contato@calendia.app.br</a>.</p>
+  <h2 style="margin-bottom:8px;color:#2a211c;">${t("email.changeNotice.title")}</h2>
+  <p style="color:#5c4f45;">${t("email.changeRequested", { brand: `<strong>${BRAND}</strong>`, email: `<strong>${escapeHtml(newEmail)}</strong>` })}</p>
+  <p style="color:#5c4f45;">${t("email.changeNotice.pending")}</p>
+  <p style="color:#5c4f45;">${t("email.changeNotice.wasYou")}</p>
+  <p style="color:#7a6c62;font-size:0.85rem;">${t("email.changeNotice.notYou", { contact: `<a href="mailto:${CONTACT}" style="color:#a95a45;">${CONTACT}</a>` })}</p>
 </div>`;
 
     return { subject, text, html };
@@ -200,21 +203,21 @@ export const emailService = {
         await transporter.sendMail({
             from: process.env.SMTP_FROM || DEFAULT_FROM,
             to,
-            subject: "Redefinição de senha — Calendia",
-            text: `Clique no link abaixo para redefinir sua senha:\n\n${resetUrl}\n\nSe você não solicitou isso, ignore este email. O link expira em 1 hora.`,
+            subject: t("email.passwordReset.subject"),
+            text: t("email.passwordReset.text", { url: resetUrl }),
             html: `
 <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#2a211c;">
   <p style="margin:0 0 24px;font-size:22px;font-weight:700;color:#a95a45;">Calendia</p>
-  <h2 style="margin-bottom:8px;color:#2a211c;">Redefinição de senha</h2>
-  <p style="color:#5c4f45;">Recebemos uma solicitação para redefinir a senha da sua conta na <strong>Calendia</strong>.</p>
+  <h2 style="margin-bottom:8px;color:#2a211c;">${t("email.passwordReset.title")}</h2>
+  <p style="color:#5c4f45;">${t("email.passwordReset.intro", { brand: `<strong>${BRAND}</strong>` })}</p>
   <p style="margin:24px 0;">
     <a href="${resetUrl}"
        style="display:inline-block;padding:12px 24px;background:#a95a45;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;">
-      Redefinir senha
+      ${t("email.passwordReset.button")}
     </a>
   </p>
-  <p style="color:#7a6c62;font-size:0.85rem;">Se você não solicitou a redefinição de senha, ignore este email. Seu acesso permanece protegido.</p>
-  <p style="color:#7a6c62;font-size:0.85rem;">O link expira em 1 hora.</p>
+  <p style="color:#7a6c62;font-size:0.85rem;">${t("email.passwordReset.ignore")}</p>
+  <p style="color:#7a6c62;font-size:0.85rem;">${t("email.passwordReset.expires")}</p>
 </div>`,
         });
     },
