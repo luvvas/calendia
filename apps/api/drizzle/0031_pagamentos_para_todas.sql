@@ -1,0 +1,1 @@
+UPDATE "feature_flag" SET "enabled" = true, "rollout_percent" = 100 WHERE "key" = 'pagamentos';
