@@ -54,13 +54,13 @@ export async function trpcQuery<T = unknown>(page: Page, procedure: string, inpu
     return body.result.data.json as T;
 }
 
-export async function enableFlagFor(page: Page, flag: string) {
+export async function disableFlagFor(page: Page, flag: string) {
     const me = await trpcQuery<{ id: string }>(page, "psychologist.me");
     const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
     try {
         await sql`insert into feature_flag_override (id, flag_key, psychologist_id, enabled)
-                  values (${crypto.randomUUID()}, ${flag}, ${me.id}, true)
-                  on conflict (flag_key, psychologist_id) do update set enabled = true`;
+                  values (${crypto.randomUUID()}, ${flag}, ${me.id}, false)
+                  on conflict (flag_key, psychologist_id) do update set enabled = false`;
     } finally {
         await sql.end();
     }
