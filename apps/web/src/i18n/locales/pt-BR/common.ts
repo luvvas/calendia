@@ -4,6 +4,10 @@ const common = {
     close: "Fechar",
     reload: "Recarregar",
     backToHome: "Voltar ao início",
+    loadError: {
+        title: "Não foi possível carregar os dados.",
+        retry: "Tentar de novo",
+    },
     language: {
         label: "Idioma",
     },

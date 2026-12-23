@@ -107,7 +107,7 @@ export const financialService = {
 };
 
 export const documentService = {
-    list: mock(async () => [{ id: "document-1" }]),
+    listSummaries: mock(async () => [{ id: "document-1" }]),
     getById: mock(async () => state.documentById),
     create: mock(async (_userId: string, data: any) => ({ id: "document-1", ...data })),
     update: mock(async (_userId: string, id: string, data: any) => {
@@ -121,7 +121,7 @@ export const documentService = {
 };
 
 export const clinicalRecordService = {
-    list: mock(async () => [{ id: "record-1" }]),
+    listSummaries: mock(async () => [{ id: "record-1" }]),
     getById: mock(async () => state.clinicalRecordById),
     create: mock(async (_userId: string, data: any) => {
         if (state.clinicalRecordCreateError) throw state.clinicalRecordCreateError;

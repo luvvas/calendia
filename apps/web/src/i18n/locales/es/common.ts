@@ -6,6 +6,10 @@ const common: Catalog<Resources["common"]> = {
     close: "Cerrar",
     reload: "Recargar",
     backToHome: "Volver al inicio",
+    loadError: {
+        title: "No pudimos cargar los datos.",
+        retry: "Intentar de nuevo",
+    },
     language: {
         label: "Idioma",
     },

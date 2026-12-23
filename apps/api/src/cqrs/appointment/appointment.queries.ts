@@ -1,11 +1,70 @@
-import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, lt, max, ne, or, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { appointment, clinicRoom, patient, psychologistClinic, user } from "../../db/schema";
 import { decryptField } from "../../lib/encryption";
 import { decryptPatientSummary } from "../patient/patient.queries";
 
+export interface AppointmentPeriod {
+    from: Date;
+    to: Date;
+}
+
+function inPeriod(period?: AppointmentPeriod) {
+    return period ? and(gte(appointment.date, period.from), lt(appointment.date, period.to)) : undefined;
+}
+
+async function selectOwn(psychologistId: string, condition?: SQL) {
+    const rows = await db
+        .select({
+            id: appointment.id,
+            psychologistId: appointment.psychologistId,
+            patientId: appointment.patientId,
+            date: appointment.date,
+            startTime: appointment.startTime,
+            endTime: appointment.endTime,
+            status: appointment.status,
+            sessionType: appointment.sessionType,
+            type: appointment.type,
+            isRecurring: appointment.isRecurring,
+            seriesId: appointment.seriesId,
+            clinicId: appointment.clinicId,
+            roomId: appointment.roomId,
+            roomName: clinicRoom.name,
+            notes: appointment.notes,
+            meetingUrl: appointment.meetingUrl,
+            reminderEnabled: appointment.reminderEnabled,
+            reminderMinutesBefore: appointment.reminderMinutesBefore,
+            reminderSentAt: appointment.reminderSentAt,
+            createdAt: appointment.createdAt,
+            updatedAt: appointment.updatedAt,
+            patient: {
+                id: patient.id,
+                nome: patient.nome,
+                email: patient.email,
+                telefone: patient.telefone,
+            },
+            psychologist: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+            },
+        })
+        .from(appointment)
+        .innerJoin(patient, eq(appointment.patientId, patient.id))
+        .innerJoin(user, eq(appointment.psychologistId, user.id))
+        .leftJoin(clinicRoom, eq(appointment.roomId, clinicRoom.id))
+        .where(and(eq(appointment.psychologistId, psychologistId), condition));
+
+    return rows.map((r) => ({
+        ...r,
+        isOwn: true as const,
+        notes: decryptField(r.notes),
+        patient: decryptPatientSummary(r.patient),
+    }));
+}
+
 export const appointmentQueries = {
-    async list(psychologistId: string) {
+    async list(psychologistId: string, period?: AppointmentPeriod) {
         const psychologistClinics = await db
             .select({ clinicId: psychologistClinic.clinicId })
             .from(psychologistClinic)
@@ -13,53 +72,7 @@ export const appointmentQueries = {
 
         const clinicIds = psychologistClinics.map((c) => c.clinicId);
 
-        const ownRows = await db
-            .select({
-                id: appointment.id,
-                psychologistId: appointment.psychologistId,
-                patientId: appointment.patientId,
-                date: appointment.date,
-                startTime: appointment.startTime,
-                endTime: appointment.endTime,
-                status: appointment.status,
-                sessionType: appointment.sessionType,
-                type: appointment.type,
-                isRecurring: appointment.isRecurring,
-                seriesId: appointment.seriesId,
-                clinicId: appointment.clinicId,
-                roomId: appointment.roomId,
-                roomName: clinicRoom.name,
-                notes: appointment.notes,
-                meetingUrl: appointment.meetingUrl,
-                reminderEnabled: appointment.reminderEnabled,
-                reminderMinutesBefore: appointment.reminderMinutesBefore,
-                reminderSentAt: appointment.reminderSentAt,
-                createdAt: appointment.createdAt,
-                updatedAt: appointment.updatedAt,
-                patient: {
-                    id: patient.id,
-                    nome: patient.nome,
-                    email: patient.email,
-                    telefone: patient.telefone,
-                },
-                psychologist: {
-                    id: user.id,
-                    name: user.name,
-                    email: user.email,
-                },
-            })
-            .from(appointment)
-            .innerJoin(patient, eq(appointment.patientId, patient.id))
-            .innerJoin(user, eq(appointment.psychologistId, user.id))
-            .leftJoin(clinicRoom, eq(appointment.roomId, clinicRoom.id))
-            .where(eq(appointment.psychologistId, psychologistId));
-
-        const ownAppointments = ownRows.map((r) => ({
-            ...r,
-            isOwn: true as const,
-            notes: decryptField(r.notes),
-            patient: decryptPatientSummary(r.patient),
-        }));
+        const ownAppointments = await selectOwn(psychologistId, inPeriod(period));
 
         if (clinicIds.length === 0) {
             return ownAppointments;
@@ -94,7 +107,8 @@ export const appointmentQueries = {
                 and(
                     inArray(appointment.clinicId, clinicIds),
                     isNotNull(appointment.roomId),
-                    ne(appointment.psychologistId, psychologistId)
+                    ne(appointment.psychologistId, psychologistId),
+                    inPeriod(period)
                 )
             );
 
@@ -112,6 +126,28 @@ export const appointmentQueries = {
         }));
 
         return [...ownAppointments, ...sharedAppointments];
+    },
+
+    async seriesMembers(psychologistId: string, seriesId: string) {
+        return db
+            .select({ id: appointment.id, date: appointment.date, status: appointment.status, seriesId: appointment.seriesId })
+            .from(appointment)
+            .where(and(eq(appointment.psychologistId, psychologistId), eq(appointment.seriesId, seriesId)))
+            .orderBy(asc(appointment.date));
+    },
+
+    async lastOfSeriesEnding(psychologistId: string, period: AppointmentPeriod) {
+        const series = await db
+            .select({ seriesId: appointment.seriesId, lastDate: max(appointment.date) })
+            .from(appointment)
+            .where(and(eq(appointment.psychologistId, psychologistId), isNotNull(appointment.seriesId)))
+            .groupBy(appointment.seriesId);
+        const ending = series.filter((s) => s.lastDate && s.lastDate >= period.from && s.lastDate < period.to);
+        if (ending.length === 0) return [];
+        return selectOwn(
+            psychologistId,
+            or(...ending.map((s) => and(eq(appointment.seriesId, s.seriesId!), eq(appointment.date, s.lastDate!))))
+        );
     },
 };
 

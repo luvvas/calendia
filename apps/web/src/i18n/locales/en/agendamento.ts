@@ -259,6 +259,7 @@ const agendamento: Catalog<Resources["agendamento"]> = {
         save_other: "Save {{count}} decisions",
     },
     toast: {
+        busy: "Wait for the previous change to finish.",
         createError: "Could not create: {{message}}",
         updateError: "Could not update: {{message}}",
         deleteError: "Could not delete: {{message}}",

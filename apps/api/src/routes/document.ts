@@ -49,7 +49,7 @@ export const documentRouter = router({
             }).optional()
         )
         .query(async ({ ctx, input }) => {
-            return documentService.list(ctx.session.user.id, input);
+            return documentService.listSummaries(ctx.session.user.id, input);
         }),
 
     getById: protectedProcedure
