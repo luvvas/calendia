@@ -16,9 +16,9 @@ publishes on `v*` tags. The `v1.0.0` release body lists features that no longer 
 
 ## Feature Flags
 
-`pagamentos` is merged in `master` but ships **off**: it only appears for an account
-with a row in `feature_flag_override` (`flag_key = 'pagamentos'`, `psychologist_id`,
-`enabled = true`), or after `feature_flag.enabled`/`rollout_percent` is raised.
+`pagamentos` is **on for everyone** since migration `0031`. To turn it off for one
+account, add a row in `feature_flag_override` (`flag_key = 'pagamentos'`,
+`psychologist_id`, `enabled = false`).
 Decision order: override → `enabled` → stable 0–99 bucket of `key:userId` below
 `rollout_percent`.
 
