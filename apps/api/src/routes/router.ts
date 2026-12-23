@@ -10,6 +10,7 @@ import { videoSessionRouter } from "./video-session";
 import { feedbackRouter } from "./feedback";
 import { billingRouter } from "./billing";
 import { featureFlagsRouter } from "./feature-flags";
+import { homeRouter } from "./home";
 
 export const appRouter = router({
     psychologist: psychologistRouter,
@@ -23,6 +24,7 @@ export const appRouter = router({
     feedback: feedbackRouter,
     billing: billingRouter,
     featureFlags: featureFlagsRouter,
+    home: homeRouter,
 });
 
 export type AppRouter = typeof appRouter;

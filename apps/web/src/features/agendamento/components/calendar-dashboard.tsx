@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -22,6 +24,8 @@ interface CalendarViewProps {
     onNavigate: (direction: -1 | 1) => void;
     onGoToToday: () => void;
     appointments: Appointment[];
+    isLoading: boolean;
+    onRetry?: () => void;
     onDayClick: (date: Date) => void;
     onMove?: (appointment: Appointment, date: Date) => void;
     showOwnershipFilter?: boolean;
@@ -38,6 +42,8 @@ export function CalendarDashboard({
     onNavigate,
     onGoToToday,
     appointments,
+    isLoading,
+    onRetry,
     onDayClick,
     onMove,
     showOwnershipFilter = false,
@@ -45,6 +51,7 @@ export function CalendarDashboard({
     onOnlyMineChange,
 }: CalendarViewProps) {
     const { t } = useTranslation("agendamento");
+    const isReady = !isLoading && !onRetry;
     return (
         <div className="flex flex-col gap-4 flex-1 min-h-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -133,14 +140,16 @@ export function CalendarDashboard({
             </div>
 
             <div className="rounded-lg border bg-card flex flex-col overflow-hidden flex-1 min-h-0">
-                {view === "mes" && (
+                {onRetry && <LoadError onRetry={onRetry} />}
+                {isLoading && <Skeleton className="m-4 flex-1" />}
+                {isReady && view === "mes" && (
                     <MonthlyView
                         appointments={appointments}
                         selectedDate={selectedDate}
                         onDayClick={onDayClick}
                     />
                 )}
-                {view === "semana" && (
+                {isReady && view === "semana" && (
                     <WeeklyView
                         appointments={appointments}
                         selectedDate={selectedDate}
@@ -148,7 +157,7 @@ export function CalendarDashboard({
                         onMove={onMove}
                     />
                 )}
-                {view === "dia" && (
+                {isReady && view === "dia" && (
                     <div className="flex flex-col flex-1 min-h-0 p-4">
                         <DailyView
                             appointments={appointments}

@@ -2,6 +2,7 @@ import { QueryCache, QueryClient } from "@tanstack/react-query";
 import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import superjson from "superjson";
 import { localeHeader } from "@/i18n/format";
+import { authClient } from "./auth-client";
 import { trpc } from "./trpc";
 
 function httpStatusOf(error: unknown): number | undefined {
@@ -13,7 +14,8 @@ function httpStatusOf(error: unknown): number | undefined {
 export const queryClient = new QueryClient({
     queryCache: new QueryCache({
         onError: (error) => {
-            if (httpStatusOf(error) === 401 && window.location.pathname !== "/login") {
+            const signedIn = !!authClient.$store.atoms.session.get()?.data;
+            if (httpStatusOf(error) === 401 && signedIn && window.location.pathname !== "/login") {
                 queryClient.clear();
                 window.location.assign("/login");
             }

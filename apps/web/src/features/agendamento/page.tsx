@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarDays, Loader2, Plus } from "lucide-react";
 import { AppHeader } from "@/components/layout/app-header";
@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { useSession } from "@/lib/auth-client";
 import type { AppointmentFormValues } from "./appointment-schema";
-import type { Appointment } from "./types";
+import { monthPeriod, isSameDay, startOfDay } from "./lib/dates";
+import { addDays, SERIES_ENDING_DAYS } from "./lib/series";
+import { STATUS_FROM_API, type Appointment } from "./types";
 import { toAppointment, toFormInitialData } from "./mappers";
 import { StatsCards } from "./components/stats-cards";
 import { CalendarDashboard } from "./components/calendar-dashboard";
@@ -38,13 +40,41 @@ export function AgendamentoPage() {
 
     const { data: session } = useSession();
     const myId = session?.user?.id;
-    const { data: dbAppointments, isPending: isLoadingAppointments } = trpc.appointment.list.useQuery();
+    const today = startOfDay(new Date());
+    const {
+        data: dbAppointments,
+        isPending,
+        isError,
+        refetch,
+    } = trpc.appointment.list.useQuery(monthPeriod(calendar.selectedDate));
+    const { data: dbCurrentMonth } = trpc.appointment.list.useQuery(monthPeriod(today));
+    const { data: dbEndingSeries } = trpc.appointment.endingSeries.useQuery({
+        from: today,
+        to: addDays(today, SERIES_ENDING_DAYS + 1),
+    });
+    const utils = trpc.useUtils();
+    const { selectedDate } = calendar;
+    useEffect(() => {
+        if (isPending) return;
+        for (const offset of [-1, 1]) {
+            const neighbor = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + offset, 1);
+            void utils.appointment.list.prefetch(monthPeriod(neighbor));
+        }
+    }, [isPending, selectedDate, utils]);
+    const isLoadingAppointments = !dbAppointments || !dbCurrentMonth;
     const reservedLabel = t("page.reserved");
     const appointments = useMemo(
         () => (dbAppointments ?? []).map((row) => toAppointment(row, myId, reservedLabel)),
         [dbAppointments, myId, reservedLabel]
     );
-    const actions = useAppointmentActions(appointments);
+    const endingSeries = useMemo(
+        () => (dbEndingSeries ?? []).map((row) => toAppointment(row, myId, reservedLabel)),
+        [dbEndingSeries, myId, reservedLabel]
+    );
+    const sessionsToday = (dbCurrentMonth ?? []).filter(
+        (row) => row.isOwn && STATUS_FROM_API[row.status] !== "cancelado" && isSameDay(row.date, today)
+    ).length;
+    const actions = useAppointmentActions();
     const myAppointments = useMemo(() => appointments.filter((a) => a.isMine), [appointments]);
     const hasOthersAppointments = myAppointments.length < appointments.length;
     const calendarAppointments = onlyMine && myId ? myAppointments : appointments;
@@ -133,10 +163,11 @@ export function AgendamentoPage() {
             />
 
             <div className="flex flex-col flex-1 min-h-0 gap-4 p-4 lg:p-6 overflow-hidden" onClick={handleCalendarClick}>
-                <SeriesEndingNotice appointments={myAppointments} onExtend={actions.extendSeries} />
+                <SeriesEndingNotice appointments={endingSeries} onExtend={actions.extendSeries} />
 
                 <StatsCards
                     appointments={myAppointments}
+                    todayCount={sessionsToday}
                     selectedDate={calendar.selectedDate}
                     isLoading={isLoadingAppointments}
                 />
@@ -150,6 +181,8 @@ export function AgendamentoPage() {
                     onNavigate={calendar.navigate}
                     onGoToToday={calendar.goToToday}
                     appointments={calendarAppointments}
+                    isLoading={isPending}
+                    onRetry={isError && !dbAppointments ? () => void refetch() : undefined}
                     onDayClick={handleDayClick}
                     onMove={handleMove}
                     showOwnershipFilter={hasOthersAppointments || onlyMine}

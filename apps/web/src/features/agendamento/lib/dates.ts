@@ -1,3 +1,4 @@
+import { addDays } from "date-fns";
 import { dateFormat } from "@/i18n/format";
 
 export const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -48,4 +49,19 @@ export function isSameMonth(a: Date, b: Date): boolean {
 
 export function dayKey(date: Date): string {
     return date.toISOString().split("T")[0];
+}
+
+const MONTH_GRID_DAYS = 42;
+
+export function getMonthGrid(date: Date): Date[] {
+    const start = getMonday(new Date(date.getFullYear(), date.getMonth(), 1));
+    return Array.from(
+        { length: MONTH_GRID_DAYS },
+        (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)
+    );
+}
+
+export function monthPeriod(date: Date): { from: Date; to: Date } {
+    const grid = getMonthGrid(date);
+    return { from: addDays(grid[0], -1), to: addDays(grid[grid.length - 1], 2) };
 }

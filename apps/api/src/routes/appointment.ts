@@ -19,6 +19,8 @@ import { t } from "../i18n";
 const dateInput = z.string().or(z.date()).transform((val) => new Date(val));
 const timeInput = z.string().regex(TIME_HHMM, { error: () => t("validation.time") });
 
+const periodInput = z.object({ from: dateInput, to: dateInput });
+
 const confirmField = { allowScheduleConflicts: z.boolean().optional().default(false) };
 const roomField = { roomId: z.string().min(1).optional().nullable() };
 
@@ -189,8 +191,18 @@ const reminderFields = {
 };
 
 export const appointmentRouter = router({
-    list: protectedProcedure.query(async ({ ctx }) => {
-        return appointmentQueries.list(ctx.session.user.id);
+    list: protectedProcedure.input(periodInput.optional()).query(async ({ ctx, input }) => {
+        return appointmentQueries.list(ctx.session.user.id, input);
+    }),
+
+    seriesMembers: protectedProcedure
+        .input(z.object({ seriesId: z.string().min(1) }))
+        .query(async ({ ctx, input }) => {
+            return appointmentQueries.seriesMembers(ctx.session.user.id, input.seriesId);
+        }),
+
+    endingSeries: protectedProcedure.input(periodInput).query(async ({ ctx, input }) => {
+        return appointmentQueries.lastOfSeriesEnding(ctx.session.user.id, input);
     }),
 
     create: protectedProcedure

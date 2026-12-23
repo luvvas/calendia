@@ -78,7 +78,7 @@ export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload
             header: "",
             className: "w-[12%] text-right",
             render: (doc) => {
-                const hasFile = !!doc.content || !!doc.storageKey;
+                const { hasFile } = doc;
                 return (
                     <div className="flex items-center justify-end gap-1">
                         <Button

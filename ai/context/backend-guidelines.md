@@ -41,6 +41,16 @@ Use services for modules that already follow the service pattern:
 Routers should stay thin. Services should own database operations and business
 rules.
 
+## What A List Returns
+
+- A list sends only what the screen shows. Clinical record text and document content never
+  go in a list: `listSummaries` sends `hasFile`, and the content comes from `getById` or
+  `getDownloadUrl`. The full `list` of those services is for the account export only.
+- The home screen reads `home.summary` (counts and the first items of each panel), never the
+  full lists.
+- `appointment.list` takes a period. What needs a whole series asks for it by name
+  (`seriesMembers`, `endingSeries`), because the screen only has the visible month.
+
 ## Database And Migrations
 
 - Schema lives in `apps/api/src/db/schema.ts`.

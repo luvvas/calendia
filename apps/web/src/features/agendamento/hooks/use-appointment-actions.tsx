@@ -1,16 +1,19 @@
+import { useRef } from "react";
 import { toast } from "sonner";
 import { i18n } from "@/i18n";
-import { trpc, type RouterInputs } from "@/lib/trpc";
+import { trpc, type RouterInputs, type RouterOutputs } from "@/lib/trpc";
 import { logger } from "@/lib/logger";
 import type { AppointmentFormValues } from "../appointment-schema";
 import { appointmentToPayload, seriesRepeatOf, toAppointmentPayload } from "../mappers";
-import type { Appointment } from "../types";
+import { STATUS_FROM_API, type Appointment } from "../types";
 import { formatWeekdayDate } from "../lib/dates";
 import { addDays, dayDiff, laterInSeries, weeklyDates, type SeriesRepeat } from "../lib/series";
 import { problemDates, useSeriesPrompts, type SeriesScope, type SlotCheckResults } from "../components/series-prompts";
 
 type CreatePayload = RouterInputs["appointment"]["create"];
 type SlotInput = RouterInputs["appointment"]["checkSlots"]["slots"][number];
+
+type LaterSession = RouterOutputs["appointment"]["seriesMembers"][number] & { isMine: boolean };
 
 class PrecheckFailed extends Error {}
 
@@ -30,9 +33,10 @@ function withoutConfirmed(results: SlotCheckResults, confirmedIndex: number): Sl
     return results.map((r, i) => (i === confirmedIndex ? { ...r, conflicts: [], outsideSchedule: false } : r));
 }
 
-export function useAppointmentActions(appointments: Appointment[]) {
+export function useAppointmentActions() {
     const utils = trpc.useUtils();
     const { askScope, askConflicts, dialogs } = useSeriesPrompts();
+    const busy = useRef(false);
 
     const invalidate = () => {
         utils.appointment.invalidate();
@@ -78,21 +82,36 @@ export function useAppointmentActions(appointments: Appointment[]) {
         return { skipDates: [], force: true };
     }
 
-    async function scopeFor(appointment: Appointment, action: "edit" | "delete" | "move"): Promise<SeriesScope | null> {
-        if (laterInSeries(appointments, appointment).length === 0) return "only";
-        return askScope(action);
+    async function laterSessions(appointment: Appointment): Promise<LaterSession[]> {
+        if (!appointment.seriesId) return [];
+        try {
+            const members = await utils.appointment.seriesMembers.fetch({ seriesId: appointment.seriesId }, { staleTime: 0 });
+            return laterInSeries(members.map((m) => ({ ...m, isMine: true })), appointment);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : i18n.t("agendamento:toast.tryAgain");
+            toast.error(i18n.t("agendamento:toast.checkError", { message }));
+            throw new PrecheckFailed();
+        }
     }
 
-    function movedSlots(appointment: Appointment, scope: SeriesScope, target: TargetSlot, status: string) {
-        const later = scope === "following" ? laterInSeries(appointments, appointment) : [];
+    async function scopeFor(later: LaterSession[], action: "edit" | "delete" | "move"): Promise<SeriesScope | null> {
+        return later.length === 0 ? "only" : askScope(action);
+    }
+
+    function movedSlots(
+        appointment: Appointment,
+        laterInScope: LaterSession[],
+        target: TargetSlot,
+        status: string
+    ) {
         const shift = dayDiff(appointment.date, target.date);
         const slots: SlotInput[] = [
             ...(status === "cancelled" ? [] : [{ date: target.date, excludeId: appointment.id }]),
-            ...later
-                .filter((a) => a.status !== "cancelado")
+            ...laterInScope
+                .filter((a) => STATUS_FROM_API[a.status] !== "cancelado")
                 .map((a) => ({ date: addDays(a.date, shift), excludeId: a.id })),
         ].map((s) => ({ ...s, startTime: target.startTime, endTime: target.endTime }));
-        return { slots, ignoreIds: [appointment.id, ...later.map((a) => a.id)] };
+        return { slots, ignoreIds: [appointment.id, ...laterInScope.map((a) => a.id)] };
     }
 
     async function createSeries(
@@ -135,11 +154,12 @@ export function useAppointmentActions(appointments: Appointment[]) {
                 return true;
             }
 
-            const scope = await scopeFor(editing, "edit");
+            const later = await laterSessions(editing);
+            const scope = await scopeFor(later, "edit");
             if (!scope) return false;
             let allowScheduleConflicts = !!payload.allowScheduleConflicts;
             if (scope === "following") {
-                const { slots, ignoreIds } = movedSlots(editing, scope, values, payload.status);
+                const { slots, ignoreIds } = movedSlots(editing, later, values, payload.status);
                 const pre = await precheck(slots, {
                     roomId: payload.roomId,
                     ignoreIds,
@@ -168,15 +188,11 @@ export function useAppointmentActions(appointments: Appointment[]) {
     }
 
     async function remove(appointment: Appointment): Promise<boolean> {
-        let scope: SeriesScope = "only";
-        if (laterInSeries(appointments, appointment).length > 0) {
-            const chosen = await askScope("delete");
-            if (!chosen) return false;
-            scope = chosen;
-        } else if (!window.confirm(i18n.t("agendamento:toast.deleteConfirm"))) {
-            return false;
-        }
         try {
+            const later = await laterSessions(appointment);
+            const scope = await scopeFor(later, "delete");
+            if (!scope) return false;
+            if (later.length === 0 && !window.confirm(i18n.t("agendamento:toast.deleteConfirm"))) return false;
             const { deleted } = await deleteMutation.mutateAsync({ id: appointment.id, scope });
             toast.success(
                 deleted > 1
@@ -197,12 +213,13 @@ export function useAppointmentActions(appointments: Appointment[]) {
             appointment.endTime === target.endTime;
         if (unchanged) return false;
 
-        const scope = await scopeFor(appointment, "move");
-        if (!scope) return false;
-
         try {
+            const later = await laterSessions(appointment);
+            const scope = await scopeFor(later, "move");
+            if (!scope) return false;
+
             const original = appointmentToPayload(appointment, appointment);
-            const { slots, ignoreIds } = movedSlots(appointment, scope, target, original.status);
+            const { slots, ignoreIds } = movedSlots(appointment, scope === "following" ? later : [], target, original.status);
             const pre = await precheck(slots, { roomId: appointment.roomId, ignoreIds, allowSkip: false });
             if (!pre) return false;
 
@@ -247,5 +264,26 @@ export function useAppointmentActions(appointments: Appointment[]) {
         }
     }
 
-    return { save, remove, move, extendSeries, dialogs };
+    function exclusive<Args extends unknown[]>(action: (...args: Args) => Promise<boolean>) {
+        return async (...args: Args) => {
+            if (busy.current) {
+                toast.info(i18n.t("agendamento:toast.busy"));
+                return false;
+            }
+            busy.current = true;
+            try {
+                return await action(...args);
+            } finally {
+                busy.current = false;
+            }
+        };
+    }
+
+    return {
+        save: exclusive(save),
+        remove: exclusive(remove),
+        move: exclusive(move),
+        extendSeries: exclusive(extendSeries),
+        dialogs,
+    };
 }

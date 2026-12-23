@@ -139,6 +139,9 @@ See the `react-best-practices` skill.
   the local list.
 - Types come from the API: `RouterOutputs` / `RouterInputs` in `lib/trpc.ts`. No
   hand-written `DBX` interfaces, no `any`, no `new Date(...)` (superjson sends Dates).
+- `home.summary` mixes data from several routers, so it uses `staleTime: 0` and refetches
+  every time the home screen opens, instead of being invalidated by each mutation.
+- When a query fails and there is no data, show `LoadError`, never zeros or an empty state.
 - Query defaults live in `lib/query-client.ts` (retry policy, 401 → /login); don't pass
   `retry: false` per screen. `queryClient` is a module singleton (logout clears it via
   `lib/session.ts`).

@@ -96,8 +96,8 @@ describe("exportar meus dados (.zip com os arquivos)", () => {
         const ana = await signUp();
         const patientId = await createPatient(ana);
         const doc = await documentWithFile(ana, patientId, "Laudo perdido");
-        const [row] = await ana.caller.document.list({});
-        await unlink(toLocalFilePath(row.storageKey!));
+        const stored = await ana.caller.document.getById({ id: doc.id });
+        await unlink(toLocalFilePath(stored!.storageKey!));
 
         const { files, data, readme } = await unzipExport(ana);
         const exportedDoc = data.documents.find((d: { id: string }) => d.id === doc.id);
