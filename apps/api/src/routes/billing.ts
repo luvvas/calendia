@@ -3,6 +3,7 @@ import { router, flaggedProcedure } from "../trpc/index";
 import { billingService } from "../services/billing.service";
 import { assertPatientOwnership } from "../lib/ownership";
 import { PAYMENT_METHODS } from "../db/schema";
+import { t } from "../i18n";
 
 const billingProcedure = flaggedProcedure("pagamentos");
 
@@ -25,7 +26,7 @@ export const billingRouter = router({
         .input(
             z.object({
                 patientId: z.string().min(1),
-                chargeIds: z.array(z.string().min(1)).min(1, "Selecione ao menos uma cobrança.").max(200),
+                chargeIds: z.array(z.string().min(1)).min(1, { error: () => t("billing.selectCharge") }).max(200),
                 paidAt: z.string().or(z.date()).transform((v) => new Date(v)),
                 method: z.enum(PAYMENT_METHODS),
             })

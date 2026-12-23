@@ -5,7 +5,7 @@ Status: in progress
 ## Andamento
 
 - [x] PR 1: base web
-- [ ] PR 2: base API
+- [x] PR 2: base API
 - [ ] PR 3: login e perfil
 - [ ] PR 4: agenda e início
 - [ ] PR 5: pacientes e documentos
@@ -25,7 +25,8 @@ Brasil**. É troca de idioma, não de país.
 - Idiomas: `pt-BR` (padrão), `en`, `es`.
 - Traduz: sistema logado, landing, login/cadastro, e-mails de conta, termos e privacidade.
 - **Tudo o que o paciente vê continua em pt-BR.**
-- Idioma salvo no Perfil; antes do login, vale o do navegador, com seletor visível.
+- Idioma salvo só no navegador (decidido em 23/12/2026; antes seria uma coluna na conta),
+  com seletor na landing, no login e no Perfil.
 
 **Não muda:** BRL, Pix, CPF/CRP/CEP, fuso `America/Sao_Paulo`, URLs (`/pacientes`…), nomes
 de campos e valores no banco, conteúdo digitado pela psicóloga.
@@ -49,16 +50,10 @@ traduzidas, moeda ou fuso por conta, idioma por paciente.
 ### Qual idioma vale
 `resolveLocale()` em `apps/web/src/i18n/locale.ts`, nesta ordem:
 1. rota `/consulta/entrar/*` → sempre `pt-BR`;
-2. logada → `user.locale`;
-3. `localStorage` `psy:locale:v1` (mantido no logout);
-4. `navigator.languages`; 5. `pt-BR`.
+2. `localStorage` `psy:locale:v1` (mantido no logout);
+3. `navigator.languages`; 4. `pt-BR`.
 
-`AuthGuard` aplica o idioma da conta, porque também cobre a sala da psicóloga, que fica fora
-do `AppLayout`. A troca atualiza `<html lang>` e o título da página.
-
-**Banco:** `user.locale text not null default 'pt-BR'`. As contas atuais ficam em português
-mesmo com navegador em inglês. O cadastro envia o idioma em uso (`additionalFields` em
-`lib/auth.ts`); `updateProfile` aceita só os três valores; a leitura normaliza valor inválido.
+A troca atualiza `<html lang>` e o título da página.
 
 ### Datas e valores
 - `formatCurrency` continua `R$ 1.234,56` em todos os idiomas: é o formato dos campos, do CSV
@@ -87,7 +82,7 @@ Constantes de módulo congelam o idioma no import. Padrões:
   inglês e logs ficam como estão.
 - Better Auth: o web traduz por `error.code`, com fallback genérico. Hoje `error.message` da
   biblioteca pode aparecer em inglês nos formulários de `features/auth`.
-- E-mails de conta (senha, troca de e-mail) usam `user.locale`. README do export é traduzido;
+- E-mails de conta (senha, troca de e-mail) usam o idioma da requisição. README do export é traduzido;
   nomes de arquivos e chaves do JSON não.
 
 ### O que fica fixo em pt-BR
@@ -113,7 +108,7 @@ até lá, produção segue em pt-BR sem mudança visível.
 | # | PR | Conteúdo |
 |---|---|---|
 | 1 | Base web | i18next, tipos, `locale.ts`, `format.ts`, carregamento por rota, regra de lint, layout/sidebar/componentes comuns |
-| 2 | Base API | `user.locale` + migration, `AsyncLocalStorage`, mensagens de erro, e-mails de conta, README do export |
+| 2 | Base API | `AsyncLocalStorage`, mensagens de erro, e-mails de conta, README do export |
 | 3 | Login e perfil | `features/auth`, erros do Better Auth, perfil, segurança, expediente, feedback |
 | 4 | Agenda e início | `features/agendamento`, `features/inicio` |
 | 5 | Pacientes e documentos | `features/pacientes`, `features/documentos`, importação CSV |
@@ -136,7 +131,7 @@ Cada PR de tela já entrega os três idiomas. Antes do PR 3, fechar um **glossá
 - PR 9: atualizar `project-brief.md` e `current-state.md`.
 
 **Caminhos protegidos** (`ci-guard.sh` pede revisão manual): `package.json`, `bun.lock`,
-`apps/api/drizzle/` e `lib/auth.ts`, nos PRs 1 e 2.
+`lib/auth.ts`, nos PRs 1 e 2.
 
 ## Verificação
 
@@ -152,8 +147,7 @@ Cada PR de tela já entrega os três idiomas. Antes do PR 3, fechar um **glossá
 - Web: ordem do `resolveLocale`, rota do paciente sempre pt-BR, plurais com 0/1/2, mesmas
   variáveis `{{x}}` nos três catálogos, recibo e cobrança em pt-BR com a interface em inglês.
 - API: idioma por requisição sem vazar entre chamadas simultâneas, padrão pt-BR, e-mail de
-  senha em `user.locale`, lembrete do paciente em pt-BR com a psicóloga em inglês, `locale`
-  inválido recusado.
+  senha no idioma do app, lembrete do paciente em pt-BR com a psicóloga em inglês.
 - E2E (PR 9): navegador em inglês abre o login em inglês; trocar no Perfil persiste após
   logout e em outro contexto; psicóloga em inglês e paciente em português na mesma consulta.
 

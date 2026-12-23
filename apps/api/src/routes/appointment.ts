@@ -14,9 +14,10 @@ import { MAX_REMINDER_MINUTES } from "../lib/reminder";
 import { localDay } from "../lib/work-schedule";
 import { dayOffset, MAX_SERIES_WEEKS, seriesTooLong, shiftDays, weeklyDates } from "../lib/series";
 import { appointmentSeriesService } from "../services/appointment-series.service";
+import { t } from "../i18n";
 
 const dateInput = z.string().or(z.date()).transform((val) => new Date(val));
-const timeInput = z.string().regex(TIME_HHMM, "Use o formato HH:MM");
+const timeInput = z.string().regex(TIME_HHMM, { error: () => t("validation.time") });
 
 const confirmField = { allowScheduleConflicts: z.boolean().optional().default(false) };
 const roomField = { roomId: z.string().min(1).optional().nullable() };
@@ -40,7 +41,7 @@ async function assertSlotAccepted(
     excludeId?: string
 ) {
     if (input.startTime >= input.endTime) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "O fim da sessão deve ser depois do início." });
+        throw new TRPCError({ code: "BAD_REQUEST", message: t("appointment.endAfterStart") });
     }
     if (input.status === "cancelled") return;
 
@@ -53,12 +54,18 @@ async function assertSlotAccepted(
     });
 
     if (roomConflicts.length > 0) {
-        const who = roomConflicts
-            .map((c) => `das ${c.startTime} às ${c.endTime} (${c.isOwn ? "sua sessão" : c.psychologistName})`)
+        const busy = roomConflicts
+            .map((c) =>
+                t("appointment.roomConflict", {
+                    start: c.startTime,
+                    end: c.endTime,
+                    who: c.isOwn ? t("appointment.ownSession") : c.psychologistName,
+                })
+            )
             .join(", ");
         throw new TRPCError({
             code: "CONFLICT",
-            message: `A sala já está ocupada ${who}. Escolha outra sala ou outro horário.`,
+            message: t("appointment.roomBusy", { conflicts: busy }),
         });
     }
 
@@ -66,16 +73,18 @@ async function assertSlotAccepted(
 
     const problems: string[] = [];
     if (conflicts.length > 0) {
-        problems.push(
-            `já existe sessão das ${conflicts.map((c) => `${c.startTime} às ${c.endTime}`).join(", ")}`
-        );
+        const ranges = conflicts.map((c) => t("appointment.timeRange", { start: c.startTime, end: c.endTime })).join(", ");
+        problems.push(t("appointment.sessionConflict", { ranges }));
     }
-    if (outsideSchedule) problems.push("o horário está fora do seu expediente");
+    if (outsideSchedule) problems.push(t("appointment.outsideSchedule"));
 
     if (problems.length > 0) {
+        const [first, second] = problems;
         throw new TRPCError({
             code: "CONFLICT",
-            message: `Confirme o agendamento: ${problems.join(" e ")}.`,
+            message: second
+                ? t("appointment.confirmTwo", { first, second })
+                : t("appointment.confirmOne", { first }),
         });
     }
 }
@@ -91,7 +100,7 @@ const DAY_MONTH = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-d
 
 function datesLabel(dates: Date[]): string {
     const shown = dates.slice(0, 5).map((d) => DAY_MONTH.format(d)).join(", ");
-    return dates.length > 5 ? `${shown} e mais ${dates.length - 5}` : shown;
+    return dates.length > 5 ? t("appointment.moreDates", { dates: shown, more: dates.length - 5 }) : shown;
 }
 
 async function checkSlots(
@@ -121,7 +130,7 @@ async function assertSlotsAccepted(
 ) {
     for (const slot of slots) {
         if (slot.startTime >= slot.endTime) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "O fim da sessão deve ser depois do início." });
+            throw new TRPCError({ code: "BAD_REQUEST", message: t("appointment.endAfterStart") });
         }
     }
     const results = await checkSlots(psychologistId, slots, { roomId: options.roomId }, options.ignoreIds);
@@ -130,7 +139,7 @@ async function assertSlotsAccepted(
     if (roomBusy.length > 0) {
         throw new TRPCError({
             code: "CONFLICT",
-            message: `A sala já está ocupada em ${roomBusy.length} ${roomBusy.length === 1 ? "data" : "datas"} (${datesLabel(roomBusy)}). Escolha outra sala, outro horário ou pule essas datas.`,
+            message: t("appointment.roomBusyDates", { count: roomBusy.length, dates: datesLabel(roomBusy) }),
         });
     }
 
@@ -140,7 +149,11 @@ async function assertSlotsAccepted(
     if (busy.length > 0) {
         throw new TRPCError({
             code: "CONFLICT",
-            message: `Confirme o agendamento: ${busy.length} de ${slots.length} datas batem com outros horários ou ficam fora do seu expediente (${datesLabel(busy)}).`,
+            message: t("appointment.confirmDates", {
+                busy: busy.length,
+                total: slots.length,
+                dates: datesLabel(busy),
+            }),
         });
     }
 }
@@ -163,7 +176,7 @@ const repeatField = z
         until: dateInput.optional(),
     })
     .refine((r) => (r.count === undefined) !== (r.until === undefined), {
-        message: "Informe o número de semanas ou a data final.",
+        error: () => t("appointment.repeatRequired"),
     });
 
 const MAX_CHECKED_SLOTS = 260;
@@ -208,7 +221,7 @@ export const appointmentRouter = router({
 
             if (!repeat) {
                 if (existingSeriesId) {
-                    throw new TRPCError({ code: "BAD_REQUEST", message: "Informe quantas semanas a série ganha." });
+                    throw new TRPCError({ code: "BAD_REQUEST", message: t("appointment.extendWeeks") });
                 }
                 await assertSlotAccepted(psychologistId, { ...input, roomId: room.roomId });
                 const id = await appointmentCommands.schedule({
@@ -223,7 +236,7 @@ export const appointmentRouter = router({
             if (repeat.until && (repeat.until < input.date || seriesTooLong(input.date, repeat.until))) {
                 throw new TRPCError({
                     code: "BAD_REQUEST",
-                    message: `A data final deve ser depois da primeira sessão e no máximo ${MAX_SERIES_WEEKS} semanas depois.`,
+                    message: t("appointment.seriesRange", { max: MAX_SERIES_WEEKS }),
                 });
             }
             if (existingSeriesId) {
@@ -233,7 +246,7 @@ export const appointmentRouter = router({
             const skipped = new Set(skipDates ?? []);
             const dates = weeklyDates(input.date, repeat).filter((d) => !skipped.has(localDay(d).key));
             if (dates.length === 0) {
-                throw new TRPCError({ code: "BAD_REQUEST", message: "Nenhuma data sobrou para agendar." });
+                throw new TRPCError({ code: "BAD_REQUEST", message: t("appointment.noDatesLeft") });
             }
 
             if (input.status !== "cancelled") {
@@ -454,7 +467,7 @@ export const appointmentRouter = router({
             if (!consumeOAuthState(input.state, ctx.session.user.id)) {
                 throw new TRPCError({
                     code: "FORBIDDEN",
-                    message: "Link de conexão inválido ou expirado. Clique em conectar novamente.",
+                    message: t("google.linkExpired"),
                 });
             }
             await googleCalendarService.connect(ctx.session.user.id, input.code);

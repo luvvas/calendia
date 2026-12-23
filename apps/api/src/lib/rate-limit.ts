@@ -1,5 +1,7 @@
 import type { Hono } from "hono";
 import { rateLimiter } from "hono-rate-limiter";
+import { t } from "../i18n";
+import type { MessageKey } from "../i18n/types";
 
 export const clientIp = (header: (name: string) => string | null | undefined): string | null =>
     header("cf-connecting-ip") ??
@@ -10,7 +12,7 @@ export const clientIp = (header: (name: string) => string | null | undefined): s
 export const getIp = (c: { req: { header: (name: string) => string | undefined } }) =>
     clientIp((name) => c.req.header(name)) ?? "unknown";
 
-const rateLimited = (message: string) => ({ code: "RATE_LIMITED", message });
+const rateLimited = (key: MessageKey) => () => ({ code: "RATE_LIMITED", message: t(key) });
 
 export function registerAuthRateLimiters(app: Hono) {
     const signInRateLimiter = rateLimiter({
@@ -18,7 +20,7 @@ export function registerAuthRateLimiters(app: Hono) {
         limit: 10,
         keyGenerator: (c) => `sign-in:${getIp(c)}`,
         standardHeaders: "draft-6",
-        message: rateLimited("Muitas tentativas de login. Tente novamente em 15 minutos."),
+        message: rateLimited("rateLimit.signIn"),
     });
 
     const passwordResetRateLimiter = rateLimiter({
@@ -26,7 +28,7 @@ export function registerAuthRateLimiters(app: Hono) {
         limit: 5,
         keyGenerator: (c) => `password-reset:${getIp(c)}`,
         standardHeaders: "draft-6",
-        message: rateLimited("Muitas solicitações de recuperação de senha. Tente novamente em 1 hora."),
+        message: rateLimited("rateLimit.passwordReset"),
     });
 
     const changePasswordRateLimiter = rateLimiter({
@@ -34,7 +36,7 @@ export function registerAuthRateLimiters(app: Hono) {
         limit: 10,
         keyGenerator: (c) => `change-password:${getIp(c)}`,
         standardHeaders: "draft-6",
-        message: rateLimited("Muitas tentativas de troca de senha. Tente novamente em 15 minutos."),
+        message: rateLimited("rateLimit.changePassword"),
     });
 
     const changeEmailRateLimiter = rateLimiter({
@@ -42,7 +44,7 @@ export function registerAuthRateLimiters(app: Hono) {
         limit: 5,
         keyGenerator: (c) => `change-email:${getIp(c)}`,
         standardHeaders: "draft-6",
-        message: rateLimited("Muitas solicitações de troca de e-mail. Tente novamente em 1 hora."),
+        message: rateLimited("rateLimit.changeEmail"),
     });
 
     const accountExportRateLimiter = rateLimiter({
@@ -50,7 +52,7 @@ export function registerAuthRateLimiters(app: Hono) {
         limit: 10,
         keyGenerator: (c) => `account-export:${getIp(c)}`,
         standardHeaders: "draft-6",
-        message: rateLimited("Muitas exportações seguidas. Tente novamente em 1 hora."),
+        message: rateLimited("rateLimit.export"),
     });
 
     const authRateLimiter = rateLimiter({
@@ -59,7 +61,7 @@ export function registerAuthRateLimiters(app: Hono) {
         keyGenerator: (c) => `auth:${getIp(c)}`,
         skip: (c) => c.req.method === "GET" && c.req.path === "/api/auth/get-session",
         standardHeaders: "draft-6",
-        message: rateLimited("Muitas requisições. Tente novamente em instantes."),
+        message: rateLimited("rateLimit.default"),
     });
 
     app.use("/api/auth/sign-in/*", signInRateLimiter);

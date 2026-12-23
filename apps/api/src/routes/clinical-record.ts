@@ -6,10 +6,11 @@ import { storageService } from "../services/storage.service";
 import { isOwnStorageKey } from "../utils/storage.utils";
 import { isSafeDocumentUrl, optionalHttpUrl } from "../utils/url.utils";
 import { assertAppointmentOwnership } from "../lib/ownership";
+import { t } from "../i18n";
 
 function assertStorageKeyOwnership(psychologistId: string, storageKey: string | null | undefined) {
     if (storageKey && !isOwnStorageKey(psychologistId, storageKey)) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Arquivo não encontrado." });
+        throw new TRPCError({ code: "FORBIDDEN", message: t("notFound.file") });
     }
 }
 

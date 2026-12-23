@@ -13,6 +13,10 @@ export function currentLocale(): Locale {
     return matchLocale(i18n.language) ?? DEFAULT_LOCALE;
 }
 
+export function localeHeader() {
+    return { "Accept-Language": currentLocale() };
+}
+
 export function dateFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
     const locale = INTL_LOCALES[currentLocale()];
     const key = `${locale}:${JSON.stringify(options)}`;

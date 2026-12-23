@@ -4,6 +4,7 @@ import { eq, and, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { encryptField, decryptField } from "../lib/encryption";
 import { storageService } from "./storage.service";
+import { t } from "../i18n";
 
 export const documentService = {
     async list(psychologistId: string, filters?: { patientId?: string; isTemplate?: boolean }) {
@@ -100,7 +101,7 @@ export const documentService = {
             .where(and(eq(document.id, id), eq(document.psychologistId, psychologistId)))
             .limit(1);
 
-        if (!existing) throw new Error("Documento não encontrado.");
+        if (!existing) throw new Error(t("notFound.document"));
 
         const encryptedData = {
             ...data,
@@ -122,7 +123,7 @@ export const documentService = {
             .where(and(eq(document.id, id), eq(document.psychologistId, psychologistId)))
             .limit(1);
 
-        if (!existing) throw new Error("Documento não encontrado.");
+        if (!existing) throw new Error(t("notFound.document"));
 
         await db
             .delete(document)

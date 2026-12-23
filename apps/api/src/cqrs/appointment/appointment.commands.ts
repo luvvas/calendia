@@ -1,8 +1,9 @@
 import { cqrsEventStore, eventBus } from "../../lib/cqrs";
 import { AppointmentAggregate } from "./appointment.aggregate";
 import { TRPCError } from "@trpc/server";
+import { t } from "../../i18n";
 
-const notFound = () => new TRPCError({ code: "NOT_FOUND", message: "Agendamento não encontrado." });
+const notFound = () => new TRPCError({ code: "NOT_FOUND", message: t("notFound.appointment") });
 
 export interface ScheduleAppointmentCommand {
     psychologistId: string;

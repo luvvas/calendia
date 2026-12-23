@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { appointment, clinicRoom, patient, psychologistClinic } from "../db/schema";
+import { t } from "../i18n";
 
 export async function assertPatientOwnership(patientId: string, psychologistId: string) {
     const [row] = await db
@@ -10,7 +11,7 @@ export async function assertPatientOwnership(patientId: string, psychologistId: 
         .where(and(eq(patient.id, patientId), eq(patient.psychologistId, psychologistId)))
         .limit(1);
     if (!row) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Paciente não encontrado." });
+        throw new TRPCError({ code: "FORBIDDEN", message: t("notFound.patient") });
     }
 }
 
@@ -21,7 +22,7 @@ export async function assertAppointmentOwnership(appointmentId: string, psycholo
         .where(and(eq(appointment.id, appointmentId), eq(appointment.psychologistId, psychologistId)))
         .limit(1);
     if (!row) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Agendamento não encontrado." });
+        throw new TRPCError({ code: "FORBIDDEN", message: t("notFound.appointment") });
     }
 }
 
@@ -40,7 +41,7 @@ export async function assertRoomAccess(roomId: string, psychologistId: string) {
         .where(and(eq(clinicRoom.id, roomId), eq(clinicRoom.active, true)))
         .limit(1);
     if (!row) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Sala não encontrada." });
+        throw new TRPCError({ code: "FORBIDDEN", message: t("notFound.room") });
     }
     return row;
 }
@@ -58,6 +59,6 @@ export async function assertClinicMembership(clinicId: string, psychologistId: s
         )
         .limit(1);
     if (!row) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Clínica não encontrada." });
+        throw new TRPCError({ code: "FORBIDDEN", message: t("notFound.clinic") });
     }
 }

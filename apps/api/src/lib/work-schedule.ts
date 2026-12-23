@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { t } from "../i18n";
 
 export const TIME_HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -6,10 +7,12 @@ export const APP_TIME_ZONE = "America/Sao_Paulo";
 
 const shiftSchema = z
     .object({
-        start: z.string().regex(TIME_HHMM, "Use HH:MM"),
-        end: z.string().regex(TIME_HHMM, "Use HH:MM"),
+        start: z.string().regex(TIME_HHMM, { error: () => t("validation.timeShort") }),
+        end: z.string().regex(TIME_HHMM, { error: () => t("validation.timeShort") }),
     })
-    .refine((s) => toMinutes(s.start) < toMinutes(s.end), "O fim do turno deve ser depois do início");
+    .refine((s) => toMinutes(s.start) < toMinutes(s.end), {
+        error: () => t("validation.shiftEnd"),
+    });
 
 export const workScheduleSchema = z.object({
     sessionMinutes: z.number().int().min(10).max(240),

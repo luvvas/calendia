@@ -4,6 +4,7 @@ import { eq, and, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { encryptField, decryptField } from "../lib/encryption";
 import { storageService } from "./storage.service";
+import { t } from "../i18n";
 
 export const clinicalRecordService = {
     async list(psychologistId: string, filters?: { patientId?: string }) {
@@ -63,7 +64,7 @@ export const clinicalRecordService = {
             .limit(1);
 
         if (!ownedPatient) {
-            throw new Error("Paciente não encontrado.");
+            throw new Error(t("notFound.patient"));
         }
 
         const id = randomUUID();
@@ -107,8 +108,8 @@ export const clinicalRecordService = {
             .from(clinicalRecord)
             .where(and(eq(clinicalRecord.id, id), eq(clinicalRecord.psychologistId, psychologistId)));
 
-        if (!record) throw new Error("Registro não encontrado");
-        if (record.status === "finalized") throw new Error("Registros finalizados não podem ser alterados.");
+        if (!record) throw new Error(t("notFound.record"));
+        if (record.status === "finalized") throw new Error(t("record.finalizedUpdate"));
 
         const encryptedData = {
             ...data,
@@ -132,7 +133,7 @@ export const clinicalRecordService = {
             .from(clinicalRecord)
             .where(and(eq(clinicalRecord.id, id), eq(clinicalRecord.psychologistId, psychologistId)));
 
-        if (!record) throw new Error("Registro não encontrado");
+        if (!record) throw new Error(t("notFound.record"));
         if (record.status === "finalized") return { success: true };
 
         await db
@@ -153,8 +154,8 @@ export const clinicalRecordService = {
             .from(clinicalRecord)
             .where(and(eq(clinicalRecord.id, id), eq(clinicalRecord.psychologistId, psychologistId)));
 
-        if (!record) throw new Error("Registro não encontrado");
-        if (record.status === "finalized") throw new Error("Registros finalizados não podem ser excluídos.");
+        if (!record) throw new Error(t("notFound.record"));
+        if (record.status === "finalized") throw new Error(t("record.finalizedDelete"));
 
         await db
             .delete(clinicalRecord)

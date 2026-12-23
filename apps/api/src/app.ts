@@ -13,6 +13,8 @@ import { appointmentProjections } from "./cqrs/appointment/appointment.projectio
 import { storageService } from "./services/storage.service";
 import { accountExportService } from "./services/account-export.service";
 import { eventBus } from "./lib/cqrs";
+import { runWithLocale, t } from "./i18n";
+import { toLocale } from "./i18n/config";
 
 let projectionsReady = false;
 
@@ -46,6 +48,8 @@ export function createApp() {
         })
     );
 
+    app.use("*", (c, next) => runWithLocale(toLocale(c.req.header("accept-language")), next));
+
     registerAuthRateLimiters(app);
 
     app.on(["POST", "GET"], "/api/auth/*", (c) => {
@@ -63,7 +67,7 @@ export function createApp() {
 
     app.get("/api/account/export", async (c) => {
         const session = await auth.api.getSession({ headers: c.req.raw.headers });
-        if (!session) return c.json({ code: "UNAUTHORIZED", message: "Entre na sua conta para exportar os dados." }, 401);
+        if (!session) return c.json({ code: "UNAUTHORIZED", message: t("auth.exportSignIn") }, 401);
         const { stream, fileName } = await accountExportService.build(session.user.id);
         return new Response(stream, {
             headers: {
