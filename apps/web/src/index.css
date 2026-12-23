@@ -17,6 +17,7 @@
     --color-brand-hero: var(--brand-hero);
     --color-brand-hero-foreground: var(--brand-hero-foreground);
     --color-brand-watermark: var(--brand-watermark);
+    --color-brand-terracotta: var(--brand-terracotta);
     --color-highlight: var(--highlight);
     --color-highlight-foreground: var(--highlight-foreground);
     --color-table-header: var(--table-header);
@@ -52,6 +53,11 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --animate-meadow-sway: meadow-sway 7s ease-in-out infinite;
+    @keyframes meadow-sway {
+        0%, 100% { transform: rotate(-1.2deg); }
+        50% { transform: rotate(1.2deg); }
+    }
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -69,6 +75,11 @@
     --brand-hero: oklch(0.929 0.018 73.1);
     --brand-hero-foreground: oklch(0.308 0.026 49.4);
     --brand-watermark: oklch(0.62 0.035 60);
+    --brand-terracotta: oklch(0.556 0.109 35.8);
+    --decor: var(--primary);
+    --decor-soft: var(--brand-petal-light);
+    --decor-mug: var(--highlight);
+    --decor-ground: var(--background);
     --background: oklch(0.964 0.011 71.9);
     --foreground: oklch(0.308 0.026 49.4);
     --card: oklch(0.992 0.006 75.4);

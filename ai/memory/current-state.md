@@ -16,9 +16,9 @@ publishes on `v*` tags. The `v1.0.0` release body lists features that no longer 
 
 ## Feature Flags
 
-`pagamentos` is merged in `master` but ships **off**: it only appears for an account
-with a row in `feature_flag_override` (`flag_key = 'pagamentos'`, `psychologist_id`,
-`enabled = true`), or after `feature_flag.enabled`/`rollout_percent` is raised.
+`pagamentos` is **on for everyone** since migration `0031`. To turn it off for one
+account, add a row in `feature_flag_override` (`flag_key = 'pagamentos'`,
+`psychologist_id`, `enabled = false`).
 Decision order: override → `enabled` → stable 0–99 bucket of `key:userId` below
 `rollout_percent`.
 
@@ -81,7 +81,9 @@ set, and keeps only integers 1–65535.
 `ENCRYPTION_KEY` rotation: key ring (`ENCRYPTION_KEYS`) and `db:reencrypt` exist; the
 script writes projections and `event_store` directly on purpose (see
 `backend-guidelines.md`). Do not "fix" it into CQRS commands. Procedure in
-`deployment.md` ("Secret Rotation"); never rotated in production yet.
+`deployment.md` ("Secret Rotation"); never rotated in production yet. Secrets are
+rotated only on a suspected leak, by hand (decided 2026-12-22). Do not add periodic
+rotation or rotation-date tracking.
 
 ## Known Gaps And Watchpoints
 

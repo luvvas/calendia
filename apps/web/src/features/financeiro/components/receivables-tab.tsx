@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, Clock, FileText, HandCoins, MessageCircle, Users, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CoinJar } from "@/components/brand/office-objects";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { StatsCards } from "@/components/stats-cards";
 import { AppSheet } from "@/components/layout/app-sheet";
@@ -164,6 +165,7 @@ export function ReceivablesTab() {
                     title: "Nada a receber",
                     description: "Sessões concluídas de pacientes com valor de sessão cadastrado aparecem aqui.",
                     icon: HandCoins,
+                    art: <CoinJar className="h-28" />,
                 }}
             />
 

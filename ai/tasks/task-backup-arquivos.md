@@ -1,6 +1,6 @@
 # Task: Backup dos arquivos (PDFs) do bucket de documentos
 
-Status: review
+Status: done — em produção desde 22/12/2026 (PRs #93 e #94); validação em `ai/context/deployment.md`, "Files Backup".
 
 ## Goal
 

@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { BETA_FORM_URL } from "@/lib/beta";
 import {
     ArrowRight,
     BarChart3,
@@ -20,14 +21,27 @@ import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { HeroCarousel } from "./hero-carousel";
-import { HeroMeadow } from "./hero-meadow";
+import { Meadow } from "@/components/brand/meadow";
+import {
+    Armchair,
+    BooksAndTea,
+    DeskCalendar,
+    FloorLamp,
+    HangingPlant,
+    PendantLamp,
+    PictureFrames,
+    PottedPlant,
+    SideTable,
+    WallClock,
+} from "@/components/brand/office-objects";
+import { LandingSection, SectionHeading } from "./landing-section";
 
 const features = [
     {
         icon: Calendar,
         title: "Agendamento",
         description:
-            "Calendário com visão diária, semanal e mensal. Sincronize com o Google Agenda e importe eventos automaticamente.",
+            "Calendário com visão diária, semanal e mensal. Traga os eventos do Google Agenda e revise antes de importar.",
     },
     {
         icon: Users,
@@ -126,7 +140,7 @@ const faqItems = [
     {
         question: "Preciso instalar algum programa?",
         answer:
-            "Não. A Calendia roda inteiramente no navegador — Chrome, Firefox, Edge ou Safari atualizado. Porém, também há a possibilidade de baixar o aplicativo.",
+            "Não. A Calendia roda inteiramente no navegador — Chrome, Firefox, Edge ou Safari atualizado. Se preferir, dá para instalar a Calendia como aplicativo no computador, pelo menu do Chrome, Edge ou Safari.",
     },
     {
         question: "Meus dados ficam visíveis para outros psicólogos?",
@@ -146,14 +160,14 @@ const faqItems = [
     {
         question: "Existe integração com o Google Agenda?",
         answer:
-            "Sim. No módulo de Agendamento você pode conectar sua conta Google e importar eventos existentes. Os agendamentos criados na Calendia também podem ser sincronizados.",
+            "Sim, para trazer eventos do Google para a Calendia. No módulo de Agendamento você conecta sua conta Google e revisa os eventos antes de importar. A Calendia só lê a sua agenda do Google: os agendamentos criados aqui não são enviados para lá.",
     },
 ];
 
 function FaqItem({ question, answer }: { question: string; answer: string }) {
     const [open, setOpen] = useState(false);
     return (
-        <div className="border rounded-lg overflow-hidden">
+        <div className="overflow-hidden rounded-lg border bg-card">
             <button
                 type="button"
                 onClick={() => setOpen((v) => !v)}
@@ -178,8 +192,23 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
 export function TabInicio() {
     return (
         <>
-            <section className="relative overflow-hidden">
-                <div className="mx-auto grid max-w-5xl items-center gap-14 px-6 pt-14 pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:pt-20 lg:pb-24">
+            <LandingSection
+                tone="linen"
+                className="pt-14 pb-20 lg:pt-16"
+                left={<PictureFrames className="mt-24 mr-2 h-44" />}
+                right={<HangingPlant className="ml-4 h-60" />}
+                shelf={
+                    <>
+                        <div className="flex items-end gap-1 sm:gap-3">
+                            <FloorLamp className="h-36 sm:h-56" />
+                            <Armchair className="h-24 sm:h-36" />
+                        </div>
+                        <SideTable className="hidden h-40 md:block" />
+                        <PottedPlant className="h-32 sm:h-48" />
+                    </>
+                }
+            >
+                <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                     <div className="text-center lg:text-left">
                         <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-highlight px-3 py-1 text-xs font-medium text-highlight-foreground">
                             <span className="size-1.5 rounded-full bg-brand-petal" aria-hidden="true" />
@@ -194,10 +223,10 @@ export function TabInicio() {
                         </p>
                         <div className="flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
                             <Button asChild size="lg" className="gap-2">
-                                <Link to="/login?tab=register">
-                                    Começar gratuitamente
+                                <a href={BETA_FORM_URL} target="_blank" rel="noopener noreferrer">
+                                    Quero participar do beta
                                     <ArrowRight className="size-4" />
-                                </Link>
+                                </a>
                             </Button>
                             <Button asChild size="lg" variant="outline">
                                 <Link to="/login">Já tenho uma conta</Link>
@@ -205,23 +234,30 @@ export function TabInicio() {
                         </div>
                     </div>
 
-                    <div className="relative mx-auto w-full max-w-md pt-28">
-                        <HeroMeadow className="absolute inset-x-2 top-0 h-[7.75rem]" />
+                    <div className="relative mx-auto w-full max-w-md">
+                        <Meadow className="block h-auto w-full" />
                         <HeroCarousel />
                     </div>
                 </div>
-            </section>
+            </LandingSection>
 
-            <section className="mx-auto max-w-5xl px-6 py-20">
-                <div className="text-center mb-12">
-                    <h2 className="text-2xl font-bold tracking-tight mb-2">Módulos integrados</h2>
-                    <p className="text-muted-foreground">Cada recurso pensado para a rotina clínica real.</p>
-                </div>
+            <LandingSection
+                tone="coral"
+                left={<PendantLamp className="mr-6 h-48" />}
+                right={<WallClock className="mt-28 ml-8 h-24" />}
+                shelf={
+                    <>
+                        <BooksAndTea className="h-24 sm:h-32" />
+                        <DeskCalendar className="h-20 sm:h-28" />
+                    </>
+                }
+            >
+                <SectionHeading title="Módulos integrados">Cada recurso pensado para a rotina clínica real.</SectionHeading>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     {features.map(({ icon: Icon, title, description }, index) => (
                         <div
                             key={title}
-                            className="rounded-xl border bg-card p-6 space-y-3 hover:border-primary/40 transition-colors"
+                            className="space-y-3 rounded-xl bg-card p-6 text-card-foreground"
                         >
                             <div className="flex items-center gap-3">
                                 <div
@@ -235,74 +271,102 @@ export function TabInicio() {
                         </div>
                     ))}
                 </div>
-            </section>
+            </LandingSection>
 
-            <section className="border-t bg-muted/30">
-                <div className="mx-auto max-w-5xl px-6 py-20">
-                    <div className="text-center mb-12">
-                        <h2 className="text-2xl font-bold tracking-tight mb-2">Segurança dos dados</h2>
-                        <p className="text-muted-foreground max-w-xl mx-auto">
-                            Dados clínicos são sensíveis. Cada camada da Calendia foi pensada para
-                            manter suas informações e as dos seus pacientes protegidas.
-                        </p>
-                    </div>
-                    <div className="grid gap-6 sm:grid-cols-2">
-                        {securityItems.map(({ icon: Icon, title, description }) => (
-                            <div key={title} className="flex gap-4 rounded-xl border bg-card p-6">
-                                <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                                    <Icon className="size-5" />
+            <LandingSection
+                tone="linen"
+                left={<HangingPlant className="mr-5 h-60" />}
+                right={<PictureFrames className="mt-32 ml-3 h-44" />}
+                shelf={
+                    <>
+                        <PottedPlant className="h-32 sm:h-44" />
+                        <div className="flex items-end gap-3">
+                            <SideTable className="hidden h-36 sm:block" />
+                            <Armchair className="h-24 sm:h-36" />
+                        </div>
+                    </>
+                }
+            >
+                <SectionHeading title="Segurança dos dados">
+                    Dados clínicos são sensíveis. Cada camada da Calendia foi pensada para manter suas informações e as
+                    dos seus pacientes protegidas.
+                </SectionHeading>
+                <div className="grid gap-6 sm:grid-cols-2">
+                    {securityItems.map(({ icon: Icon, title, description }) => (
+                        <div key={title} className="flex gap-4 rounded-xl border bg-card p-6">
+                            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                                <Icon className="size-5" />
+                            </div>
+                            <div className="space-y-1">
+                                <h3 className="font-semibold text-sm">{title}</h3>
+                                <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </LandingSection>
+
+            <LandingSection
+                tone="coral"
+                left={<WallClock className="mt-24 mr-8 h-24" />}
+                right={<PendantLamp className="ml-6 h-48" />}
+                shelf={
+                    <>
+                        <DeskCalendar className="h-20 sm:h-28" />
+                        <BooksAndTea className="h-24 sm:h-32" />
+                    </>
+                }
+            >
+                <SectionHeading title="Leis e normas que guiam o sistema" />
+                <div className="space-y-6">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        {norms.map(({ icon: Icon, title, description }) => (
+                            <div key={title} className="space-y-2 rounded-xl bg-card p-5 text-card-foreground">
+                                <div className="flex items-center gap-3">
+                                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                                        <Icon className="size-4" aria-hidden="true" />
+                                    </div>
+                                    <h3 className="text-sm font-semibold">{title}</h3>
                                 </div>
-                                <div className="space-y-1">
-                                    <h3 className="font-semibold text-sm">{title}</h3>
-                                    <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
-                                </div>
+                                <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
                             </div>
                         ))}
                     </div>
-                    <div className="mt-14 space-y-6">
-                        <h3 className="text-center text-lg font-semibold">Leis e normas que guiam o sistema</h3>
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            {norms.map(({ icon: Icon, title, description }) => (
-                                <div key={title} className="rounded-xl border bg-card p-5 space-y-2">
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                                            <Icon className="size-4" aria-hidden="true" />
-                                        </div>
-                                        <h4 className="text-sm font-semibold">{title}</h4>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
-                                </div>
-                            ))}
+                    <p className="text-center text-sm">
+                        Tudo por escrito na{" "}
+                        <Link to="/politica-de-privacidade" className="font-medium underline underline-offset-4">
+                            política de privacidade
+                        </Link>{" "}
+                        e nos{" "}
+                        <Link to="/termos-de-uso" className="font-medium underline underline-offset-4">
+                            termos de uso
+                        </Link>
+                        .
+                    </p>
+                </div>
+            </LandingSection>
+
+            <LandingSection
+                tone="linen"
+                left={<PictureFrames className="mt-28 mr-3 h-44" />}
+                right={<HangingPlant className="ml-5 h-60" />}
+                shelf={
+                    <>
+                        <div className="flex items-end gap-1 sm:gap-3">
+                            <Armchair className="h-24 sm:h-36" />
+                            <FloorLamp className="h-36 sm:h-56" />
                         </div>
-                        <p className="text-center text-sm text-muted-foreground">
-                            Tudo por escrito na{" "}
-                            <Link to="/politica-de-privacidade" className="text-primary underline-offset-4 hover:underline">
-                                política de privacidade
-                            </Link>{" "}
-                            e nos{" "}
-                            <Link to="/termos-de-uso" className="text-primary underline-offset-4 hover:underline">
-                                termos de uso
-                            </Link>
-                            .
-                        </p>
-                    </div>
+                        <SideTable className="h-28 sm:h-40" />
+                    </>
+                }
+            >
+                <SectionHeading title="Perguntas frequentes">Dúvidas comuns antes de criar uma conta.</SectionHeading>
+                <div className="space-y-3">
+                    {faqItems.map((item) => (
+                        <FaqItem key={item.question} {...item} />
+                    ))}
                 </div>
-            </section>
-
-            <section className="border-t">
-                <div className="mx-auto max-w-5xl px-6 py-20">
-                    <div className="text-center mb-10">
-                        <h2 className="text-2xl font-bold tracking-tight mb-2">Perguntas frequentes</h2>
-                        <p className="text-muted-foreground">Dúvidas comuns antes de criar uma conta.</p>
-                    </div>
-                    <div className="space-y-3">
-                        {faqItems.map((item) => (
-                            <FaqItem key={item.question} {...item} />
-                        ))}
-                    </div>
-                </div>
-            </section>
-
+            </LandingSection>
         </>
     );
 }

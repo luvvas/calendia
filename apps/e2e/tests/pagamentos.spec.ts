@@ -1,8 +1,7 @@
-import { enableFlagFor, expect, test, trpc } from "./fixtures";
+import { disableFlagFor, expect, test, trpc } from "./fixtures";
 
 test("pagamentos: sessão concluída vira cobrança, é cobrada, paga e gera receita e recibo", async ({ page, context, psychologist }) => {
     await context.route("https://wa.me/**", (route) => route.fulfill({ status: 200, body: "whatsapp" }));
-    await enableFlagFor(page, "pagamentos");
     await trpc(page, "psychologist.updateProfile", {
         pixKey: "ana@pix.dev",
         cpf: "52998224725",
@@ -89,8 +88,12 @@ test("pagamentos: sessão concluída vira cobrança, é cobrada, paga e gera rec
 
 test("pagamentos desligado: sem aba A receber e /pagamentos cai no Financeiro comum", async ({ page, psychologist }) => {
     await trpc(page, "patient.create", { nome: `Sem Flag ${psychologist.email}` });
+    await disableFlagFor(page, "pagamentos");
+    const flagsLoaded = page.waitForResponse((response) => response.url().includes("featureFlags.list") && response.ok());
     await page.goto("/pagamentos");
     await expect(page).toHaveURL(/\/financeiro/);
+    await flagsLoaded;
+    await page.waitForLoadState("networkidle");
     await expect(page.getByRole("tab", { name: "Resumo", selected: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: "A receber" })).toHaveCount(0);
 });

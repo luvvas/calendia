@@ -66,7 +66,7 @@ export function LandingPage() {
                             <Link to="/login">Entrar</Link>
                         </Button>
                         <Button asChild size="sm">
-                            <Link to="/login?tab=register">Criar conta</Link>
+                            <Link to="/login?tab=register">Tenho convite</Link>
                         </Button>
                     </div>
                 </div>
@@ -76,18 +76,18 @@ export function LandingPage() {
             {tab === "funcionalidades" && <TabFuncionalidades />}
             {tab === "sobre" && <TabSobre />}
 
-            <footer className="border-t">
-                <div className="mx-auto max-w-5xl px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+            <footer className="bg-primary text-primary-foreground [--ring:var(--primary-foreground)] [&_:focus-visible]:outline-ring">
+                <div className="mx-auto max-w-5xl px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2">
                         <CalendiaMark className="size-6" />
-                        <CalendiaWordmark className="text-sm text-foreground" />
+                        <CalendiaWordmark className="text-sm text-primary-foreground" />
                     </div>
                     <div className="flex items-center gap-4">
                         <p>Gestão clínica para psicólogas brasileiras.</p>
-                        <Link to="/politica-de-privacidade" className="hover:text-foreground transition-colors">
+                        <Link to="/politica-de-privacidade" className="underline-offset-4 hover:underline">
                             Privacidade
                         </Link>
-                        <Link to="/termos-de-uso" className="hover:text-foreground transition-colors">
+                        <Link to="/termos-de-uso" className="underline-offset-4 hover:underline">
                             Termos
                         </Link>
                     </div>

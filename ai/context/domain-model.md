@@ -211,7 +211,7 @@ Business rule:
 
 ## Charge And Payment (billing)
 
-Tables `charge` and `payment` (migration `0023`), behind the `pagamentos` flag.
+Tables `charge` and `payment` (migration `0023`), behind the `pagamentos` flag (on for everyone since `0031`).
 
 - A charge is created when an appointment becomes `completed` and the patient has
   `valorSessao > 0`: one charge per appointment (unique `appointment_id`),

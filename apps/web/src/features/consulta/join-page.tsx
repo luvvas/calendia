@@ -3,8 +3,10 @@ import { useParams } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 import { useWebRtcCall } from "./hooks/use-webrtc-call";
 import { ConsultaRoom } from "./components/consulta-room";
+import { BrandScreen } from "@/components/brand/brand-screen";
+import { PageLoader } from "@/components/page-loader";
 import { Button } from "@/components/ui/button";
-import { Loader2, Video, AlertCircle } from "lucide-react";
+import { Video, AlertCircle } from "lucide-react";
 
 export function JoinPage() {
     const { token } = useParams<{ token: string }>();
@@ -47,11 +49,7 @@ export function JoinPage() {
     };
 
     if (isLoading) {
-        return (
-            <div className="flex h-svh items-center justify-center">
-                <Loader2 className="size-8 animate-spin text-muted-foreground" />
-            </div>
-        );
+        return <PageLoader />;
     }
 
     if (error || !data) {
@@ -60,11 +58,11 @@ export function JoinPage() {
             "Este link é inválido ou expirou. Solicite um novo link ao seu psicólogo.";
 
         return (
-            <div className="flex h-svh flex-col items-center justify-center gap-4 px-6 text-center">
+            <BrandScreen scenery>
                 <AlertCircle className="size-12 text-destructive" />
                 <h1 className="text-xl font-semibold">Link inválido</h1>
                 <p className="text-muted-foreground max-w-sm">{msg}</p>
-            </div>
+            </BrandScreen>
         );
     }
 
@@ -90,7 +88,7 @@ export function JoinPage() {
     }
 
     return (
-        <div className="flex h-svh flex-col items-center justify-center gap-6 px-6 text-center bg-background">
+        <BrandScreen scenery>
             <div className="flex flex-col items-center gap-3">
                 <div className="flex size-16 items-center justify-center rounded-full bg-primary/10">
                     <Video className="size-8 text-primary" />
@@ -111,6 +109,6 @@ export function JoinPage() {
                 <Video className="size-5" />
                 Entrar na consulta
             </Button>
-        </div>
+        </BrandScreen>
     );
 }

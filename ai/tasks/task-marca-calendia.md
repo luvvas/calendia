@@ -1,6 +1,7 @@
 # Task: Marca Calendia
 
-Status: in progress
+Status: review — ícones, prévia de link e telas prontos; restam as decisões da seção 4 e o
+que é fora do código (seção 6).
 
 ## Goal
 
@@ -52,24 +53,23 @@ e o que falta.
       `noreply@` descarta.
 - [x] Envio: Resend via SMTP, com DKIM, SPF e DMARC (`task-envio-de-email.md`).
 
-### 2. Ícones, instalação e compartilhamento
+### 2. Ícones e compartilhamento (feito em 22/12/2026)
 
-- [ ] Versão reduzida da logo (só a cabeça da flor) para 16–32 px; caule e folhas
-      somem no favicon.
-- [ ] `apple-touch-icon.png` (180 px) e `favicon.ico`/PNG 32 px de fallback.
-- [ ] Manifesto PWA (`name`, `short_name`, ícones 192/512, `theme_color`): a landing
-      promete "baixar o aplicativo".
-- [ ] Meta tags Open Graph (`og:title`, `og:description`, `og:image` 1200×630): é a
-      prévia que aparece quando o link é colado no WhatsApp.
+- [x] `favicon.svg` só com a cabeça da flor, para 16–32 px.
+- [x] `favicon.ico` (16/32/48) e `apple-touch-icon.png` (180 px).
+- [x] Manifesto PWA descartado (decisão do mantenedor em 22/12/2026): o app não precisa
+      ser instalável no celular. A resposta da landing cita só a instalação pelo menu do
+      navegador no computador, que não depende de manifesto.
+- [x] Open Graph no `index.html` com `og-image.png` (1200×630). O app é uma SPA: o link
+      da consulta enviado ao paciente mostra a mesma prévia.
 
-### 3. Telas que ainda não mostram a marca
+### 3. Telas que ainda não mostravam a marca (feito em 22/12/2026)
 
-- [ ] Sala de videochamada do paciente (`features/consulta/join-page.tsx`): é a única
-      tela que o paciente vê.
-- [ ] Páginas de erro e 404 (`components/route-error.tsx`) e o carregamento
-      (`components/page-loader.tsx`).
-- [ ] E-mails futuros (lembrete de sessão, convite de clínica, convite do beta):
-      reaproveitar o cabeçalho e as cores do e-mail de senha.
+- [x] Entrada da videochamada do paciente e link inválido (`features/consulta/join-page.tsx`).
+- [x] Página de erro (`components/route-error.tsx`) e carregamento
+      (`components/page-loader.tsx`). A 404 interna já mostra a logo no menu lateral.
+- [x] E-mail de lembrete de sessão já usa o cabeçalho da marca. Convites de clínica e do
+      beta ainda não existem; quando existirem, reaproveitar esse cabeçalho.
 
 ### 4. Decisões de design ainda abertas
 

@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ClipboardList, FileSignature } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { PaperFolder } from "@/components/brand/office-objects";
 import { HomePanel, MoreItems } from "./home-panel";
 
 export interface HomeUnsignedRecord {
@@ -29,6 +30,7 @@ export function UnsignedRecords({ records, hiddenCount, isLoading }: UnsignedRec
             isEmpty={records.length === 0}
             empty={{
                 icon: FileSignature,
+                art: <PaperFolder className="h-20" />,
                 title: "Tudo assinado",
                 description: "Registros clínicos em rascunho aparecem aqui até serem assinados.",
             }}

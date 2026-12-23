@@ -1,5 +1,6 @@
 import { Mail, Phone, CreditCard, Calendar, MapPin, Pencil, Trash2, Users, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Armchair } from "@/components/brand/office-objects";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import type { RouterOutputs } from "@/lib/trpc";
 
@@ -155,6 +156,7 @@ export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewPro
                 title: "Nenhum paciente encontrado",
                 description: "Não encontramos pacientes cadastrados no banco de dados. Cadastre um novo para começar.",
                 icon: Users,
+                art: <Armchair className="h-28" />,
             }}
         />
     );
