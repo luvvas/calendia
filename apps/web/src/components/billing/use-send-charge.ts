@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { buildChargeMessage, whatsAppUrl } from "./charge-message";
@@ -10,6 +11,7 @@ export interface SendChargeInput {
 }
 
 export function useSendCharge() {
+    const { t } = useTranslation("financeiro");
     const { data: me } = trpc.psychologist.me.useQuery();
 
     return (input: SendChargeInput) => {
@@ -23,10 +25,10 @@ export function useSendCharge() {
         });
         const url = whatsAppUrl(input.telefone, text);
         if (!url) {
-            toast.error("Cadastre o telefone do paciente para cobrar pelo WhatsApp.");
+            toast.error(t("charge.phoneRequired"));
             return;
         }
-        if (!me?.pixKey) toast.info("Cadastre sua chave Pix em Perfil → Recibos para enviar o Pix copia-e-cola junto.");
+        if (!me?.pixKey) toast.info(t("charge.pixKeyMissing"));
         window.open(url, "_blank", "noopener");
     };
 }

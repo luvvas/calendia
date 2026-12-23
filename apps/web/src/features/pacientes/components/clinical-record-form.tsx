@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { logger } from "@/lib/logger";
 import { Button } from "@/components/ui/button";
@@ -12,18 +13,20 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { TFunction } from "i18next";
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod/v3";
 
-const documentSchema = z.object({
-    title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
-    category: z.string().min(1, "Categoria é obrigatória"),
-    patientId: z.string().min(1, "Paciente é obrigatório"),
-});
+const createDocumentSchema = (t: TFunction<"pacientes">) =>
+    z.object({
+        title: z.string().min(3, t("recordForm.titleMin")),
+        category: z.string().min(1, t("recordForm.categoryRequired")),
+        patientId: z.string().min(1, t("recordForm.patientRequired")),
+    });
 
-type FormValues = z.infer<typeof documentSchema>;
+type FormValues = z.infer<ReturnType<typeof createDocumentSchema>>;
 
 export type ClinicalRecordFormValues = FormValues & { file?: File };
 
@@ -39,6 +42,8 @@ interface ClinicalRecordFormProps {
 }
 
 export function ClinicalRecordForm({ onSave, onCancel, patients, initialData }: ClinicalRecordFormProps) {
+    const { t } = useTranslation("pacientes");
+    const schema = useMemo(() => createDocumentSchema(t), [t]);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [pdfFile, setPdfFile] = useState<File | null>(null);
     const [fileError, setFileError] = useState<string | null>(null);
@@ -49,7 +54,7 @@ export function ClinicalRecordForm({ onSave, onCancel, patients, initialData }: 
         control,
         formState: { errors },
     } = useForm<FormValues>({
-        resolver: zodResolver(documentSchema),
+        resolver: zodResolver(schema),
         defaultValues: {
             title: initialData?.title || "",
             category: initialData?.category || "evolucao",
@@ -59,7 +64,7 @@ export function ClinicalRecordForm({ onSave, onCancel, patients, initialData }: 
 
     const onSubmit = async (data: FormValues) => {
         if (!initialData && !pdfFile) {
-            setFileError("Você precisa selecionar um arquivo PDF.");
+            setFileError(t("recordForm.pdfRequired"));
             return;
         }
 
@@ -81,32 +86,32 @@ export function ClinicalRecordForm({ onSave, onCancel, patients, initialData }: 
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 h-full pt-2">
             <div className="flex-1 space-y-4 overflow-y-auto px-1">
                 <div className="space-y-1.5">
-                    <Label htmlFor="title">Título do Documento</Label>
+                    <Label htmlFor="title">{t("recordForm.title")}</Label>
                     <Input
                         id="title"
-                        placeholder="Ex: Prontuário de Maio"
+                        placeholder={t("recordForm.titlePlaceholder")}
                         {...register("title")}
                     />
                     {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label htmlFor="category">Categoria</Label>
+                    <Label htmlFor="category">{t("recordForm.category")}</Label>
                     <Controller
                         name="category"
                         control={control}
                         render={({ field }) => (
                             <Select onValueChange={field.onChange} value={field.value}>
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Selecione a categoria" />
+                                    <SelectValue placeholder={t("recordForm.categoryPlaceholder")} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="evolucao">Evolução de Prontuário</SelectItem>
-                                    <SelectItem value="contrato">Contrato</SelectItem>
-                                    <SelectItem value="atestado">Atestado</SelectItem>
-                                    <SelectItem value="laudo">Laudo / Parecer</SelectItem>
-                                    <SelectItem value="documento_externo">Documento Externo</SelectItem>
-                                    <SelectItem value="outro">Outro</SelectItem>
+                                    <SelectItem value="evolucao">{t("recordForm.progressNote")}</SelectItem>
+                                    <SelectItem value="contrato">{t("recordForm.contract")}</SelectItem>
+                                    <SelectItem value="atestado">{t("recordForm.certificate")}</SelectItem>
+                                    <SelectItem value="laudo">{t("recordForm.report")}</SelectItem>
+                                    <SelectItem value="documento_externo">{t("recordForm.externalDocument")}</SelectItem>
+                                    <SelectItem value="outro">{t("recordForm.other")}</SelectItem>
                                 </SelectContent>
                             </Select>
                         )}
@@ -115,14 +120,14 @@ export function ClinicalRecordForm({ onSave, onCancel, patients, initialData }: 
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label htmlFor="patientId">Paciente Associado</Label>
+                    <Label htmlFor="patientId">{t("recordForm.patient")}</Label>
                     <Controller
                         name="patientId"
                         control={control}
                         render={({ field }) => (
                             <Select onValueChange={field.onChange} value={field.value || ""}>
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Selecione um paciente" />
+                                    <SelectValue placeholder={t("recordForm.patientPlaceholder")} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {patients.map((p) => (
@@ -149,11 +154,11 @@ export function ClinicalRecordForm({ onSave, onCancel, patients, initialData }: 
 
             <AppSheetFooter>
                 <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
-                    Cancelar
+                    {t("actions.cancel")}
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                    Salvar
+                    {t("actions.save")}
                 </Button>
             </AppSheetFooter>
         </form>

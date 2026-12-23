@@ -8,43 +8,47 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { validateWorkSchedule, type WorkSchedule } from "@/lib/work-schedule";
 import { formatCEP, formatCPF, formatCRP, formatPhone } from "@/utils/format";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { TFunction } from "i18next";
 import { Clock, Loader2, Mail, Palette, Receipt, Shield, User } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import * as z from "zod/v3";
 import { ReminderSettings } from "@/components/reminder-settings";
 import { ChangeEmailDialog } from "./change-email-dialog";
+import { LocaleSelect } from "@/components/locale-select";
 import { ProfileSecuritySection } from "./profile-security-section";
 import { HEX_RE, ProfileThemeFields } from "./profile-theme-fields";
 import { WorkScheduleEditor } from "./work-schedule-editor";
 
-const profileSchema = z.object({
-    name: z.string().min(3, "Nome completo é obrigatório"),
-    phone: z.string().optional().nullable(),
-    crp: z.string().optional().nullable(),
-    city: z.string().optional().nullable(),
-    pixKey: z.string().max(77, "A chave Pix tem no máximo 77 caracteres").optional().nullable(),
-    cpf: z
-        .string()
-        .optional()
-        .nullable()
-        .refine((v) => !v || v.replace(/\D/g, "").length === 11, "CPF inválido"),
-    addressZip: z.string().optional().nullable(),
-    addressStreet: z.string().max(120).optional().nullable(),
-    addressNumber: z.string().max(20).optional().nullable(),
-    addressComplement: z.string().max(60).optional().nullable(),
-    addressDistrict: z.string().max(60).optional().nullable(),
-    state: z
-        .string()
-        .optional()
-        .nullable()
-        .refine((v) => !v || /^[A-Za-z]{2}$/.test(v), "Use a sigla com 2 letras"),
-    reminderDefaultEnabled: z.boolean(),
-    reminderDefaultMinutesBefore: z.number().int().positive(),
-});
+const createProfileSchema = (t: TFunction<"perfil">) =>
+    z.object({
+        name: z.string().min(3, t("account.nameRequired")),
+        phone: z.string().optional().nullable(),
+        crp: z.string().optional().nullable(),
+        city: z.string().optional().nullable(),
+        pixKey: z.string().max(77, t("receipts.pixKeyMax")).optional().nullable(),
+        cpf: z
+            .string()
+            .optional()
+            .nullable()
+            .refine((v) => !v || v.replace(/\D/g, "").length === 11, t("receipts.cpfInvalid")),
+        addressZip: z.string().optional().nullable(),
+        addressStreet: z.string().max(120).optional().nullable(),
+        addressNumber: z.string().max(20).optional().nullable(),
+        addressComplement: z.string().max(60).optional().nullable(),
+        addressDistrict: z.string().max(60).optional().nullable(),
+        state: z
+            .string()
+            .optional()
+            .nullable()
+            .refine((v) => !v || /^[A-Za-z]{2}$/.test(v), t("receipts.stateInvalid")),
+        reminderDefaultEnabled: z.boolean(),
+        reminderDefaultMinutesBefore: z.number().int().positive(),
+    });
 
-type ProfileValues = z.infer<typeof profileSchema>;
+type ProfileValues = z.infer<ReturnType<typeof createProfileSchema>>;
 
 type Profile = NonNullable<RouterOutputs["psychologist"]["me"]>;
 
@@ -77,6 +81,7 @@ function validHex(value: string | undefined) {
 }
 
 export function ProfileForm({ onSuccess, onCancel }: ProfileFormProps) {
+    const { t } = useTranslation("perfil");
     const { data: profile, isLoading } = trpc.psychologist.me.useQuery();
 
     if (isLoading) {
@@ -90,7 +95,7 @@ export function ProfileForm({ onSuccess, onCancel }: ProfileFormProps) {
     if (!profile) {
         return (
             <p className="py-8 text-center text-sm text-muted-foreground">
-                Não foi possível carregar o perfil. Tente novamente.
+                {t("loadError")}
             </p>
         );
     }
@@ -99,6 +104,8 @@ export function ProfileForm({ onSuccess, onCancel }: ProfileFormProps) {
 }
 
 function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & { profile: Profile }) {
+    const { t } = useTranslation(["perfil", "common"]);
+    const schema = useMemo(() => createProfileSchema(t), [t]);
     const [themeConfig, setThemeConfig] = useState<ThemeConfig>(() => (profile.themeConfig ?? {}) as ThemeConfig);
     const [workSchedule, setWorkSchedule] = useState<WorkSchedule | null>(() => profile.workSchedule ?? null);
     const [activeTab, setActiveTab] = useState("perfil");
@@ -113,14 +120,14 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
             savedThemeRef.current = saved;
             previewingRef.current = false;
             applyTheme(saved);
-            toast.success("Perfil atualizado com sucesso!");
+            toast.success(t("updated"));
             utils.psychologist.me.invalidate();
             utils.appointment.freeSlots.invalidate();
             utils.appointment.checkSlot.invalidate();
             onSuccess?.();
         },
         onError: (err) => {
-            toast.error(`Erro ao atualizar perfil: ${err.message}`);
+            toast.error(t("updateError", { message: err.message }));
         },
     });
     const isSubmitting = updateMutation.isPending;
@@ -131,7 +138,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
     };
 
     const { register, control, handleSubmit, setValue, formState: { errors } } = useForm<ProfileValues>({
-        resolver: zodResolver(profileSchema),
+        resolver: zodResolver(schema),
         defaultValues: fromProfile(profile),
     });
     const [reminderDefaultEnabled, reminderDefaultMinutesBefore] = useWatch({
@@ -190,36 +197,36 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col w-full space-y-4">
                 <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 h-auto p-1 bg-muted/50">
                     <TabsTrigger value="perfil" className="min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-[10px] leading-tight xs:text-xs">
-                        <User className="h-4 w-4" /> Perfil
+                        <User className="h-4 w-4" /> {t("tabs.profile")}
                     </TabsTrigger>
                     <TabsTrigger value="recibos" className="min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-[10px] leading-tight xs:text-xs">
-                        <Receipt className="h-4 w-4" /> Recibos
+                        <Receipt className="h-4 w-4" /> {t("tabs.receipts")}
                     </TabsTrigger>
                     <TabsTrigger value="expediente" className="min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-[10px] leading-tight xs:text-xs">
-                        <Clock className="h-4 w-4" /> Expediente
+                        <Clock className="h-4 w-4" /> {t("tabs.schedule")}
                     </TabsTrigger>
                     <TabsTrigger value="customizacao" className="min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-[10px] leading-tight xs:text-xs">
-                        <Palette className="h-4 w-4" /> Customização
+                        <Palette className="h-4 w-4" /> {t("tabs.theme")}
                     </TabsTrigger>
                     <TabsTrigger value="seguranca" className="min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-[10px] leading-tight xs:text-xs">
-                        <Shield className="h-4 w-4" /> Segurança
+                        <Shield className="h-4 w-4" /> {t("tabs.security")}
                     </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="perfil" className="flex-1 space-y-4 overflow-y-auto px-1 pt-4">
                     <div className="space-y-2">
-                        <Label htmlFor="name">Nome Completo</Label>
-                        <Input id="name" {...register("name")} placeholder="Ex: Dr. João Silva" />
+                        <Label htmlFor="name">{t("account.name")}</Label>
+                        <Input id="name" {...register("name")} placeholder={t("account.namePlaceholder")} />
                         {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="account-email">E-mail de acesso</Label>
+                        <Label htmlFor="account-email">{t("account.email")}</Label>
                         <div className="flex gap-2">
                             <Input id="account-email" value={profile.email} readOnly className="bg-muted/50" />
                             <Button type="button" variant="outline" onClick={() => setEmailDialogOpen(true)}>
                                 <Mail className="mr-2 size-4" />
-                                Alterar
+                                {t("account.changeEmail")}
                             </Button>
                         </div>
                         <ChangeEmailDialog
@@ -229,8 +236,13 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                         />
                     </div>
 
+                    <div className="flex items-center justify-between rounded-lg border px-3 py-2">
+                        <Label htmlFor="locale">{t("common:language.label")}</Label>
+                        <LocaleSelect id="locale" />
+                    </div>
+
                     <div className="space-y-2">
-                        <Label htmlFor="crp">CRP</Label>
+                        <Label htmlFor="crp">{t("account.crp")}</Label>
                         <Controller
                             control={control}
                             name="crp"
@@ -243,7 +255,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                                     value={field.value ?? ""}
                                     onChange={(e) => field.onChange(formatCRP(e.target.value))}
                                     inputMode="numeric"
-                                    placeholder="Ex: 08/12345"
+                                    placeholder={t("account.crpPlaceholder")}
                                 />
                             )}
                         />
@@ -251,7 +263,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <Label htmlFor="phone">Telefone</Label>
+                            <Label htmlFor="phone">{t("account.phone")}</Label>
                             <Controller
                                 control={control}
                                 name="phone"
@@ -271,8 +283,8 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="city">Cidade</Label>
-                            <Input id="city" {...register("city")} placeholder="Sua Cidade" />
+                            <Label htmlFor="city">{t("account.city")}</Label>
+                            <Input id="city" {...register("city")} placeholder={t("account.cityPlaceholder")} />
                         </div>
                     </div>
 
@@ -281,14 +293,14 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                 <TabsContent value="recibos" className="flex-1 space-y-4 overflow-y-auto px-1 pt-4">
                     <div className="space-y-4">
                         <div>
-                            <p className="text-sm font-medium">Dados para recibos</p>
+                            <p className="text-sm font-medium">{t("receipts.title")}</p>
                             <p className="text-xs text-muted-foreground">
-                                Saem no recibo de pagamento. O CPF também é exigido no recibo do Receita Saúde.
+                                {t("receipts.description")}
                             </p>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label htmlFor="cpf">CPF</Label>
+                                <Label htmlFor="cpf">{t("receipts.cpf")}</Label>
                                 <Controller
                                     control={control}
                                     name="cpf"
@@ -308,7 +320,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                                 {errors.cpf && <p className="text-xs text-destructive">{errors.cpf.message}</p>}
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="addressZip">CEP</Label>
+                                <Label htmlFor="addressZip">{t("receipts.zip")}</Label>
                                 <Controller
                                     control={control}
                                     name="addressZip"
@@ -329,36 +341,36 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                         </div>
                         <div className="grid grid-cols-3 gap-4">
                             <div className="space-y-2 col-span-2">
-                                <Label htmlFor="addressStreet">Endereço do consultório</Label>
-                                <Input id="addressStreet" {...register("addressStreet")} placeholder="Rua, avenida..." />
+                                <Label htmlFor="addressStreet">{t("receipts.street")}</Label>
+                                <Input id="addressStreet" {...register("addressStreet")} placeholder={t("receipts.streetPlaceholder")} />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="addressNumber">Número</Label>
+                                <Label htmlFor="addressNumber">{t("receipts.number")}</Label>
                                 <Input id="addressNumber" {...register("addressNumber")} />
                             </div>
                         </div>
                         <div className="grid grid-cols-3 gap-4">
                             <div className="space-y-2">
-                                <Label htmlFor="addressComplement">Complemento</Label>
-                                <Input id="addressComplement" {...register("addressComplement")} placeholder="Sala, andar" />
+                                <Label htmlFor="addressComplement">{t("receipts.complement")}</Label>
+                                <Input id="addressComplement" {...register("addressComplement")} placeholder={t("receipts.complementPlaceholder")} />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="addressDistrict">Bairro</Label>
+                                <Label htmlFor="addressDistrict">{t("receipts.district")}</Label>
                                 <Input id="addressDistrict" {...register("addressDistrict")} />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="state">UF</Label>
-                                <Input id="state" {...register("state")} maxLength={2} placeholder="SP" className="uppercase" />
+                                <Label htmlFor="state">{t("receipts.state")}</Label>
+                                <Input id="state" {...register("state")} maxLength={2} placeholder={"SP"} className="uppercase" />
                                 {errors.state && <p className="text-xs text-destructive">{errors.state.message}</p>}
                             </div>
                         </div>
                     </div>
 
                     <div className="space-y-2 border-t pt-4">
-                        <Label htmlFor="pixKey">Chave Pix</Label>
-                        <Input id="pixKey" {...register("pixKey")} placeholder="CPF, e-mail, telefone ou chave aleatória" />
+                        <Label htmlFor="pixKey">{t("receipts.pixKey")}</Label>
+                        <Input id="pixKey" {...register("pixKey")} placeholder={t("receipts.pixKeyPlaceholder")} />
                         <p className="text-xs text-muted-foreground">
-                            Usada para gerar o Pix copia-e-cola nas cobranças enviadas aos pacientes.
+                            {t("receipts.pixKeyHint")}
                         </p>
                         {errors.pixKey && <p className="text-xs text-destructive">{errors.pixKey.message}</p>}
                     </div>
@@ -370,8 +382,8 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                     <div className="border-t pt-4">
                         <ReminderSettings
                             idPrefix="reminderDefault"
-                            title="Lembrete por e-mail em novos agendamentos"
-                            description="Valor inicial ao criar uma sessão. Dá para mudar em cada agendamento."
+                            title={t("reminder.title")}
+                            description={t("reminder.description")}
                             enabled={reminderDefaultEnabled}
                             minutesBefore={reminderDefaultMinutesBefore}
                             onEnabledChange={(v) => setValue("reminderDefaultEnabled", v, { shouldDirty: true })}
@@ -394,11 +406,11 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
 
             <AppSheetFooter>
                 <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
-                    Cancelar
+                    {t("cancel")}
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                    Salvar
+                    {t("save")}
                 </Button>
             </AppSheetFooter>
         </form>

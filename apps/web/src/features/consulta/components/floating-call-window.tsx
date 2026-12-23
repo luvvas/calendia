@@ -1,6 +1,7 @@
 import { MonitorX, UserRound } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 
 interface FloatingCallWindowProps {
@@ -10,6 +11,7 @@ interface FloatingCallWindowProps {
 }
 
 export function FloatingCallWindow({ target, remoteStream, onStopSharing }: FloatingCallWindowProps) {
+    const { t } = useTranslation("consulta");
     const videoRef = useRef<HTMLVideoElement>(null);
 
     useEffect(() => {
@@ -20,7 +22,7 @@ export function FloatingCallWindow({ target, remoteStream, onStopSharing }: Floa
         <div className="flex h-screen flex-col gap-2 bg-zinc-900 p-2 text-white">
             <div className="flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">
                 <span className="size-2 shrink-0 animate-pulse rounded-full bg-white" />
-                Você está compartilhando a tela
+                {t("sharing.active")}
             </div>
             <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg bg-zinc-950">
                 {remoteStream ? (
@@ -33,7 +35,7 @@ export function FloatingCallWindow({ target, remoteStream, onStopSharing }: Floa
             </div>
             <Button variant="destructive" onClick={onStopSharing} className="gap-2">
                 <MonitorX className="size-4" />
-                Parar de compartilhar
+                {t("sharing.stop")}
             </Button>
         </div>,
         target.document.body

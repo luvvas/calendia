@@ -47,8 +47,7 @@ describe("matchLocale", () => {
 describe("resolveLocale", () => {
     const pathname = "/inicio";
 
-    it("segue a ordem conta, escolha salva, navegador, português", () => {
-        expect(resolveLocale({ pathname, account: "es", stored: "en", browser: ["pt-BR"] })).toBe("es");
+    it("segue a ordem escolha salva, navegador, português", () => {
         expect(resolveLocale({ pathname, stored: "en", browser: ["es"] })).toBe("en");
         expect(resolveLocale({ pathname, browser: ["fr-FR", "es-AR"] })).toBe("es");
         expect(resolveLocale({ pathname, browser: ["fr-FR"] })).toBe("pt-BR");
@@ -56,12 +55,12 @@ describe("resolveLocale", () => {
     });
 
     it("ignora valor desconhecido e passa para o próximo", () => {
-        expect(resolveLocale({ pathname, account: "xx", stored: "en" })).toBe("en");
+        expect(resolveLocale({ pathname, stored: "xx", browser: ["en"] })).toBe("en");
     });
 
     it("mantém a entrada do paciente sempre em português", () => {
-        expect(resolveLocale({ pathname: "/consulta/entrar/abc", account: "en", stored: "es", browser: ["en"] })).toBe("pt-BR");
-        expect(resolveLocale({ pathname: "/consulta/123", account: "en" })).toBe("en");
+        expect(resolveLocale({ pathname: "/consulta/entrar/abc", stored: "es", browser: ["en"] })).toBe("pt-BR");
+        expect(resolveLocale({ pathname: "/consulta/123", stored: "en" })).toBe("en");
     });
 });
 

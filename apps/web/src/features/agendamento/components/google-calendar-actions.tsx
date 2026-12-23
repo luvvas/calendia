@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
 import { CalendarRange, ChevronDown, ListChecks, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +21,7 @@ import { GoogleSyncPeriodDialog } from "./google-sync-period-dialog";
 type Review = { id: number; pending: RouterOutputs["appointment"]["syncGoogle"]["pending"] };
 
 export function GoogleCalendarActions() {
+    const { t } = useTranslation("agendamento");
     const utils = trpc.useUtils();
     const { data: isConnectedGoogle } = trpc.appointment.isConnectedGoogle.useQuery();
     const [review, setReview] = useState<Review | null>(null);
@@ -47,13 +49,13 @@ export function GoogleCalendarActions() {
             window.location.href = url;
         } catch (err) {
             logger.error("Erro ao conectar o Google Agenda", err);
-            toast.error(`Erro ao conectar o Google Agenda: ${getErrorMessage(err)}`);
+            toast.error(t("google.connectError", { message: getErrorMessage(err) }));
             setIsConnecting(false);
         }
     }
 
     function disconnect() {
-        if (window.confirm("Desconectar a Agenda do Google? As sessões já importadas continuam na agenda.")) {
+        if (window.confirm(t("google.disconnectConfirm"))) {
             setReview(null);
             disconnectGoogle.mutate();
         }
@@ -72,7 +74,7 @@ export function GoogleCalendarActions() {
                         id="btn-sync-google"
                     >
                         <RefreshCw className={cn("size-4", isSyncing && "animate-spin")} />
-                        {isSyncing ? "Sincronizando..." : "Sincronizar Agenda"}
+                        {isSyncing ? t("google.syncing") : t("google.sync")}
                     </Button>
                     <DropdownMenu
                         onOpenChange={(open) => {
@@ -84,7 +86,7 @@ export function GoogleCalendarActions() {
                                 size="sm"
                                 variant="outline"
                                 className="rounded-l-none border-l-0 px-2"
-                                aria-label="Mais opções do Google Agenda"
+                                aria-label={t("google.moreOptions")}
                                 id="btn-google-menu"
                             >
                                 <ChevronDown className="size-4" />
@@ -94,12 +96,12 @@ export function GoogleCalendarActions() {
                             {review && review.pending.length > 0 && (
                                 <DropdownMenuItem onSelect={() => setReviewOpen(true)}>
                                     <ListChecks />
-                                    Revisar eventos pendentes
+                                    {t("google.reviewPending")}
                                 </DropdownMenuItem>
                             )}
                             <DropdownMenuItem onSelect={() => setPeriodOpen(true)}>
                                 <CalendarRange />
-                                Período da sincronização
+                                {t("syncPeriod.title")}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
@@ -108,7 +110,7 @@ export function GoogleCalendarActions() {
                                 disabled={disconnectGoogle.isPending}
                             >
                                 <Unplug />
-                                Desconectar Google Agenda
+                                {t("google.disconnect")}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -138,7 +140,7 @@ export function GoogleCalendarActions() {
                 id="btn-connect-google"
             >
                 <RefreshCw className={cn("size-4", isConnecting && "animate-spin")} />
-                Conectar Agenda do Google
+                {t("google.connect")}
             </Button>
         );
     }

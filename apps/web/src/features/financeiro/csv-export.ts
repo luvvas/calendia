@@ -1,5 +1,6 @@
 import Papa from "papaparse";
 import { endOfMonth, isValid, parse, startOfMonth } from "date-fns";
+import { i18n } from "@/i18n";
 
 export interface ExportableTransaction {
     type: string;
@@ -11,21 +12,20 @@ export interface ExportableTransaction {
     patientNome: string | null;
 }
 
-export const FINANCIAL_CSV_HEADERS = [
-    "Data",
-    "Descrição",
-    "Categoria",
-    "Paciente",
-    "Situação",
-    "Entrada",
-    "Saída",
-    "Saldo",
+const FINANCIAL_CSV_COLUMNS = [
+    "date",
+    "description",
+    "category",
+    "patient",
+    "status",
+    "income",
+    "expense",
+    "balance",
 ] as const;
 
-const STATUS_LABELS: Record<string, string> = {
-    paid: "Pago",
-    pending: "Pendente",
-};
+function statusLabel(status: string): string {
+    return status === "paid" || status === "pending" ? i18n.t(`financeiro:csv.${status}`) : status;
+}
 
 const CSV_DATE = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 
@@ -79,7 +79,7 @@ export function buildFinancialCsv(transactions: readonly ExportableTransaction[]
             safeText(tx.description),
             safeText(tx.category),
             safeText(tx.patientNome),
-            STATUS_LABELS[tx.status] ?? tx.status,
+            statusLabel(tx.status),
             isIncome ? formatCsvAmount(cents) : "",
             isExpense ? formatCsvAmount(cents) : "",
             "",
@@ -87,7 +87,7 @@ export function buildFinancialCsv(transactions: readonly ExportableTransaction[]
     });
 
     rows.push([
-        "Totais",
+        i18n.t("financeiro:csv.totals"),
         "",
         "",
         "",
@@ -98,7 +98,7 @@ export function buildFinancialCsv(transactions: readonly ExportableTransaction[]
     ]);
 
     const body = Papa.unparse(
-        { fields: [...FINANCIAL_CSV_HEADERS], data: rows },
+        { fields: FINANCIAL_CSV_COLUMNS.map((column) => i18n.t(`financeiro:csv.${column}`)), data: rows },
         { delimiter: ";", newline: "\r\n" }
     );
     return `\uFEFF${body}`;

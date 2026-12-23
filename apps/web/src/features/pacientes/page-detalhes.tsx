@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSheet } from "@/components/layout/app-sheet";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ const PatientBillingActions = lazy(() =>
 );
 
 export function PatientDetailsPage() {
+    const { t } = useTranslation("pacientes");
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const [isSheetOpen, setSheetOpen] = useState(false);
@@ -41,12 +43,12 @@ export function PatientDetailsPage() {
 
     const createMutation = trpc.clinicalRecord.create.useMutation({
         onSuccess: () => {
-            toast.success("Registro criado com sucesso!");
+            toast.success(t("details.recordCreated"));
             utils.clinicalRecord.invalidate();
             setSheetOpen(false);
         },
         onError: (err) => {
-            toast.error(`Erro ao criar: ${err.message}`);
+            toast.error(t("details.recordCreateError", { message: err.message }));
         },
     });
     const prepareUploadMutation = trpc.clinicalRecord.prepareUpload.useMutation();
@@ -89,9 +91,9 @@ export function PatientDetailsPage() {
     if (!patient) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-                <h2 className="text-xl font-semibold mb-2">Paciente não encontrado</h2>
-                <p className="text-muted-foreground mb-4">O paciente que você está procurando não existe ou foi removido.</p>
-                <Button onClick={() => navigate("/pacientes")}>Voltar para Pacientes</Button>
+                <h2 className="text-xl font-semibold mb-2">{t("details.notFoundTitle")}</h2>
+                <p className="text-muted-foreground mb-4">{t("details.notFoundDescription")}</p>
+                <Button onClick={() => navigate("/pacientes")}>{t("details.backToList")}</Button>
             </div>
         );
     }
@@ -102,17 +104,17 @@ export function PatientDetailsPage() {
         <div className="flex flex-col flex-1 h-full">
             <AppHeader
                 title={patient.nome}
-                description="Prontuário do paciente"
+                description={t("details.description")}
                 icon={ClipboardList}
                 actions={
                     <div className="flex items-center gap-2">
                         <Button variant="outline" size="sm" onClick={() => navigate("/pacientes")} className="gap-2">
-                            <ArrowLeft className="w-4 h-4" /> Voltar
+                            <ArrowLeft className="w-4 h-4" /> {t("actions.back")}
                         </Button>
                         {currentTab === "prontuario" ? (
                             <Button size="sm" onClick={() => setSheetOpen(true)} className="gap-1.5">
                                 <Plus className="size-4" />
-                                Novo Registro
+                                {t("details.newRecord")}
                             </Button>
                         ) : (
                             <Suspense fallback={null}>
@@ -127,8 +129,8 @@ export function PatientDetailsPage() {
                 {paymentsEnabled ? (
                     <Tabs value={currentTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0 gap-4">
                         <TabsList className="grid w-full max-w-xs grid-cols-2">
-                            <TabsTrigger value="prontuario">Prontuário</TabsTrigger>
-                            <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
+                            <TabsTrigger value="prontuario">{t("details.tabRecords")}</TabsTrigger>
+                            <TabsTrigger value="financeiro">{t("details.tabFinances")}</TabsTrigger>
                         </TabsList>
                         <TabsContent value="prontuario" className="flex-1 min-h-0 overflow-hidden outline-none">
                             <PatientTimeline patientId={patient.id} />
@@ -151,7 +153,7 @@ export function PatientDetailsPage() {
             <AppSheet
                 open={isSheetOpen}
                 onOpenChange={setSheetOpen}
-                title="Novo Registro"
+                title={t("details.newRecord")}
             >
                 <ClinicalRecordForm
                     onSave={handleSave}

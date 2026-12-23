@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
     Tooltip,
     TooltipTrigger,
@@ -5,7 +6,7 @@ import {
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { CalendarClock, Clock, DoorOpen, Repeat } from "lucide-react";
 import type { Appointment } from "../types";
-import { APPOINTMENT_TYPE_LABELS } from "../types";
+import { APPOINTMENT_TYPE_LABEL_KEYS } from "../types";
 import { isVideoCallAvailable } from "../lib/time";
 import { StatusBadge } from "./status-badge";
 import { VideoCallButton } from "./video-call-button";
@@ -24,6 +25,7 @@ const TYPE_DOT_COLORS: Record<Appointment["type"], string> = {
 };
 
 export function AppointmentCard({ appointment, compact }: AppointmentCardProps) {
+    const { t } = useTranslation("agendamento");
     const isOthers = !appointment.isMine;
     const canStartVideo =
         appointment.sessionType === "online" &&
@@ -81,11 +83,11 @@ export function AppointmentCard({ appointment, compact }: AppointmentCardProps) 
                 <button
                     type="button"
                     data-reschedule-id={appointment.id}
-                    aria-label={`Remarcar a sessão de ${appointment.patient.name}`}
+                    aria-label={t("actions.rescheduleFor", { name: appointment.patient.name })}
                     className="mt-2 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
                     <CalendarClock className="size-3" />
-                    Remarcar
+                    {t("actions.reschedule")}
                 </button>
             )}
 
@@ -105,6 +107,7 @@ interface AppointmentDetailsProps {
 }
 
 function AppointmentDetails({ appointment, isOthers, clampNotes }: AppointmentDetailsProps) {
+    const { t } = useTranslation("agendamento");
     return (
         <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-3">
@@ -113,10 +116,10 @@ function AppointmentDetails({ appointment, isOthers, clampNotes }: AppointmentDe
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`size-1.5 shrink-0 rounded-full ${TYPE_DOT_COLORS[appointment.type]}`} />
-                <p className="text-xs text-muted-foreground">{APPOINTMENT_TYPE_LABELS[appointment.type]}</p>
+                <p className="text-xs text-muted-foreground">{t(APPOINTMENT_TYPE_LABEL_KEYS[appointment.type])}</p>
                 {isOthers && appointment.psychologist && (
                     <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium leading-none text-primary">
-                        Psi: {appointment.psychologist.name}
+                        {t("card.psychologist", { name: appointment.psychologist.name })}
                     </span>
                 )}
             </div>
@@ -134,7 +137,7 @@ function AppointmentDetails({ appointment, isOthers, clampNotes }: AppointmentDe
                 {appointment.isRecurring && (
                     <span className="flex items-center gap-1 text-primary/70">
                         <Repeat className="size-3" />
-                        Semanal
+                        {t("card.weekly")}
                     </span>
                 )}
             </div>

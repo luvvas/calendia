@@ -17,6 +17,7 @@ import {
     SidebarSeparator,
     SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { loadWith } from "@/i18n";
 import { useSession } from "@/lib/auth-client";
 import { signOutAndReset } from "@/lib/session";
 import {
@@ -37,7 +38,7 @@ import { preloadRoute } from "@/route-modules";
 import { FeedbackDialog } from "./feedback-dialog";
 import { SidebarResizeRail } from "./sidebar-resize-rail";
 
-const ProfileForm = lazy(() => import("./profile-form").then((m) => ({ default: m.ProfileForm })));
+const ProfileForm = lazy(() => loadWith(["perfil", "auth"], () => import("./profile-form")).then((m) => ({ default: m.ProfileForm })));
 
 const NAV_ITEMS = [
     {

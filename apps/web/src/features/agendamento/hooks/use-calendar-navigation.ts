@@ -1,12 +1,12 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import type { ViewMode } from "../components/calendar-dashboard";
-import { DAY_LABEL_FORMAT, DAY_MONTH_SHORT_FORMAT, MONTH_LABEL_FORMAT, getMonday } from "../lib/dates";
+import { formatDay, formatDayMonthShort, formatMonth, getMonday } from "../lib/dates";
 
 function formatWeekRange(date: Date): string {
     const monday = getMonday(date);
     const sunday = new Date(monday);
     sunday.setDate(monday.getDate() + 6);
-    return `${DAY_MONTH_SHORT_FORMAT.format(monday)} — ${DAY_MONTH_SHORT_FORMAT.format(sunday)}`;
+    return `${formatDayMonthShort(monday)} — ${formatDayMonthShort(sunday)}`;
 }
 
 function formatDateLabel(date: Date, view: ViewMode): string {
@@ -14,9 +14,9 @@ function formatDateLabel(date: Date, view: ViewMode): string {
         case "semana":
             return formatWeekRange(date);
         case "mes":
-            return MONTH_LABEL_FORMAT.format(date);
+            return formatMonth(date);
         case "dia":
-            return DAY_LABEL_FORMAT.format(date);
+            return formatDay(date);
     }
 }
 
@@ -40,7 +40,7 @@ export function useCalendarNavigation(initialView: ViewMode = "semana") {
     const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
     const [view, setView] = useState<ViewMode>(initialView);
 
-    const dateLabel = useMemo(() => formatDateLabel(selectedDate, view), [selectedDate, view]);
+    const dateLabel = formatDateLabel(selectedDate, view);
 
     const navigate = useCallback(
         (direction: -1 | 1) => setSelectedDate((prev) => shiftDate(prev, view, direction)),

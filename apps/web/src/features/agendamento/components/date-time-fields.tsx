@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Controller, type Control, type FieldErrors } from "react-hook-form";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/date-picker";
@@ -14,10 +15,11 @@ interface DateTimeFieldsProps {
 }
 
 export function DateTimeFields({ control, errors, disabled, onStartChange, onEndChange }: DateTimeFieldsProps) {
+    const { t } = useTranslation("agendamento");
     return (
         <>
             <div className="grid gap-2">
-                <Label htmlFor="date">Data</Label>
+                <Label htmlFor="date">{t("form.date")}</Label>
                 <Controller
                     name="date"
                     control={control}
@@ -29,7 +31,7 @@ export function DateTimeFields({ control, errors, disabled, onStartChange, onEnd
             </div>
             <div className="grid grid-cols-2 gap-3">
                 <div className="grid gap-2">
-                    <Label htmlFor="startTime">Início</Label>
+                    <Label htmlFor="startTime">{t("form.start")}</Label>
                     <Controller
                         name="startTime"
                         control={control}
@@ -45,7 +47,7 @@ export function DateTimeFields({ control, errors, disabled, onStartChange, onEnd
                     <FieldError message={errors.startTime?.message} />
                 </div>
                 <div className="grid gap-2">
-                    <Label htmlFor="endTime">Fim</Label>
+                    <Label htmlFor="endTime">{t("form.end")}</Label>
                     <Controller
                         name="endTime"
                         control={control}

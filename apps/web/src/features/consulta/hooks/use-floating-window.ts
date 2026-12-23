@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { i18n } from "@/i18n";
 import { getDocumentPictureInPicture } from "../lib/browser-apis";
 
 const FLOATING_SIZE = { width: 320, height: 280 };
@@ -35,7 +36,7 @@ export function useFloatingWindow() {
         if (!api) return false;
         if (api.window) return true;
         const win = await api.requestWindow(FLOATING_SIZE);
-        win.document.title = "Calendia · consulta";
+        win.document.title = i18n.t("consulta:sharing.windowTitle");
         copyStyles(win.document);
         win.addEventListener("pagehide", () => setFloatingWindow(null), { once: true });
         setFloatingWindow(win);

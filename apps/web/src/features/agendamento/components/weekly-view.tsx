@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
     DndContext,
@@ -12,7 +13,7 @@ import {
     type DragStartEvent,
 } from "@dnd-kit/core";
 import type { Appointment } from "../types";
-import { dayKey, getMonday, isSameDay, MONTH_SHORT_FORMAT } from "../lib/dates";
+import { dayKey, getMonday, formatMonthShort, isSameDay, WEEKDAY_KEYS } from "../lib/dates";
 import { cn } from "@/lib/utils";
 import { AppointmentCard } from "./appointment-card";
 
@@ -61,27 +62,12 @@ function DayColumn({ id, date, className, onClick, children }: {
     );
 }
 
-const WEEKDAY_NAMES = [
-    "Segunda",
-    "Terça",
-    "Quarta",
-    "Quinta",
-    "Sexta",
-    "Sábado",
-    "Domingo",
-];
-
-const WEEKDAY_SHORT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
-
 function formatDayNumber(date: Date): string {
     return date.getDate().toString().padStart(2, "0");
 }
 
-function formatMonthShort(date: Date): string {
-    return MONTH_SHORT_FORMAT.format(date).replace(".", "");
-}
-
 export function WeeklyView({ appointments, selectedDate, onDayClick, onMove }: WeeklyViewProps) {
+    const { t } = useTranslation("agendamento");
     const [dragging, setDragging] = useState<Appointment | null>(null);
     const lastDragEnd = useRef(0);
     const sensors = useSensors(
@@ -148,7 +134,7 @@ export function WeeklyView({ appointments, selectedDate, onDayClick, onMove }: W
             onDragCancel={() => setDragging(null)}
             accessibility={{
                 screenReaderInstructions: {
-                    draggable: "Para remarcar sem arrastar, use o botão Remarcar do cartão.",
+                    draggable: t("calendar.dragHint"),
                 },
             }}
         >
@@ -203,9 +189,9 @@ export function WeeklyView({ appointments, selectedDate, onDayClick, onMove }: W
                                             }`}
                                     >
                                         <span className="hidden sm:inline">
-                                            {WEEKDAY_NAMES[i]}
+                                            {t(`weekdays.long.${WEEKDAY_KEYS[i]}`)}
                                         </span>
-                                        <span className="sm:hidden">{WEEKDAY_SHORT[i]}</span>
+                                        <span className="sm:hidden">{t(`weekdays.short.${WEEKDAY_KEYS[i]}`)}</span>
                                     </p>
                                     <p className="text-[10px] text-muted-foreground capitalize">
                                         {formatMonthShort(day)}
@@ -230,7 +216,7 @@ export function WeeklyView({ appointments, selectedDate, onDayClick, onMove }: W
                                 ) : (
                                     <div className="flex-1 flex items-center justify-center">
                                         <p className="text-xs text-muted-foreground/40 select-none">
-                                            Sem sessões
+                                            {t("calendar.noSessions")}
                                         </p>
                                     </div>
                                 )}

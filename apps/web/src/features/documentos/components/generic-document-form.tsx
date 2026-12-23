@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,18 +14,20 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { logger } from "@/lib/logger";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { TFunction } from "i18next";
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod/v3";
 
-const genericDocumentSchema = z.object({
-    title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
-    type: z.string().min(1, "Tipo é obrigatório"),
-    isTemplate: z.boolean(),
-});
+const createGenericDocumentSchema = (t: TFunction<"documentos">) =>
+    z.object({
+        title: z.string().min(3, t("form.titleMin")),
+        type: z.string().min(1, t("form.categoryRequired")),
+        isTemplate: z.boolean(),
+    });
 
-type FormValues = z.infer<typeof genericDocumentSchema>;
+type FormValues = z.infer<ReturnType<typeof createGenericDocumentSchema>>;
 
 export type GenericDocumentFormValues = FormValues & { file?: File };
 
@@ -39,6 +42,8 @@ interface GenericDocumentFormProps {
 }
 
 export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDocumentFormProps) {
+    const { t } = useTranslation("documentos");
+    const schema = useMemo(() => createGenericDocumentSchema(t), [t]);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [pdfFile, setPdfFile] = useState<File | null>(null);
     const [fileError, setFileError] = useState<string | null>(null);
@@ -49,7 +54,7 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
         control,
         formState: { errors },
     } = useForm<FormValues>({
-        resolver: zodResolver(genericDocumentSchema),
+        resolver: zodResolver(schema),
         defaultValues: {
             title: initialData?.title || "",
             type: initialData?.type || "outro",
@@ -59,7 +64,7 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
 
     const onSubmit = async (data: FormValues) => {
         if (!initialData && !pdfFile) {
-            setFileError("Você precisa selecionar um arquivo PDF para armazenamento.");
+            setFileError(t("form.pdfRequired"));
             return;
         }
 
@@ -80,30 +85,30 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 h-full pt-2">
             <div className="flex-1 space-y-4 overflow-y-auto px-1">
                 <div className="space-y-1.5">
-                    <Label htmlFor="title">Título do Arquivo</Label>
+                    <Label htmlFor="title">{t("form.title")}</Label>
                     <Input
                         id="title"
-                        placeholder="Ex: Contrato de Prestação de Serviços V1"
+                        placeholder={t("form.titlePlaceholder")}
                         {...register("title")}
                     />
                     {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label htmlFor="type">Categoria</Label>
+                    <Label htmlFor="type">{t("form.category")}</Label>
                     <Controller
                         name="type"
                         control={control}
                         render={({ field }) => (
                             <Select onValueChange={field.onChange} value={field.value}>
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Selecione a categoria" />
+                                    <SelectValue placeholder={t("form.categoryPlaceholder")} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="contrato">Contrato</SelectItem>
-                                    <SelectItem value="materiais">Material de Divulgação</SelectItem>
-                                    <SelectItem value="formulario">Formulário</SelectItem>
-                                    <SelectItem value="outro">Outro</SelectItem>
+                                    <SelectItem value="contrato">{t("form.contract")}</SelectItem>
+                                    <SelectItem value="materiais">{t("form.material")}</SelectItem>
+                                    <SelectItem value="formulario">{t("form.form")}</SelectItem>
+                                    <SelectItem value="outro">{t("form.other")}</SelectItem>
                                 </SelectContent>
                             </Select>
                         )}
@@ -114,7 +119,7 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
                 <div className="flex items-center justify-between rounded-lg pr-3">
                     <div className="space-y-0.5">
                         <Label htmlFor="isTemplate" className="text-sm font-medium">
-                            Modelo
+                            {t("form.template")}
                         </Label>
                     </div>
                     <Controller
@@ -131,10 +136,10 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
                 </div>
 
                 <PdfFileField
-                    label="Arquivo PDF"
+                    label={t("form.pdf")}
                     file={pdfFile}
                     error={fileError}
-                    hint={initialData ? "Deixe vazio para manter o arquivo salvo." : undefined}
+                    hint={initialData ? t("form.keepFileHint") : undefined}
                     onChange={(file, error) => {
                         setPdfFile(file);
                         setFileError(error);
@@ -144,11 +149,11 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
 
             <AppSheetFooter>
                 <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
-                    Cancelar
+                    {t("actions.cancel")}
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                    Salvar
+                    {t("actions.save")}
                 </Button>
             </AppSheetFooter>
         </form>

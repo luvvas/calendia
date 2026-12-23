@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Cake, Phone } from "lucide-react";
 import { CalendulaVase } from "@/components/brand/office-objects";
 import { HomePanel, MoreItems } from "./home-panel";
@@ -17,24 +19,25 @@ interface BirthdaysProps {
     hiddenCount: number;
 }
 
-function whenLabel(daysUntil: number, dayMonth: string) {
-    if (daysUntil === 0) return "Hoje";
-    if (daysUntil === 1) return "Amanhã";
+function whenLabel(daysUntil: number, dayMonth: string, t: TFunction<"inicio">) {
+    if (daysUntil === 0) return t("birthdays.today");
+    if (daysUntil === 1) return t("birthdays.tomorrow");
     return dayMonth;
 }
 
 export function Birthdays({ birthdays, hiddenCount, isLoading }: BirthdaysProps) {
+    const { t } = useTranslation("inicio");
     return (
         <HomePanel
             isLoading={isLoading}
-            title="Aniversariantes"
-            description="Pacientes que fazem aniversário nos próximos 30 dias."
+            title={t("birthdays.title")}
+            description={t("birthdays.description")}
             isEmpty={birthdays.length === 0}
             empty={{
                 icon: Cake,
                 art: <CalendulaVase className="h-20" />,
-                title: "Nenhum aniversário por perto",
-                description: "Pacientes com data de nascimento cadastrada aparecem aqui.",
+                title: t("birthdays.emptyTitle"),
+                description: t("birthdays.emptyDescription"),
             }}
         >
             <ul className="flex-1 divide-y">
@@ -55,15 +58,15 @@ export function Birthdays({ birthdays, hiddenCount, isLoading }: BirthdaysProps)
                                         <Phone className="size-3.5" /> {b.telefone}
                                     </>
                                 ) : (
-                                    "Sem telefone"
+                                    t("birthdays.noPhone")
                                 )}
                             </p>
                         </div>
                         <div className="shrink-0 text-right">
                             <p className={`text-xs font-semibold ${b.daysUntil === 0 ? "text-rose-600" : "text-foreground"}`}>
-                                {whenLabel(b.daysUntil, b.dayMonth)}
+                                {whenLabel(b.daysUntil, b.dayMonth, t)}
                             </p>
-                            <p className="text-xs text-muted-foreground">{b.turningAge} anos</p>
+                            <p className="text-xs text-muted-foreground">{t("birthdays.age", { count: b.turningAge })}</p>
                         </div>
                     </li>
                 ))}

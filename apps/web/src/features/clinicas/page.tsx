@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { AppHeader } from "@/components/layout/app-header";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { toast } from "sonner";
 import { logger } from "@/lib/logger";
 
 export function ClinicasPage() {
+    const { t } = useTranslation("clinicas");
     const [isSheetOpen, setSheetOpen] = useState(false);
     const [editingClinic, setEditingClinic] = useState<Clinic | null>(null);
 
@@ -24,55 +26,55 @@ export function ClinicasPage() {
 
     const acceptInviteMutation = trpc.clinic.acceptInvite.useMutation({
         onSuccess: () => {
-            toast.success("Convite aceito. A clínica foi adicionada à sua lista.");
+            toast.success(t("invites.accepted"));
             invalidateClinicData();
         },
-        onError: (err) => toast.error(`Erro ao aceitar convite: ${err.message}`),
+        onError: (err) => toast.error(t("invites.acceptError", { message: err.message })),
     });
 
     const declineInviteMutation = trpc.clinic.declineInvite.useMutation({
         onSuccess: () => {
-            toast.success("Convite recusado.");
+            toast.success(t("invites.declined"));
             invalidateClinicData();
         },
-        onError: (err) => toast.error(`Erro ao recusar convite: ${err.message}`),
+        onError: (err) => toast.error(t("invites.declineError", { message: err.message })),
     });
 
     const leaveMutation = trpc.clinic.leave.useMutation({
         onSuccess: () => {
-            toast.success("Você saiu da clínica.");
+            toast.success(t("toasts.left"));
             invalidateClinicData();
         },
-        onError: (err) => toast.error(`Erro ao sair da clínica: ${err.message}`),
+        onError: (err) => toast.error(t("toasts.leaveError", { message: err.message })),
     });
 
     const createMutation = trpc.clinic.create.useMutation({
         onSuccess: () => {
-            toast.success("Clínica cadastrada com sucesso!");
+            toast.success(t("toasts.created"));
             invalidateClinicData();
         },
         onError: (err) => {
-            toast.error(`Erro ao cadastrar clínica: ${err.message}`);
+            toast.error(t("toasts.createError", { message: err.message }));
         },
     });
 
     const updateMutation = trpc.clinic.update.useMutation({
         onSuccess: () => {
-            toast.success("Clínica atualizada com sucesso!");
+            toast.success(t("toasts.updated"));
             invalidateClinicData();
         },
         onError: (err) => {
-            toast.error(`Erro ao atualizar clínica: ${err.message}`);
+            toast.error(t("toasts.updateError", { message: err.message }));
         },
     });
 
     const deleteMutation = trpc.clinic.delete.useMutation({
         onSuccess: () => {
-            toast.success("Clínica excluída com sucesso!");
+            toast.success(t("toasts.deleted"));
             invalidateClinicData();
         },
         onError: (err) => {
-            toast.error(`Erro ao excluir clínica: ${err.message}`);
+            toast.error(t("toasts.deleteError", { message: err.message }));
         },
     });
 
@@ -112,7 +114,7 @@ export function ClinicasPage() {
     };
 
     const handleDeleteClinic = async (id: string, name: string) => {
-        if (window.confirm(`Deseja realmente excluir a clínica "${name}"? Todos os vínculos serão apagados.`)) {
+        if (window.confirm(t("page.confirmDelete", { name }))) {
             try {
                 await deleteMutation.mutateAsync({ id });
             } catch (error) {
@@ -122,7 +124,7 @@ export function ClinicasPage() {
     };
 
     const handleLeaveClinic = (id: string, name: string) => {
-        if (window.confirm(`Sair da clínica "${name}"? Você deixa de ver as sessões marcadas nas salas dela e não pode mais reservar salas. As sessões que você já marcou nas salas continuam reservadas.`)) {
+        if (window.confirm(t("page.confirmLeave", { name }))) {
             leaveMutation.mutate({ clinicId: id });
         }
     };
@@ -146,8 +148,8 @@ export function ClinicasPage() {
     return (
         <>
             <AppHeader
-                title="Clínicas"
-                description="Gerencie os cadastros de suas clínicas de psicologia e seus respectivos profissionais."
+                title={t("page.title")}
+                description={t("page.description")}
                 icon={Building2}
                 actions={
                     <div className="flex items-center gap-2">
@@ -161,7 +163,7 @@ export function ClinicasPage() {
                             id="btn-new-clinic"
                         >
                             <Plus className="size-4" />
-                            Nova Clínica
+                            {t("page.newClinic")}
                         </Button>
                     </div>
                 }
@@ -173,9 +175,9 @@ export function ClinicasPage() {
                         {pendingInvites.map((invite) => (
                             <div key={invite.clinicId} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
                                 <div>
-                                    <p className="font-medium">Convite para a clínica {invite.name}</p>
+                                    <p className="font-medium">{t("invites.title", { name: invite.name })}</p>
                                     <p className="text-xs text-muted-foreground">
-                                        {invite.city}. Ao aceitar, você pode reservar as salas da clínica. As sessões marcadas nas salas aparecem para os membros (só horário e psicóloga, sem dados de pacientes).
+                                        {t("invites.description", { city: invite.city })}
                                     </p>
                                 </div>
                                 <div className="flex gap-2">
@@ -185,7 +187,7 @@ export function ClinicasPage() {
                                         disabled={acceptInviteMutation.isPending}
                                         onClick={() => acceptInviteMutation.mutate({ clinicId: invite.clinicId })}
                                     >
-                                        <Check className="size-4" /> Aceitar
+                                        <Check className="size-4" /> {t("invites.accept")}
                                     </Button>
                                     <Button
                                         size="sm"
@@ -194,7 +196,7 @@ export function ClinicasPage() {
                                         disabled={declineInviteMutation.isPending}
                                         onClick={() => declineInviteMutation.mutate({ clinicId: invite.clinicId })}
                                     >
-                                        <X className="size-4" /> Recusar
+                                        <X className="size-4" /> {t("invites.decline")}
                                     </Button>
                                 </div>
                             </div>
@@ -219,7 +221,7 @@ export function ClinicasPage() {
                     setSheetOpen(open);
                     if (!open) setEditingClinic(null);
                 }}
-                title={activeEditingClinic ? "Editar Clínica" : "Nova Clínica"}
+                title={activeEditingClinic ? t("page.editClinic") : t("page.newClinic")}
             >
                 <NewClinicForm
                     key={activeEditingClinic ? activeEditingClinic.id : "new"}

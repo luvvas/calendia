@@ -1,5 +1,7 @@
 import { AppSheetFooter } from "@/components/layout/app-sheet";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useLocation } from "react-router-dom";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,24 +14,22 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
-    { value: "confuso", label: "Está confuso" },
-    { value: "nao_funciona", label: "Não funciona" },
-    { value: "sugestao", label: "Sugestão" },
-    { value: "outro", label: "Outro" },
+    { value: "confuso", labelKey: "feedback.confusing" },
+    { value: "nao_funciona", labelKey: "feedback.broken" },
+    { value: "sugestao", labelKey: "feedback.suggestion" },
+    { value: "outro", labelKey: "feedback.other" },
 ] as const;
 
-const feedbackSchema = z.object({
-    category: z.enum(["confuso", "nao_funciona", "sugestao", "outro"], {
-        required_error: "Selecione uma categoria",
-    }),
-    message: z
-        .string()
-        .min(5, "Descreva melhor o que aconteceu (mínimo 5 caracteres)")
-        .max(1000, "Limite de 1000 caracteres"),
-    screenshotBase64: z.string().optional(),
-});
+const createFeedbackSchema = (t: TFunction<"perfil">) =>
+    z.object({
+        category: z.enum(["confuso", "nao_funciona", "sugestao", "outro"], {
+            required_error: t("feedback.categoryRequired"),
+        }),
+        message: z.string().min(5, t("feedback.messageMin")).max(1000, t("feedback.messageMax")),
+        screenshotBase64: z.string().optional(),
+    });
 
-type FeedbackFormValues = z.infer<typeof feedbackSchema>;
+type FeedbackFormValues = z.infer<ReturnType<typeof createFeedbackSchema>>;
 
 function compressImage(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -58,6 +58,8 @@ interface FeedbackFormProps {
 }
 
 export default function FeedbackForm({ onClose }: FeedbackFormProps) {
+    const { t } = useTranslation("perfil");
+    const schema = useMemo(() => createFeedbackSchema(t), [t]);
     const location = useLocation();
     const [preview, setPreview] = useState<string | null>(null);
     const [isCompressing, setIsCompressing] = useState(false);
@@ -70,18 +72,18 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
         control,
         formState: { errors, isSubmitting },
     } = useForm<FeedbackFormValues>({
-        resolver: zodResolver(feedbackSchema),
+        resolver: zodResolver(schema),
     });
 
     const selectedCategory = useWatch({ control, name: "category" });
 
     const submit = trpc.feedback.submit.useMutation({
         onSuccess: () => {
-            toast.success("Obrigado pelo feedback!");
+            toast.success(t("feedback.sent"));
             onClose();
         },
         onError: () => {
-            toast.error("Erro ao enviar feedback. Tente novamente.");
+            toast.error(t("feedback.sendError"));
         },
     });
 
@@ -93,7 +95,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
             setValue("screenshotBase64", base64);
             setPreview(base64);
         } catch {
-            toast.error("Não foi possível processar a imagem.");
+            toast.error(t("feedback.imageError"));
         } finally {
             setIsCompressing(false);
         }
@@ -146,7 +148,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
                                     : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
                             )}
                         >
-                            {c.label}
+                            {t(c.labelKey)}
                         </button>
                     ))}
                 </div>
@@ -157,7 +159,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
 
             <div className="space-y-1.5">
                 <Textarea
-                    placeholder="Descreva o que aconteceu ou o que esperava que acontecesse..."
+                    placeholder={t("feedback.messagePlaceholder")}
                     rows={4}
                     className="resize-none"
                     disabled={isSubmitting}
@@ -173,13 +175,13 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
                     <div className="relative">
                         <img
                             src={preview}
-                            alt="Captura de tela anexada"
+                            alt={t("feedback.imageAlt")}
                             className="w-full rounded-lg border object-cover max-h-40"
                         />
                         <button
                             type="button"
                             onClick={removeImage}
-                            aria-label="Remover imagem"
+                            aria-label={t("feedback.removeImage")}
                             className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-background/80 border shadow-sm hover:bg-background"
                         >
                             <X className="size-3" />
@@ -197,7 +199,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
                         ) : (
                             <ImagePlus className="size-3.5" />
                         )}
-                        {isCompressing ? "Processando..." : "Anexar screenshot · ou Cole (Ctrl+V)"}
+                        {isCompressing ? t("feedback.processing") : t("feedback.attach")}
                     </button>
                 )}
                 <input
@@ -219,11 +221,11 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
                     onClick={onClose}
                     disabled={isSubmitting}
                 >
-                    Cancelar
+                    {t("cancel")}
                 </Button>
                 <Button type="submit" disabled={isSubmitting || isCompressing}>
                     {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                    Enviar feedback
+                    {t("feedback.submit")}
                 </Button>
             </AppSheetFooter>
         </form>

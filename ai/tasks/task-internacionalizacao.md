@@ -6,13 +6,9 @@ Status: in progress
 
 - [x] PR 1: base web
 - [x] PR 2: base API
-- [ ] PR 3: login e perfil
-- [ ] PR 4: agenda e início
-- [ ] PR 5: pacientes e documentos
-- [ ] PR 6: financeiro e clínicas
-- [ ] PR 7: teleconsulta
-- [ ] PR 8: landing e textos legais
-- [ ] PR 9: ativação
+- [x] PR 3: todas as telas, landing, textos legais e seletor de idioma (junta os antigos
+  PRs 3 a 9, a pedido do usuário em 23/12/2026; o usuário dispensou a revisão jurídica prévia)
+- [ ] Opcional: detecção do idioma do navegador
 
 ## Contexto
 

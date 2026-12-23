@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
@@ -13,12 +14,8 @@ import { ForgotPasswordForm } from "./components/forgot-password-form";
 type View = "auth" | "forgot" | "forgot-sent";
 type Tab = "login" | "register";
 
-const TAB_COPY: Record<Tab, { title: string; description: string }> = {
-    login: { title: "Boas-vindas de volta", description: "Entre com seu email e senha para acessar seu consultório." },
-    register: { title: "Crie sua conta", description: "Leva menos de um minuto. Durante o beta, use o email informado na inscrição." },
-};
-
 export function AuthPage() {
+    const { t } = useTranslation("auth");
     const [searchParams] = useSearchParams();
     const [view, setView] = useState<View>("auth");
     const [tab, setTab] = useState<Tab>(searchParams.get("tab") === "register" ? "register" : "login");
@@ -27,8 +24,8 @@ export function AuthPage() {
     if (view === "forgot") {
         return (
             <AuthShell
-                title="Recuperar senha"
-                description="Informe seu email e enviaremos um link para redefinir sua senha."
+                title={t("forgot.title")}
+                description={t("forgot.description")}
             >
                 <ForgotPasswordForm onSent={() => setView("forgot-sent")} />
                 <button
@@ -37,7 +34,7 @@ export function AuthPage() {
                     className="mt-6 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
                     <ArrowLeft className="size-4" />
-                    Voltar para o login
+                    {t("forgot.backToLogin")}
                 </button>
             </AuthShell>
         );
@@ -46,37 +43,42 @@ export function AuthPage() {
     if (view === "forgot-sent") {
         return (
             <AuthShell
-                title="Email enviado"
-                description="Se esse email estiver cadastrado, você receberá um link para redefinir sua senha em instantes. Não chegou? Confira a pasta de spam ou lixo eletrônico."
+                title={t("forgot.sentTitle")}
+                description={t("forgot.sentDescription")}
             >
                 <Button variant="outline" className="w-full" onClick={backToLogin}>
-                    Voltar para o login
+                    {t("forgot.backToLogin")}
                 </Button>
             </AuthShell>
         );
     }
 
     return (
-        <AuthShell title={TAB_COPY[tab].title} description={TAB_COPY[tab].description}>
+        <AuthShell title={t(`${tab}.title`)} description={t(`${tab}.description`)}>
             <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="w-full gap-6">
                 <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="login">Entrar</TabsTrigger>
-                    <TabsTrigger value="register">Cadastrar</TabsTrigger>
+                    <TabsTrigger value="login">{t("login.tab")}</TabsTrigger>
+                    <TabsTrigger value="register">{t("register.tab")}</TabsTrigger>
                 </TabsList>
                 <TabsContent value="login" className="mt-0">
                     <LoginForm onForgotPassword={() => setView("forgot")} />
                 </TabsContent>
                 <TabsContent value="register" className="mt-0">
                     <p className="mb-6 text-center text-sm text-muted-foreground">
-                        Ainda não tem convite?{" "}
-                        <a
-                            href={BETA_FORM_URL}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-medium text-primary underline-offset-4 hover:underline"
-                        >
-                            Peça o seu
-                        </a>
+                        <Trans
+                            t={t}
+                            i18nKey="register.invite"
+                            components={{
+                                formLink: (
+                                    <a
+                                        href={BETA_FORM_URL}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-medium text-primary underline-offset-4 hover:underline"
+                                    />
+                                ),
+                            }}
+                        />
                     </p>
                     <RegisterForm />
                 </TabsContent>

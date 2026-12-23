@@ -27,3 +27,11 @@ export function dateFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFo
     }
     return formatter;
 }
+
+export function formatCompactCurrency(value: number) {
+    const amount = new Intl.NumberFormat(INTL_LOCALES[currentLocale()], {
+        notation: "compact",
+        maximumFractionDigits: 1,
+    }).format(value);
+    return `R$\u00a0${amount}`;
+}

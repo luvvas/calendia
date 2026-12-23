@@ -1,10 +1,12 @@
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PaperFolder } from "@/components/brand/office-objects";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import type { RouterOutputs } from "@/lib/trpc";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import type { ParseKeys } from "i18next";
+import { dateFnsLocale } from "@/i18n/date-fns-locale";
 import { Download, ExternalLink, FileText, Pencil, Trash2 } from "lucide-react";
 
 export type GenericDocument = RouterOutputs["document"]["list"][number];
@@ -18,18 +20,19 @@ interface GenericDocumentsTableProps {
     onDelete: (id: string, title: string) => void;
 }
 
-const TYPE_LABELS: Record<string, string> = {
-    template: "Modelo",
-    contrato: "Contrato",
-    materiais: "Material",
-    formulario: "Formulário",
-    outro: "Outro",
+const TYPE_LABEL_KEYS: Record<string, Extract<ParseKeys<"documentos">, `types.${string}`>> = {
+    template: "types.template",
+    contrato: "types.contract",
+    materiais: "types.material",
+    formulario: "types.form",
+    outro: "types.other",
 };
 
 export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload, onEdit, onDelete }: GenericDocumentsTableProps) {
+    const { t } = useTranslation("documentos");
     const columns: DataTableColumn<GenericDocument>[] = [
         {
-            header: "Documento",
+            header: t("table.document"),
             className: "w-[46%]",
             render: (doc) => (
                 <div className="flex items-center gap-3 py-1">
@@ -43,7 +46,7 @@ export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload
                                 variant="outline"
                                 className="mt-1 h-4 border-sky-200 bg-sky-50 px-1.5 py-0 text-[10px] font-semibold uppercase tracking-wider text-sky-700 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-300"
                             >
-                                Modelo
+                                {t("table.templateBadge")}
                             </Badge>
                         )}
                     </div>
@@ -51,20 +54,23 @@ export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload
             ),
         },
         {
-            header: "Categoria",
+            header: t("table.category"),
             className: "w-[20%]",
-            render: (doc) => (
-                <Badge variant="secondary" className="font-medium">
-                    {TYPE_LABELS[doc.type] ?? doc.type}
-                </Badge>
-            ),
+            render: (doc) => {
+                const labelKey = TYPE_LABEL_KEYS[doc.type];
+                return (
+                    <Badge variant="secondary" className="font-medium">
+                        {labelKey ? t(labelKey) : doc.type}
+                    </Badge>
+                );
+            },
         },
         {
-            header: "Última Atualização",
+            header: t("table.updatedAt"),
             className: "w-[22%]",
             render: (doc) => (
                 <span className="text-xs text-muted-foreground">
-                    {format(doc.updatedAt, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                    {format(doc.updatedAt, t("table.updatedAtPattern"), { locale: dateFnsLocale() })}
                 </span>
             ),
         },
@@ -79,7 +85,7 @@ export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload
                             variant="ghost"
                             size="icon"
                             className="size-8"
-                            title="Editar"
+                            title={t("actions.edit")}
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onEdit(doc);
@@ -91,7 +97,7 @@ export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload
                             variant="ghost"
                             size="icon"
                             className="size-8"
-                            title="Abrir"
+                            title={t("actions.open")}
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onOpen(doc);
@@ -103,7 +109,7 @@ export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload
                             variant="ghost"
                             size="icon"
                             className="size-8"
-                            title="Baixar PDF"
+                            title={t("actions.downloadPdf")}
                             disabled={!hasFile}
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -116,7 +122,7 @@ export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload
                             variant="ghost"
                             size="icon"
                             className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            title="Deletar"
+                            title={t("actions.delete")}
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onDelete(doc.id, doc.title);
@@ -135,11 +141,11 @@ export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload
             data={documents}
             isLoading={isLoading}
             columns={columns}
-            searchPlaceholder="Buscar por título..."
+            searchPlaceholder={t("table.search")}
             searchFilter={(doc, q) => doc.title.toLowerCase().includes(q.toLowerCase())}
             emptyState={{
-                title: "Nenhum documento encontrado",
-                description: "Sua biblioteca está vazia ou nenhum item corresponde à busca.",
+                title: t("table.emptyTitle"),
+                description: t("table.emptyDescription"),
                 icon: FileText,
                 art: <PaperFolder className="h-28" />,
             }}

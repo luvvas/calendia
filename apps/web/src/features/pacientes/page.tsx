@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { useMemo, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppHeader } from "@/components/layout/app-header";
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,7 @@ import { Users, Plus, UploadCloud, ArrowRight, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NewPatientForm, type PatientFormValues } from "./components/patient-form";
 import { PatientsTable, type Patient } from "./components/patients-table";
-import { mapCsvRowsToPatients, PATIENT_CSV_FIELDS } from "./csv-import";
+import { mapCsvRowsToPatients, patientCsvFields } from "./csv-import";
 import { CsvColumnMapper } from "@/components/csv-import/csv-column-mapper";
 import { useCsvImport } from "@/components/csv-import/use-csv-import";
 import { AppSheet } from "@/components/layout/app-sheet";
@@ -16,10 +17,12 @@ import { toast } from "sonner";
 import { logger } from "@/lib/logger";
 
 export function PacientesPage() {
+    const { t } = useTranslation("pacientes");
     const [isSheetOpen, setSheetOpen] = useState(false);
     const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
     const [activeTab, setActiveTab] = useState("lista");
-    const csv = useCsvImport(PATIENT_CSV_FIELDS);
+    const csvFields = useMemo(() => patientCsvFields(t), [t]);
+    const csv = useCsvImport(csvFields);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const navigate = useNavigate();
 
@@ -34,36 +37,36 @@ export function PacientesPage() {
 
     const createPatientMutation = trpc.patient.create.useMutation({
         onSuccess: () => {
-            toast.success("Paciente cadastrado com sucesso!");
+            toast.success(t("toast.created"));
             utils.patient.invalidate();
         },
-        onError: (err) => toast.error(`Erro ao cadastrar: ${err.message}`),
+        onError: (err) => toast.error(t("toast.createError", { message: err.message })),
     });
 
     const updatePatientMutation = trpc.patient.update.useMutation({
         onSuccess: () => {
-            toast.success("Paciente atualizado com sucesso!");
+            toast.success(t("toast.updated"));
             invalidatePatientData();
         },
-        onError: (err) => toast.error(`Erro ao atualizar: ${err.message}`),
+        onError: (err) => toast.error(t("toast.updateError", { message: err.message })),
     });
 
     const deletePatientMutation = trpc.patient.delete.useMutation({
         onSuccess: () => {
-            toast.success("Paciente excluído com sucesso!");
+            toast.success(t("toast.deleted"));
             invalidatePatientData();
         },
-        onError: (err) => toast.error(`Erro ao excluir: ${err.message}`),
+        onError: (err) => toast.error(t("toast.deleteError", { message: err.message })),
     });
 
     const createManyMutation = trpc.patient.createMany.useMutation({
         onSuccess: (data) => {
-            toast.success(`${data.count} paciente(s) importado(s) com sucesso!`);
+            toast.success(t("toast.imported", { count: data.count }));
             csv.reset();
             utils.patient.invalidate();
             setActiveTab("lista");
         },
-        onError: (err) => toast.error(`Erro ao importar: ${err.message}`),
+        onError: (err) => toast.error(t("toast.importError", { message: err.message })),
     });
     const isImporting = createManyMutation.isPending;
 
@@ -82,7 +85,7 @@ export function PacientesPage() {
     };
 
     const handleDeletePatient = async (id: string, name: string) => {
-        if (window.confirm(`Deseja realmente excluir o paciente "${name}"?`)) {
+        if (window.confirm(t("list.deleteConfirm", { name }))) {
             try {
                 await deletePatientMutation.mutateAsync({ id });
             } catch (error) {
@@ -110,8 +113,8 @@ export function PacientesPage() {
     return (
         <>
             <AppHeader
-                title="Pacientes"
-                description="Gerencie os cadastros, contatos e dados clínicos de seus pacientes."
+                title={t("list.title")}
+                description={t("list.description")}
                 icon={Users}
                 actions={
                     <div className="flex items-center gap-2">
@@ -129,7 +132,7 @@ export function PacientesPage() {
                             onClick={() => fileInputRef.current?.click()}
                         >
                             <UploadCloud className="size-4" />
-                            Importar .csv
+                            {t("list.importCsv")}
                         </Button>
                         <Button
                             size="sm"
@@ -141,7 +144,7 @@ export function PacientesPage() {
                             id="btn-new-patient"
                         >
                             <Plus className="size-4" />
-                            Novo Paciente
+                            {t("list.new")}
                         </Button>
                     </div>
                 }
@@ -151,9 +154,9 @@ export function PacientesPage() {
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 space-y-4">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <TabsList className="grid w-full max-w-xs grid-cols-2">
-                            <TabsTrigger value="lista">Lista</TabsTrigger>
+                            <TabsTrigger value="lista">{t("list.tabList")}</TabsTrigger>
                             <TabsTrigger value="importacao" className="relative">
-                                Importação
+                                {t("list.tabImport")}
                                 {csv.csvData && (
                                     <span className="absolute top-1 right-1 size-2 bg-primary rounded-full animate-pulse" />
                                 )}
@@ -168,7 +171,7 @@ export function PacientesPage() {
                                     onClick={csv.reset}
                                     disabled={isImporting}
                                 >
-                                    Cancelar
+                                    {t("actions.cancel")}
                                 </Button>
                                 <Button
                                     size="sm"
@@ -179,7 +182,7 @@ export function PacientesPage() {
                                     {isImporting ? (
                                         <Loader2 className="size-3.5 animate-spin" />
                                     ) : (
-                                        <>Importar {csv.mappedRequiredCount}/{csv.requiredCount}</>
+                                        t("list.importCount", { mapped: csv.mappedRequiredCount, required: csv.requiredCount })
                                     )}
                                     {!isImporting && <ArrowRight className="size-3.5" />}
                                 </Button>
@@ -202,7 +205,7 @@ export function PacientesPage() {
 
                     <TabsContent value="importacao" className="flex-1 flex flex-col space-y-4 outline-none">
                         <CsvColumnMapper
-                            fields={PATIENT_CSV_FIELDS}
+                            fields={csvFields}
                             csvData={csv.csvData}
                             mappings={csv.mappings}
                             onMappingChange={csv.setMapping}
@@ -218,7 +221,7 @@ export function PacientesPage() {
                     setSheetOpen(open);
                     if (!open) setEditingPatient(null);
                 }}
-                title={editingPatient ? "Editar Paciente" : "Novo Paciente"}
+                title={editingPatient ? t("list.edit") : t("list.new")}
             >
                 <NewPatientForm
                     key={editingPatient ? editingPatient.id : "new"}

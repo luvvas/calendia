@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -12,30 +14,35 @@ import { Button } from "@/components/ui/button";
 import { resetPassword } from "@/lib/auth-client";
 import { logger } from "@/lib/logger";
 import { AuthErrorBanner, AuthShell } from "./components/auth-shell";
-import { NETWORK_ERROR_MESSAGE, passwordSchema } from "./constants";
+import { createPasswordSchema } from "./constants";
+import { authErrorMessage } from "./error-message";
 
-const schema = z
-    .object({
-        newPassword: passwordSchema,
-        confirmPassword: z.string().min(1, "Confirme sua senha"),
-    })
-    .refine((d) => d.newPassword === d.confirmPassword, {
-        message: "As senhas não coincidem",
-        path: ["confirmPassword"],
-    });
+const createResetSchema = (t: TFunction<"auth">) =>
+    z
+        .object({
+            newPassword: createPasswordSchema(t),
+            confirmPassword: z.string().min(1, t("validation.confirmPassword")),
+        })
+        .refine((d) => d.newPassword === d.confirmPassword, {
+            message: t("validation.passwordMismatch"),
+            path: ["confirmPassword"],
+        });
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.infer<ReturnType<typeof createResetSchema>>;
 
 function LoginLinkButton({ variant }: { variant?: "default" | "outline" }) {
+    const { t } = useTranslation("auth");
     return (
         <Button asChild variant={variant} className="w-full">
-            <Link to="/login">Ir para o login</Link>
+            <Link to="/login">{t("goToLogin")}</Link>
         </Button>
     );
 }
 
 function ResetPasswordForm({ token, onDone }: { token: string; onDone: () => void }) {
+    const { t } = useTranslation("auth");
     const [error, setError] = useState<string | null>(null);
+    const schema = useMemo(() => createResetSchema(t), [t]);
 
     const {
         register,
@@ -51,14 +58,14 @@ function ResetPasswordForm({ token, onDone }: { token: string; onDone: () => voi
         try {
             const { error } = await resetPassword({ newPassword: data.newPassword, token });
             if (error) {
-                setError(error.message || "Link inválido ou expirado. Solicite um novo link.");
+                setError(authErrorMessage(t, error, t("errors.resetFailed")));
                 return;
             }
-            toast.success("Senha redefinida com sucesso!");
+            toast.success(t("reset.success"));
             onDone();
         } catch (err) {
             logger.error("Erro ao redefinir senha", err);
-            setError(NETWORK_ERROR_MESSAGE);
+            setError(t("errors.network"));
         }
     };
 
@@ -66,7 +73,7 @@ function ResetPasswordForm({ token, onDone }: { token: string; onDone: () => voi
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <AuthErrorBanner message={error} />
             <div className="space-y-2">
-                <Label htmlFor="new-password">Nova senha</Label>
+                <Label htmlFor="new-password">{t("reset.newPassword")}</Label>
                 <Input
                     id="new-password"
                     type="password"
@@ -76,7 +83,7 @@ function ResetPasswordForm({ token, onDone }: { token: string; onDone: () => voi
                 {errors.newPassword && <p className="text-xs text-destructive">{errors.newPassword.message}</p>}
             </div>
             <div className="space-y-2">
-                <Label htmlFor="confirm-password">Confirmar nova senha</Label>
+                <Label htmlFor="confirm-password">{t("reset.confirmPassword")}</Label>
                 <Input
                     id="confirm-password"
                     type="password"
@@ -87,13 +94,14 @@ function ResetPasswordForm({ token, onDone }: { token: string; onDone: () => voi
             </div>
             <Button type="submit" className="w-full" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                Redefinir senha
+                {t("reset.submit")}
             </Button>
         </form>
     );
 }
 
 export function ResetPasswordPage() {
+    const { t } = useTranslation("auth");
     const [searchParams] = useSearchParams();
     const token = searchParams.get("token") ?? "";
     const [done, setDone] = useState(false);
@@ -101,8 +109,8 @@ export function ResetPasswordPage() {
     if (!token) {
         return (
             <AuthShell
-                title="Link inválido"
-                description="Este link de redefinição é inválido ou expirou. Solicite um novo link na tela de login."
+                title={t("reset.invalidTitle")}
+                description={t("reset.invalidDescription")}
             >
                 <LoginLinkButton variant="outline" />
             </AuthShell>
@@ -111,8 +119,8 @@ export function ResetPasswordPage() {
 
     return (
         <AuthShell
-            title="Redefinir senha"
-            description={done ? "Sua senha foi redefinida com sucesso." : "Escolha uma nova senha para sua conta."}
+            title={t("reset.title")}
+            description={done ? t("reset.doneDescription") : t("reset.description")}
         >
             {done ? <LoginLinkButton /> : <ResetPasswordForm token={token} onDone={() => setDone(true)} />}
         </AuthShell>

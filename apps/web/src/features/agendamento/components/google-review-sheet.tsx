@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { AppSheet, AppSheetFooter } from "@/components/layout/app-sheet";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { trpc, type RouterInputs, type RouterOutputs } from "@/lib/trpc";
+import { formatWeekdayDate } from "../lib/dates";
 import { useResolveGoogleEvents } from "../hooks/use-appointment-mutations";
 
 type GoogleSyncResult = RouterOutputs["appointment"]["syncGoogle"];
@@ -41,11 +43,11 @@ function initialChoices(pending: PendingEvent[]): Record<string, Choice> {
 }
 
 function whenLabel(event: PendingEvent): string {
-    const day = event.firstStart.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
-    return `${day} · ${event.startTime}–${event.endTime}`;
+    return `${formatWeekdayDate(event.firstStart)} · ${event.startTime}–${event.endTime}`;
 }
 
 export function GoogleReviewSheet({ pending, open, onOpenChange, onResolved }: GoogleReviewSheetProps) {
+    const { t } = useTranslation(["agendamento", "common"]);
     const { data: patients } = trpc.patient.list.useQuery(undefined, { enabled: open });
     const [choices, setChoices] = useState(() => initialChoices(pending));
     const resolve = useResolveGoogleEvents(onResolved);
@@ -69,8 +71,8 @@ export function GoogleReviewSheet({ pending, open, onOpenChange, onResolved }: G
         <AppSheet
             open={open}
             onOpenChange={onOpenChange}
-            title="Revisar eventos do Google"
-            description="Escolha a paciente de cada evento. Eventos recorrentes são decididos uma vez para a série inteira, e o que você ignorar não aparece de novo."
+            title={t("review.title")}
+            description={t("review.description")}
         >
             <div className="flex flex-col">
                 <div className="flex flex-col gap-3">
@@ -87,21 +89,21 @@ export function GoogleReviewSheet({ pending, open, onOpenChange, onResolved }: G
                                     </p>
                                     {event.occurrences > 1 && (
                                         <Badge variant="secondary" className="shrink-0">
-                                            {event.occurrences} sessões
+                                            {t("review.sessions", { count: event.occurrences })}
                                         </Badge>
                                     )}
                                 </div>
                                 <div className="grid gap-2">
                                     <Select value={choice?.value ?? LATER} onValueChange={(value) => update(event.key, { value })}>
-                                        <SelectTrigger aria-label={`Paciente de ${event.title}`} className="w-full">
+                                        <SelectTrigger aria-label={t("review.patientOf", { title: event.title })} className="w-full">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value={LATER}>Decidir depois</SelectItem>
+                                            <SelectItem value={LATER}>{t("review.later")}</SelectItem>
                                             <SelectItem value={IGNORE}>
-                                                {event.recurring ? "Ignorar a série" : "Ignorar evento"}
+                                                {event.recurring ? t("review.ignoreSeries") : t("review.ignoreEvent")}
                                             </SelectItem>
-                                            <SelectItem value={NEW_PATIENT}>Cadastrar nova paciente</SelectItem>
+                                            <SelectItem value={NEW_PATIENT}>{t("review.newPatient")}</SelectItem>
                                             {patients && patients.length > 0 && <SelectSeparator />}
                                             {patients?.map((p) => (
                                                 <SelectItem key={p.id} value={p.id}>
@@ -112,10 +114,10 @@ export function GoogleReviewSheet({ pending, open, onOpenChange, onResolved }: G
                                     </Select>
                                     {choice?.value === NEW_PATIENT && (
                                         <Input
-                                            aria-label="Nome da nova paciente"
+                                            aria-label={t("review.newPatientName")}
                                             value={choice.newName}
                                             onChange={(e) => update(event.key, { newName: e.target.value })}
-                                            placeholder="Nome da paciente"
+                                            placeholder={t("review.newPatientPlaceholder")}
                                         />
                                     )}
                                 </div>
@@ -125,14 +127,14 @@ export function GoogleReviewSheet({ pending, open, onOpenChange, onResolved }: G
                 </div>
                 <AppSheetFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>
-                        Fechar
+                        {t("common:close")}
                     </Button>
                     <Button
                         onClick={() => resolve.mutate({ decisions })}
                         disabled={decisions.length === 0 || resolve.isPending}
                         id="btn-google-review-save"
                     >
-                        {resolve.isPending ? "Importando..." : `Salvar ${decisions.length} ${decisions.length === 1 ? "decisão" : "decisões"}`}
+                        {resolve.isPending ? t("review.importing") : t("review.save", { count: decisions.length })}
                     </Button>
                 </AppSheetFooter>
             </div>

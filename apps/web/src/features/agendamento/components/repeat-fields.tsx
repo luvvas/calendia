@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Controller, useWatch, type Control, type FieldErrors } from "react-hook-form";
 import { DatePicker } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
@@ -14,12 +15,13 @@ interface RepeatFieldsProps {
     disabled: boolean;
 }
 
-const MODES: { value: AppointmentFormValues["repeatMode"]; label: string }[] = [
-    { value: "count", label: "Por semanas" },
-    { value: "until", label: "Até uma data" },
-];
+const MODES = [
+    { value: "count", labelKey: "repeat.byWeeks" },
+    { value: "until", labelKey: "repeat.untilDate" },
+] as const;
 
 export function RepeatFields({ control, errors, disabled }: RepeatFieldsProps) {
+    const { t } = useTranslation("agendamento");
     const [repeat, repeatMode] = useWatch({ control, name: ["repeat", "repeatMode"] });
 
     return (
@@ -27,10 +29,10 @@ export function RepeatFields({ control, errors, disabled }: RepeatFieldsProps) {
             <div className="flex items-center justify-between gap-3">
                 <div className="space-y-0.5">
                     <Label htmlFor="repeat" className="text-sm font-medium">
-                        Repetir toda semana
+                        {t("repeat.title")}
                     </Label>
                     <p className="text-xs text-muted-foreground">
-                        Cria uma sessão por semana, no mesmo dia e horário
+                        {t("repeat.description")}
                     </p>
                 </div>
                 <Controller
@@ -48,7 +50,7 @@ export function RepeatFields({ control, errors, disabled }: RepeatFieldsProps) {
                         name="repeatMode"
                         control={control}
                         render={({ field }) => (
-                            <div role="radiogroup" aria-label="Como a série termina" className="grid grid-cols-2 gap-1.5">
+                            <div role="radiogroup" aria-label={t("repeat.endMode")} className="grid grid-cols-2 gap-1.5">
                                 {MODES.map((mode) => (
                                     <button
                                         key={mode.value}
@@ -64,7 +66,7 @@ export function RepeatFields({ control, errors, disabled }: RepeatFieldsProps) {
                                                 : "hover:border-primary hover:text-primary"
                                         )}
                                     >
-                                        {mode.label}
+                                        {t(mode.labelKey)}
                                     </button>
                                 ))}
                             </div>
@@ -73,7 +75,7 @@ export function RepeatFields({ control, errors, disabled }: RepeatFieldsProps) {
 
                     {repeatMode === "count" ? (
                         <div className="grid gap-2">
-                            <Label htmlFor="repeatCount">Número de semanas</Label>
+                            <Label htmlFor="repeatCount">{t("repeat.weeks")}</Label>
                             <Controller
                                 name="repeatCount"
                                 control={control}
@@ -95,7 +97,7 @@ export function RepeatFields({ control, errors, disabled }: RepeatFieldsProps) {
                         </div>
                     ) : (
                         <div className="grid gap-2">
-                            <Label htmlFor="repeatUntil">Última sessão até</Label>
+                            <Label htmlFor="repeatUntil">{t("repeat.lastSession")}</Label>
                             <Controller
                                 name="repeatUntil"
                                 control={control}

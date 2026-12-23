@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ArrowRight, type LucideIcon } from "lucide-react";
 import { EmptyArt } from "@/components/brand/empty-art";
@@ -52,13 +53,14 @@ export function HomePanel({ title, description, action, empty, isEmpty, isLoadin
 }
 
 export function MoreItems({ count, to }: { count: number; to: string }) {
+    const { t } = useTranslation("inicio");
     if (count <= 0) return null;
     return (
         <Link
             to={to}
             className="block border-t px-4 py-2 text-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
         >
-            +{count} {count === 1 ? "outro" : "outros"}
+            {t("more", { count })}
         </Link>
     );
 }

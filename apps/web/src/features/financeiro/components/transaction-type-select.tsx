@@ -1,14 +1,11 @@
+import { useTranslation } from "react-i18next";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { TransactionTypeFilter } from "../types";
 
-const OPTIONS: { value: TransactionTypeFilter; label: string }[] = [
-    { value: "all", label: "Tudo" },
-    { value: "income", label: "Receitas" },
-    { value: "expense", label: "Despesas" },
-];
+const OPTIONS: TransactionTypeFilter[] = ["all", "income", "expense"];
 
 function isTransactionTypeFilter(value: string): value is TransactionTypeFilter {
-    return OPTIONS.some((option) => option.value === value);
+    return OPTIONS.some((option) => option === value);
 }
 
 interface TransactionTypeSelectProps {
@@ -17,6 +14,7 @@ interface TransactionTypeSelectProps {
 }
 
 export function TransactionTypeSelect({ value, onChange }: TransactionTypeSelectProps) {
+    const { t } = useTranslation("financeiro");
     return (
         <Select
             value={value}
@@ -24,13 +22,13 @@ export function TransactionTypeSelect({ value, onChange }: TransactionTypeSelect
                 if (isTransactionTypeFilter(next)) onChange(next);
             }}
         >
-            <SelectTrigger className="h-8 w-[130px] text-xs" aria-label="Filtrar por tipo">
+            <SelectTrigger className="h-8 w-[130px] text-xs" aria-label={t("typeFilter.label")}>
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
                 {OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value} className="text-xs">
-                        {option.label}
+                    <SelectItem key={option} value={option} className="text-xs">
+                        {t(`typeFilter.${option}`)}
                     </SelectItem>
                 ))}
             </SelectContent>

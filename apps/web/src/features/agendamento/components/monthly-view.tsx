@@ -1,6 +1,7 @@
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import type { Appointment } from "../types";
-import { dayKey, isSameDay, isSameMonth } from "../lib/dates";
+import { dayKey, isSameDay, isSameMonth, WEEKDAY_KEYS } from "../lib/dates";
 import { AppointmentCard } from "./appointment-card";
 
 interface MonthlyViewProps {
@@ -8,8 +9,6 @@ interface MonthlyViewProps {
     selectedDate: Date;
     onDayClick: (date: Date) => void;
 }
-
-const WEEKDAY_HEADERS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 function getMonthGrid(date: Date): Date[] {
     const year = date.getFullYear();
@@ -32,6 +31,7 @@ function getMonthGrid(date: Date): Date[] {
 }
 
 export function MonthlyView({ appointments, selectedDate, onDayClick }: MonthlyViewProps) {
+    const { t } = useTranslation("agendamento");
     const today = useMemo(() => {
         const d = new Date();
         d.setHours(0, 0, 0, 0);
@@ -56,12 +56,12 @@ export function MonthlyView({ appointments, selectedDate, onDayClick }: MonthlyV
         <div className="flex flex-1 min-h-0 flex-col overflow-auto rounded-xl bg-card shadow-sm">
             <div className="flex flex-1 flex-col min-w-[600px] select-none">
                 <div className="grid grid-cols-7 border-b bg-muted/40">
-                    {WEEKDAY_HEADERS.map((day) => (
+                    {WEEKDAY_KEYS.map((day) => (
                         <div
                             key={day}
                             className="py-2.5 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider"
                         >
-                            {day}
+                            {t(`weekdays.short.${day}`)}
                         </div>
                     ))}
                 </div>
@@ -114,7 +114,7 @@ export function MonthlyView({ appointments, selectedDate, onDayClick }: MonthlyV
                                     ))}
                                     {dayApts.length > 3 && (
                                         <p className="px-1.5 text-[10px] font-medium text-muted-foreground">
-                                            +{dayApts.length - 3} mais
+                                            {t("calendar.more", { count: dayApts.length - 3 })}
                                         </p>
                                     )}
                                 </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { lazy, Suspense, useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { DollarSign, Plus, UploadCloud, ArrowRight, Loader2 } from "lucide-react";
@@ -12,7 +13,7 @@ import { DateRangePicker } from "./components/date-range-picker";
 import { ExportButton } from "./components/export-button";
 import { TransactionForm } from "./components/transaction-form";
 import { TransactionsTable } from "./components/transactions-table";
-import { mapCsvRowsToTransactions, TRANSACTION_CSV_FIELDS } from "./csv-import";
+import { mapCsvRowsToTransactions, transactionCsvFields } from "./csv-import";
 import { CsvColumnMapper } from "@/components/csv-import/csv-column-mapper";
 import { useCsvImport } from "@/components/csv-import/use-csv-import";
 import { AppSheet } from "@/components/layout/app-sheet";
@@ -31,6 +32,7 @@ const ReceivablesTab = lazy(() =>
 );
 
 export function FinanceiroPage() {
+    const { t } = useTranslation("financeiro");
     const [dateRange, setDateRange] = useState<DateRange | undefined>(() => ({
         from: startOfMonth(new Date()),
         to: endOfMonth(new Date()),
@@ -51,7 +53,8 @@ export function FinanceiroPage() {
     const paymentsEnabled = useFeatureFlag("pagamentos");
     const currentTab = activeTab === "receber" && !paymentsEnabled ? "resumo" : activeTab;
 
-    const csv = useCsvImport(TRANSACTION_CSV_FIELDS);
+    const csvFields = transactionCsvFields();
+    const csv = useCsvImport(csvFields);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const utils = trpc.useUtils();
@@ -61,37 +64,37 @@ export function FinanceiroPage() {
 
     const createMutation = trpc.financial.create.useMutation({
         onSuccess: () => {
-            toast.success("Transação cadastrada com sucesso!");
+            toast.success(t("toasts.created"));
             utils.financial.invalidate();
             closeSheet();
         },
-        onError: (err) => toast.error(`Erro ao cadastrar: ${err.message}`),
+        onError: (err) => toast.error(t("toasts.createError", { message: err.message })),
     });
 
     const updateMutation = trpc.financial.update.useMutation({
         onSuccess: () => {
-            toast.success("Transação atualizada com sucesso!");
+            toast.success(t("toasts.updated"));
             utils.financial.invalidate();
             closeSheet();
         },
-        onError: (err) => toast.error(`Erro ao atualizar: ${err.message}`),
+        onError: (err) => toast.error(t("toasts.updateError", { message: err.message })),
     });
 
     const deleteMutation = trpc.financial.delete.useMutation({
         onSuccess: () => {
-            toast.success("Transação excluída com sucesso!");
+            toast.success(t("toasts.deleted"));
             utils.financial.invalidate();
         },
-        onError: (err) => toast.error(`Erro ao excluir: ${err.message}`),
+        onError: (err) => toast.error(t("toasts.deleteError", { message: err.message })),
     });
 
     const createManyMutation = trpc.financial.createMany.useMutation({
         onSuccess: () => {
-            toast.success("Transações importadas com sucesso!");
+            toast.success(t("toasts.imported"));
             handleImportComplete();
         },
         onError: (err) => {
-            toast.error(`Erro ao importar: ${err.message}`);
+            toast.error(t("toasts.importError", { message: err.message }));
         },
     });
     const isImporting = createManyMutation.isPending;
@@ -115,7 +118,7 @@ export function FinanceiroPage() {
     };
 
     const handleDelete = (id: string, description: string) => {
-        if (window.confirm(`Deseja realmente excluir "${description}"?`)) {
+        if (window.confirm(t("page.confirmDelete", { description }))) {
             deleteMutation.mutate({ id });
         }
     };
@@ -138,7 +141,7 @@ export function FinanceiroPage() {
             payload = mapCsvRowsToTransactions(csv.csvData.rows, csv.mappings);
         } catch (err) {
             logger.error("Erro ao importar transações", err);
-            toast.error(`Erro ao importar: ${getErrorMessage(err, "verifique o arquivo.")}`);
+            toast.error(t("toasts.importError", { message: getErrorMessage(err, t("toasts.checkFile")) }));
             return;
         }
         createManyMutation.mutate(payload);
@@ -162,8 +165,8 @@ export function FinanceiroPage() {
     return (
         <>
             <AppHeader
-                title="Financeiro"
-                description="Controle fluxo de caixa, gerencie pagamentos e acompanhe a saúde financeira."
+                title={t("page.title")}
+                description={t("page.description")}
                 icon={DollarSign}
                 actions={
                     <div className="flex items-center gap-2">
@@ -184,7 +187,7 @@ export function FinanceiroPage() {
                             onClick={() => fileInputRef.current?.click()}
                         >
                             <UploadCloud className="size-4" />
-                            Importar .csv
+                            {t("page.importCsv")}
                         </Button>
 
                         <ExportButton />
@@ -195,7 +198,7 @@ export function FinanceiroPage() {
                             className="gap-1.5"
                         >
                             <Plus className="size-4" />
-                            Nova Transação
+                            {t("page.newTransaction")}
                         </Button>
                     </div>
                 }
@@ -215,12 +218,12 @@ export function FinanceiroPage() {
                         <TabsList
                             className={`w-full ${paymentsEnabled ? "flex justify-start overflow-x-auto sm:grid sm:max-w-2xl sm:grid-cols-5" : "grid max-w-xl grid-cols-4"}`}
                         >
-                            <TabsTrigger value="resumo">Resumo</TabsTrigger>
-                            <TabsTrigger value="receitas">Receitas</TabsTrigger>
-                            <TabsTrigger value="despesas">Despesas</TabsTrigger>
-                            {paymentsEnabled && <TabsTrigger value="receber">A receber</TabsTrigger>}
+                            <TabsTrigger value="resumo">{t("tabs.summary")}</TabsTrigger>
+                            <TabsTrigger value="receitas">{t("tabs.income")}</TabsTrigger>
+                            <TabsTrigger value="despesas">{t("tabs.expenses")}</TabsTrigger>
+                            {paymentsEnabled && <TabsTrigger value="receber">{t("tabs.receivables")}</TabsTrigger>}
                             <TabsTrigger value="importacao" className="relative">
-                                Importação
+                                {t("tabs.import")}
                                 {csv.csvData && (
                                     <span className="absolute top-1 right-1 size-2 bg-primary rounded-full animate-pulse" />
                                 )}
@@ -235,7 +238,7 @@ export function FinanceiroPage() {
                                     onClick={csv.reset}
                                     disabled={isImporting}
                                 >
-                                    Cancelar
+                                    {t("page.cancel")}
                                 </Button>
                                 <Button
                                     size="sm"
@@ -246,7 +249,10 @@ export function FinanceiroPage() {
                                     {isImporting ? (
                                         <Loader2 className="size-3.5 animate-spin" />
                                     ) : (
-                                        <>Importar {csv.mappedRequiredCount}/{csv.requiredCount}</>
+                                        t("page.importProgress", {
+                                            mapped: csv.mappedRequiredCount,
+                                            required: csv.requiredCount,
+                                        })
                                     )}
                                     {!isImporting && <ArrowRight className="size-3.5" />}
                                 </Button>
@@ -299,7 +305,7 @@ export function FinanceiroPage() {
 
                     <TabsContent value="importacao" className="flex-1 flex flex-col space-y-4 outline-none">
                         <CsvColumnMapper
-                            fields={TRANSACTION_CSV_FIELDS}
+                            fields={csvFields}
                             csvData={csv.csvData}
                             mappings={csv.mappings}
                             onMappingChange={csv.setMapping}
@@ -312,7 +318,7 @@ export function FinanceiroPage() {
             <AppSheet
                 open={isSheetOpen}
                 onOpenChange={(open) => !open && closeSheet()}
-                title={selectedTx ? "Editar Transação" : "Nova Transação"}
+                title={selectedTx ? t("page.editTransaction") : t("page.newTransaction")}
             >
                 {isSheetOpen && (
                     <TransactionForm

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Clock } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -13,9 +14,9 @@ interface FreeSlotsPickerProps {
     onPick: (slot: FreeSlot) => void;
 }
 
-function pickerLabel(inClinic: boolean, hasSelectedRoom: boolean): string {
-    if (!inClinic) return "Horários livres neste dia";
-    return hasSelectedRoom ? "Horários livres seus e da sala" : "Horários livres seus com sala disponível";
+function pickerLabelKey(inClinic: boolean, hasSelectedRoom: boolean) {
+    if (!inClinic) return "freeSlots.mine";
+    return hasSelectedRoom ? "freeSlots.withRoom" : "freeSlots.anyRoom";
 }
 
 export function FreeSlotsPicker({
@@ -27,21 +28,22 @@ export function FreeSlotsPicker({
     disabled,
     onPick,
 }: FreeSlotsPickerProps) {
+    const { t } = useTranslation("agendamento");
     return (
         <div className="grid gap-2">
             <Label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Clock className="size-3.5" />
-                {pickerLabel(inClinic, hasSelectedRoom)}
+                {t(pickerLabelKey(inClinic, hasSelectedRoom))}
             </Label>
             {!free.configured ? (
                 <p className="text-xs text-muted-foreground">
-                    Configure seu expediente em Perfil → Expediente para ver os horários livres aqui.
+                    {t("freeSlots.notConfigured")}
                 </p>
             ) : free.slots.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
                     {inClinic
-                        ? "Nenhum horário do seu expediente com sala livre neste dia."
-                        : "Nenhum horário livre no expediente deste dia."}
+                        ? t("freeSlots.noneInClinic")
+                        : t("freeSlots.none")}
                 </p>
             ) : (
                 <div className="flex flex-wrap gap-1.5">
@@ -56,7 +58,7 @@ export function FreeSlotsPicker({
                                 aria-pressed={selected}
                                 title={
                                     inClinic && slot.rooms.length > 0
-                                        ? `Livre: ${slot.rooms.map((r) => r.name).join(", ")}`
+                                        ? t("freeSlots.rooms", { rooms: slot.rooms.map((r) => r.name).join(", ") })
                                         : undefined
                                 }
                                 className={cn(

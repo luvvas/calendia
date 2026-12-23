@@ -4,6 +4,9 @@ const common = {
     close: "Fechar",
     reload: "Recarregar",
     backToHome: "Voltar ao início",
+    language: {
+        label: "Idioma",
+    },
     nav: {
         menu: "Menu",
         menuDescription: "Menu de navegação do app.",

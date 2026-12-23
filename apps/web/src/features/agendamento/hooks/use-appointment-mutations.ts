@@ -1,13 +1,18 @@
 import { toast } from "sonner";
+import { i18n } from "@/i18n";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 
 type GoogleSyncResult = RouterOutputs["appointment"]["syncGoogle"];
 
-function syncSummary({ imported, updated }: GoogleSyncResult): string {
-    const parts: string[] = [];
-    if (imported > 0) parts.push(`${imported} ${imported === 1 ? "sessão importada" : "sessões importadas"}`);
-    if (updated > 0) parts.push(`${updated} ${updated === 1 ? "sessão atualizada" : "sessões atualizadas"}`);
-    return parts.length > 0 ? parts.join(" e ") : "nenhuma sessão nova";
+function syncSummary(result: GoogleSyncResult): string {
+    const imported = i18n.t("agendamento:google.imported", { count: result.imported });
+    const updated = i18n.t("agendamento:google.updated", { count: result.updated });
+    if (result.imported > 0 && result.updated > 0) {
+        return i18n.t("agendamento:google.importedAndUpdated", { imported, updated });
+    }
+    if (result.imported > 0) return imported;
+    if (result.updated > 0) return updated;
+    return i18n.t("agendamento:google.nothingNew");
 }
 
 export function useSyncGoogleCalendar(onPending: (result: GoogleSyncResult) => void) {
@@ -22,10 +27,10 @@ export function useSyncGoogleCalendar(onPending: (result: GoogleSyncResult) => v
                 onPending(data);
                 return;
             }
-            toast.success(`Google Agenda sincronizado: ${syncSummary(data)}.`);
+            toast.success(i18n.t("agendamento:google.synced", { summary: syncSummary(data) }));
         },
         onError: (err) => {
-            toast.error(`Erro ao sincronizar: ${err.message}`);
+            toast.error(i18n.t("agendamento:google.syncError", { message: err.message }));
         },
     });
 }
@@ -37,11 +42,11 @@ export function useResolveGoogleEvents(onDone: (result: GoogleSyncResult) => voi
             utils.appointment.invalidate();
             utils.billing.invalidate();
             utils.patient.invalidate();
-            toast.success(`Google Agenda sincronizado: ${syncSummary(data)}.`);
+            toast.success(i18n.t("agendamento:google.synced", { summary: syncSummary(data) }));
             onDone(data);
         },
         onError: (err) => {
-            toast.error(`Erro ao importar: ${err.message}`);
+            toast.error(i18n.t("agendamento:google.importError", { message: err.message }));
         },
     });
 }
@@ -51,10 +56,10 @@ export function useDisconnectGoogle() {
     return trpc.appointment.disconnectGoogle.useMutation({
         onSuccess: () => {
             utils.appointment.isConnectedGoogle.invalidate();
-            toast.success("Agenda do Google desconectada.");
+            toast.success(i18n.t("agendamento:google.disconnected"));
         },
         onError: (err) => {
-            toast.error(`Erro ao desconectar: ${err.message}`);
+            toast.error(i18n.t("agendamento:google.disconnectError", { message: err.message }));
         },
     });
 }

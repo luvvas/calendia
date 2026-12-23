@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { CalendarDays, Clock, UserCheck, AlertCircle } from "lucide-react";
 import type { Appointment } from "../types";
 import { getMonday, isSameDay } from "../lib/dates";
@@ -10,6 +11,7 @@ interface StatsCardsProps {
 }
 
 export function StatsCards({ appointments, selectedDate, isLoading }: StatsCardsProps) {
+    const { t } = useTranslation("agendamento");
     const today = new Date();
     const weekStart = getMonday(selectedDate);
     const weekEnd = new Date(weekStart);
@@ -31,25 +33,25 @@ export function StatsCards({ appointments, selectedDate, isLoading }: StatsCards
 
     const stats = [
         {
-            label: "Sessões hoje",
+            label: t("stats.today"),
             value: todayCount,
             icon: CalendarDays,
             color: "text-accent-foreground bg-accent",
         },
         {
-            label: "Total na semana",
+            label: t("stats.week"),
             value: weekCount,
             icon: Clock,
             color: "text-primary bg-primary/10",
         },
         {
-            label: "Confirmadas na semana",
+            label: t("stats.confirmed"),
             value: confirmed,
             icon: UserCheck,
             color: "text-muted-foreground bg-secondary",
         },
         {
-            label: "Pendentes na semana",
+            label: t("stats.pending"),
             value: pending,
             icon: AlertCircle,
             color: "text-highlight-foreground bg-highlight",

@@ -1,16 +1,15 @@
 import * as z from "zod/v3";
 import type { CsvField, CsvMappings } from "@/components/csv-import/types";
+import { i18n } from "@/i18n";
 import { parseCurrency, parseDate, parseStatus } from "@/utils/csv";
 
-export const TRANSACTION_CSV_FIELDS = [
-    { id: "date", label: "Data", required: true },
-    { id: "description", label: "Descrição", required: true },
-    { id: "category", label: "Categoria", required: true },
-    { id: "status", label: "Situação", required: true },
-    { id: "amount", label: "Valor", required: true },
-] as const satisfies readonly CsvField[];
+const FIELD_IDS = ["date", "description", "category", "status", "amount"] as const;
 
-export type TransactionCsvFieldId = (typeof TRANSACTION_CSV_FIELDS)[number]["id"];
+export type TransactionCsvFieldId = (typeof FIELD_IDS)[number];
+
+export function transactionCsvFields(): CsvField<TransactionCsvFieldId>[] {
+    return FIELD_IDS.map((id) => ({ id, label: i18n.t(`financeiro:csv.${id}`), required: true }));
+}
 
 export const transactionRowSchema = z.object({
     date: z.date(),
@@ -43,7 +42,7 @@ export function mapCsvRowsToTransactions(
             const rawDate = cell(row, "date");
             const date = parseDate(rawDate);
             if (!date) {
-                throw new Error(`Linha ${index + 2}: data inválida ou vazia ("${rawDate}").`);
+                throw new Error(i18n.t("financeiro:csv.invalidDate", { line: index + 2, value: rawDate }));
             }
             return transactionRowSchema.parse({
                 date,

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -26,15 +27,16 @@ function parseDays(value: string, min: number): number | null {
 }
 
 export function GoogleSyncPeriodDialog({ open, onOpenChange }: GoogleSyncPeriodDialogProps) {
+    const { t } = useTranslation("agendamento");
     const { data: profile } = trpc.psychologist.me.useQuery(undefined, { enabled: open });
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Período da sincronização</DialogTitle>
+                    <DialogTitle>{t("syncPeriod.title")}</DialogTitle>
                     <DialogDescription>
-                        Quantos dias o botão Sincronizar Agenda lê do Google, contados a partir de hoje.
+                        {t("syncPeriod.description")}
                     </DialogDescription>
                 </DialogHeader>
                 {profile ? (
@@ -62,6 +64,7 @@ function GoogleSyncPeriodForm({
     initialAhead: number;
     onDone: () => void;
 }) {
+    const { t } = useTranslation("agendamento");
     const utils = trpc.useUtils();
     const [back, setBack] = useState(String(initialBack));
     const [ahead, setAhead] = useState(String(initialAhead));
@@ -70,11 +73,11 @@ function GoogleSyncPeriodForm({
 
     const save = trpc.psychologist.updateProfile.useMutation({
         onSuccess: () => {
-            toast.success("Período da sincronização atualizado.");
+            toast.success(t("syncPeriod.saved"));
             utils.psychologist.me.invalidate();
             onDone();
         },
-        onError: (err) => toast.error(`Erro ao salvar o período: ${err.message}`),
+        onError: (err) => toast.error(t("syncPeriod.saveError", { message: err.message })),
     });
 
     function submit(event: FormEvent) {
@@ -87,7 +90,7 @@ function GoogleSyncPeriodForm({
         <form onSubmit={submit} className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                    <Label htmlFor="googleSyncDaysBack">Dias anteriores</Label>
+                    <Label htmlFor="googleSyncDaysBack">{t("syncPeriod.daysBack")}</Label>
                     <Input
                         id="googleSyncDaysBack"
                         type="number"
@@ -98,10 +101,10 @@ function GoogleSyncPeriodForm({
                         onChange={(e) => setBack(e.target.value)}
                         aria-invalid={daysBack === null}
                     />
-                    {daysBack === null && <p className="text-xs text-destructive">De 0 a 365 dias</p>}
+                    {daysBack === null && <p className="text-xs text-destructive">{t("syncPeriod.range", { min: 0, max: 365 })}</p>}
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="googleSyncDaysAhead">Dias seguintes</Label>
+                    <Label htmlFor="googleSyncDaysAhead">{t("syncPeriod.daysAhead")}</Label>
                     <Input
                         id="googleSyncDaysAhead"
                         type="number"
@@ -112,16 +115,16 @@ function GoogleSyncPeriodForm({
                         onChange={(e) => setAhead(e.target.value)}
                         aria-invalid={daysAhead === null}
                     />
-                    {daysAhead === null && <p className="text-xs text-destructive">De 1 a 365 dias</p>}
+                    {daysAhead === null && <p className="text-xs text-destructive">{t("syncPeriod.range", { min: 1, max: 365 })}</p>}
                 </div>
             </div>
             <DialogFooter>
                 <Button type="button" variant="outline" onClick={onDone} disabled={save.isPending}>
-                    Cancelar
+                    {t("actions.cancel")}
                 </Button>
                 <Button type="submit" disabled={daysBack === null || daysAhead === null || save.isPending}>
                     {save.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-                    Salvar
+                    {t("actions.save")}
                 </Button>
             </DialogFooter>
         </form>

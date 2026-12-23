@@ -1,6 +1,6 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import { ClipboardList, FileSignature } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PaperFolder } from "@/components/brand/office-objects";
@@ -22,17 +22,18 @@ interface UnsignedRecordsProps {
 }
 
 export function UnsignedRecords({ records, hiddenCount, isLoading }: UnsignedRecordsProps) {
+    const { t } = useTranslation("inicio");
     return (
         <HomePanel
             isLoading={isLoading}
-            title="Prontuários sem assinatura"
-            description="Registros em rascunho, dos mais antigos aos mais recentes."
+            title={t("records.title")}
+            description={t("records.description")}
             isEmpty={records.length === 0}
             empty={{
                 icon: FileSignature,
                 art: <PaperFolder className="h-20" />,
-                title: "Tudo assinado",
-                description: "Registros clínicos em rascunho aparecem aqui até serem assinados.",
+                title: t("records.emptyTitle"),
+                description: t("records.emptyDescription"),
             }}
         >
             <ul className="flex-1 divide-y">
@@ -41,7 +42,7 @@ export function UnsignedRecords({ records, hiddenCount, isLoading }: UnsignedRec
                         <Link
                             to={`/pacientes/${r.patientId}`}
                             className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50"
-                            title="Abrir prontuário"
+                            title={t("records.open")}
                         >
                             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                 <ClipboardList className="size-4" />
@@ -49,11 +50,11 @@ export function UnsignedRecords({ records, hiddenCount, isLoading }: UnsignedRec
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-medium text-foreground">{r.title}</p>
                                 <p className="truncate text-xs text-muted-foreground">
-                                    {r.patientNome} · {format(r.dateOfService, "dd/MM/yyyy", { locale: ptBR })}
+                                    {r.patientNome} · {format(r.dateOfService, "dd/MM/yyyy")}
                                 </p>
                             </div>
                             <Badge variant="secondary" className="h-5 shrink-0 text-[10px]">
-                                Rascunho
+                                {t("records.draft")}
                             </Badge>
                         </Link>
                     </li>

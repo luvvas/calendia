@@ -11,21 +11,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { logger } from "@/lib/logger";
-import { NETWORK_ERROR_MESSAGE, emailSchema } from "@/features/auth/constants";
+import { createEmailSchema } from "@/features/auth/constants";
+import { authErrorMessage } from "@/features/auth/error-message";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, MailCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
+import { Trans, useTranslation } from "react-i18next";
 import * as z from "zod/v3";
 
 type FormValues = { newEmail: string; currentPassword: string };
 
 const DEFAULTS: FormValues = { newEmail: "", currentPassword: "" };
 
-const ERROR_MESSAGES: Record<string, string> = {
-    INVALID_PASSWORD: "A senha atual está incorreta.",
-    EMAIL_IN_USE: "Este e-mail já é usado por outra conta na Calendia. Use outro endereço.",
-};
+const ERROR_KEYS = {
+    INVALID_PASSWORD: "password.wrongCurrent",
+    EMAIL_IN_USE: "email.inUse",
+} as const;
 
 interface ChangeEmailDialogProps {
     currentEmail: string;
@@ -34,16 +36,18 @@ interface ChangeEmailDialogProps {
 }
 
 export function ChangeEmailDialog({ currentEmail, open, onOpenChange }: ChangeEmailDialogProps) {
+    const { t } = useTranslation("perfil");
+    const { t: tAuth } = useTranslation("auth");
     const [error, setError] = useState<string | null>(null);
     const [sentTo, setSentTo] = useState<string | null>(null);
 
     const schema = z
         .object({
-            newEmail: emailSchema,
-            currentPassword: z.string().min(1, "Informe a senha atual"),
+            newEmail: createEmailSchema(tAuth),
+            currentPassword: z.string().min(1, t("password.currentRequired")),
         })
         .refine((d) => d.newEmail.trim().toLowerCase() !== currentEmail.toLowerCase(), {
-            message: "Este já é o seu e-mail de acesso",
+            message: t("email.sameAsCurrent"),
             path: ["newEmail"],
         });
 
@@ -82,16 +86,16 @@ export function ChangeEmailDialog({ currentEmail, open, onOpenChange }: ChangeEm
             if (error) {
                 const code = (error as { code?: string }).code;
                 setError(
-                    (code && ERROR_MESSAGES[code]) ||
-                        (error.status === 429 ? error.message : null) ||
-                        "Não foi possível pedir a troca de e-mail. Tente novamente.",
+                    code && code in ERROR_KEYS
+                        ? t(ERROR_KEYS[code as keyof typeof ERROR_KEYS])
+                        : authErrorMessage(tAuth, { ...error, code }, t("email.failed")),
                 );
                 return;
             }
             setSentTo(newEmail);
         } catch (err) {
             logger.error("Erro ao pedir troca de e-mail", err);
-            setError(NETWORK_ERROR_MESSAGE);
+            setError(tAuth("errors.network"));
         }
     };
 
@@ -108,30 +112,32 @@ export function ChangeEmailDialog({ currentEmail, open, onOpenChange }: ChangeEm
                         <DialogHeader>
                             <DialogTitle className="flex items-center gap-2">
                                 <MailCheck className="size-5 text-primary" />
-                                Confirme no novo e-mail
+                                {t("email.sentTitle")}
                             </DialogTitle>
                             <DialogDescription>
-                                Enviamos um link para <strong className="text-foreground">{sentTo}</strong>. A troca só
-                                vale depois que você clicar nele, e o link expira em 1 hora.
+                                <Trans
+                                    t={t}
+                                    i18nKey="email.sentDescription"
+                                    values={{ email: sentTo }}
+                                    components={{ address: <strong className="text-foreground" /> }}
+                                />
                             </DialogDescription>
                         </DialogHeader>
                         <p className="text-sm text-muted-foreground">
-                            Até lá, continue entrando com {currentEmail}. Não chegou? Confira a pasta de spam ou lixo
-                            eletrônico.
+                            {t("email.sentHint", { email: currentEmail })}
                         </p>
                         <DialogFooter>
                             <Button type="button" onClick={() => handleOpenChange(false)}>
-                                Entendi
+                                {t("email.gotIt")}
                             </Button>
                         </DialogFooter>
                     </div>
                 ) : (
                     <form onSubmit={submit} className="space-y-4" noValidate>
                         <DialogHeader>
-                            <DialogTitle>Alterar e-mail</DialogTitle>
+                            <DialogTitle>{t("email.title")}</DialogTitle>
                             <DialogDescription>
-                                O e-mail é o seu login. Vamos mandar um link de confirmação para o endereço novo e
-                                avisar o atual.
+                                {t("email.description")}
                             </DialogDescription>
                         </DialogHeader>
 
@@ -142,13 +148,13 @@ export function ChangeEmailDialog({ currentEmail, open, onOpenChange }: ChangeEm
                         )}
 
                         <div className="space-y-2">
-                            <Label htmlFor="new-email">Novo e-mail</Label>
+                            <Label htmlFor="new-email">{t("email.new")}</Label>
                             <Input id="new-email" type="email" autoComplete="email" {...register("newEmail")} />
                             {errors.newEmail && <p className="text-xs text-destructive">{errors.newEmail.message}</p>}
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="change-email-password">Senha atual</Label>
+                            <Label htmlFor="change-email-password">{t("password.current")}</Label>
                             <Input
                                 id="change-email-password"
                                 type="password"
@@ -167,11 +173,11 @@ export function ChangeEmailDialog({ currentEmail, open, onOpenChange }: ChangeEm
                                 onClick={() => handleOpenChange(false)}
                                 disabled={isSubmitting}
                             >
-                                Cancelar
+                                {t("cancel")}
                             </Button>
                             <Button type="submit" disabled={isSubmitting}>
                                 {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                                Enviar link
+                                {t("email.submit")}
                             </Button>
                         </DialogFooter>
                     </form>

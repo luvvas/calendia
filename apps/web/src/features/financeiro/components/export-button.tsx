@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { format } from "date-fns";
 import { Download, Loader2 } from "lucide-react";
@@ -23,6 +24,7 @@ function downloadCsv(content: string, fileName: string) {
 }
 
 export function ExportButton() {
+    const { t } = useTranslation("financeiro");
     const [open, setOpen] = useState(false);
     const [month, setMonth] = useState(() => format(new Date(), "yyyy-MM"));
     const [isExporting, setIsExporting] = useState(false);
@@ -35,11 +37,11 @@ export function ExportButton() {
         try {
             const transactions = await utils.financial.list.fetch(range);
             downloadCsv(buildFinancialCsv(transactions), financialCsvFileName(month));
-            toast.success("Arquivo exportado com sucesso!");
+            toast.success(t("export.success"));
             setOpen(false);
         } catch (err) {
             logger.error("Erro ao exportar transações", err);
-            toast.error("Erro ao exportar. Tente novamente.");
+            toast.error(t("export.error"));
         } finally {
             setIsExporting(false);
         }
@@ -50,12 +52,12 @@ export function ExportButton() {
             <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="gap-1.5 hidden sm:flex">
                     <Download className="size-4" />
-                    Exportar
+                    {t("export.button")}
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-64 space-y-3" align="end">
                 <div className="space-y-1.5">
-                    <Label htmlFor="financeiro-exportar-mes">Mês</Label>
+                    <Label htmlFor="financeiro-exportar-mes">{t("export.month")}</Label>
                     <Input
                         id="financeiro-exportar-mes"
                         type="month"
@@ -70,7 +72,7 @@ export function ExportButton() {
                     onClick={handleExport}
                 >
                     {isExporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-                    Baixar .csv
+                    {t("export.download")}
                 </Button>
             </PopoverContent>
         </Popover>

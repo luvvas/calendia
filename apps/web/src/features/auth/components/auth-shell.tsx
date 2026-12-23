@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { CalendiaMark, CalendiaWordmark } from "@/components/brand/calendia-mark";
 import { ScreenScenery } from "@/components/brand/screen-scenery";
+import { LocaleSelect } from "@/components/locale-select";
 
 export function AuthShell({
     title,
@@ -14,11 +15,12 @@ export function AuthShell({
 }) {
     return (
         <div className="relative flex min-h-screen flex-col bg-background px-6 py-6 sm:px-10">
-            <header className="flex justify-start">
+            <header className="flex items-center justify-between">
                 <Link to="/" className="flex w-fit items-center gap-2.5">
                     <CalendiaMark className="size-9" />
                     <CalendiaWordmark className="text-xl" />
                 </Link>
+                <LocaleSelect />
             </header>
 
             <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">

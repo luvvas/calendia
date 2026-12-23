@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useParams, useLocation, useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 import { useWebRtcCall } from "./hooks/use-webrtc-call";
@@ -7,6 +8,7 @@ import { Loader2, VideoOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function PsychologistPage() {
+    const { t } = useTranslation("consulta");
     const { sessionId } = useParams<{ sessionId: string }>();
     const location = useLocation();
     const navigate = useNavigate();
@@ -79,13 +81,13 @@ export function PsychologistPage() {
                     <VideoOff className="size-8 text-muted-foreground" />
                 </div>
                 <div className="space-y-1">
-                    <h1 className="text-lg font-semibold">Sessão não encontrada</h1>
+                    <h1 className="text-lg font-semibold">{t("notFound.title")}</h1>
                     <p className="text-sm text-muted-foreground">
-                        A videochamada expirou ou não existe mais. Inicie uma nova pela agenda.
+                        {t("notFound.description")}
                     </p>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => navigate("/agendamento")}>
-                    Voltar à agenda
+                    {t("notFound.back")}
                 </Button>
             </div>
         );

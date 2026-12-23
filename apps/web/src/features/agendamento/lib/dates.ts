@@ -1,21 +1,30 @@
-export const DAY_LABEL_FORMAT = new Intl.DateTimeFormat("pt-BR", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-});
+import { dateFormat } from "@/i18n/format";
 
-export const FULL_DAY_LABEL_FORMAT = new Intl.DateTimeFormat("pt-BR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-});
+export const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
-export const MONTH_LABEL_FORMAT = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
+export function formatDay(date: Date): string {
+    return dateFormat({ day: "numeric", month: "long", year: "numeric" }).format(date);
+}
 
-export const DAY_MONTH_SHORT_FORMAT = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" });
+export function formatFullDay(date: Date): string {
+    return dateFormat({ weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
+}
 
-export const MONTH_SHORT_FORMAT = new Intl.DateTimeFormat("pt-BR", { month: "short" });
+export function formatMonth(date: Date): string {
+    return dateFormat({ month: "long", year: "numeric" }).format(date);
+}
+
+export function formatDayMonthShort(date: Date): string {
+    return dateFormat({ day: "numeric", month: "short" }).format(date);
+}
+
+export function formatMonthShort(date: Date): string {
+    return dateFormat({ month: "short" }).format(date).replace(".", "");
+}
+
+export function formatWeekdayDate(date: Date): string {
+    return dateFormat({ weekday: "short", day: "2-digit", month: "2-digit" }).format(date);
+}
 
 export function getMonday(date: Date): Date {
     const d = new Date(date);

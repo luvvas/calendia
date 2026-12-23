@@ -14,11 +14,15 @@ import { signOutAndReset } from "@/lib/session";
 import { trpc } from "@/lib/trpc";
 import { Download, KeyRound, Loader2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ChangePasswordDialog } from "./change-password-dialog";
 
+const DELETED_ITEMS = ["account", "patients", "records", "documents", "transactions", "appointments"] as const;
+
 export function ProfileSecuritySection() {
+    const { t } = useTranslation("perfil");
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
     const navigate = useNavigate();
@@ -31,7 +35,7 @@ export function ProfileSecuritySection() {
             navigate("/", { replace: true });
         },
         onError: (err) => {
-            toast.error(`Erro ao excluir conta: ${err.message}`);
+            toast.error(t("security.deleteError", { message: err.message }));
         },
     });
     const isDeletingAccount = deleteAccountMutation.isPending;
@@ -45,7 +49,7 @@ export function ProfileSecuritySection() {
             });
             if (!response.ok) {
                 const body = await response.json().catch(() => null);
-                toast.error(body?.message ?? "Erro ao exportar dados. Tente novamente.");
+                toast.error(body?.message ?? t("security.exportError"));
                 return;
             }
             const blob = await response.blob();
@@ -58,10 +62,10 @@ export function ProfileSecuritySection() {
             a.download = fileName;
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 0);
-            toast.success("Dados exportados com sucesso!");
+            toast.success(t("security.exported"));
         } catch (err) {
             logger.error("Erro ao exportar dados", err);
-            toast.error("Erro ao exportar dados. Tente novamente.");
+            toast.error(t("security.exportError"));
         } finally {
             setIsExporting(false);
         }
@@ -70,22 +74,21 @@ export function ProfileSecuritySection() {
     return (
         <>
             <div className="border rounded-lg p-4 space-y-3">
-                <p className="text-sm font-medium">Senha</p>
+                <p className="text-sm font-medium">{t("security.passwordTitle")}</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                    Troque a senha de acesso. Você vai precisar confirmar a senha atual.
+                    {t("security.passwordDescription")}
                 </p>
                 <Button type="button" variant="outline" size="sm" onClick={() => setPasswordDialogOpen(true)}>
                     <KeyRound className="mr-2 size-4" />
-                    Alterar senha
+                    {t("password.title")}
                 </Button>
                 <ChangePasswordDialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen} />
             </div>
 
             <div className="border rounded-lg p-4 space-y-3">
-                <p className="text-sm font-medium">Exportar meus dados</p>
+                <p className="text-sm font-medium">{t("security.exportTitle")}</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                    Baixe uma cópia de todos os seus dados em um arquivo .zip: pacientes, prontuários,
-                    documentos, transações e agendamentos em JSON, mais os PDFs anexados.
+                    {t("security.exportDescription")}
                 </p>
                 <Button
                     type="button"
@@ -97,41 +100,35 @@ export function ProfileSecuritySection() {
                     {isExporting
                         ? <Loader2 className="mr-2 size-4 animate-spin" />
                         : <Download className="mr-2 size-4" />}
-                    {isExporting ? "Exportando..." : "Exportar meus dados"}
+                    {isExporting ? t("security.exporting") : t("security.exportTitle")}
                 </Button>
             </div>
 
             <div className="border border-destructive/40 rounded-lg p-4 space-y-3">
                 <div className="flex items-center gap-2 text-destructive">
                     <TriangleAlert className="size-4 shrink-0" />
-                    <span className="text-sm font-semibold">Zona de Perigo</span>
+                    <span className="text-sm font-semibold">{t("security.dangerZone")}</span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                    A exclusão da sua conta é permanente e não pode ser desfeita. Todos os seus dados
-                    serão removidos: pacientes, prontuários, documentos, transações financeiras e
-                    agendamentos.
+                    {t("security.deleteDescription")}
                 </p>
                 <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                     <DialogTrigger asChild>
                         <Button type="button" variant="destructive" size="sm">
-                            Excluir minha conta
+                            {t("security.deleteAccount")}
                         </Button>
                     </DialogTrigger>
                     <DialogContent showCloseButton={!isDeletingAccount}>
                         <DialogHeader>
-                            <DialogTitle>Excluir conta permanentemente?</DialogTitle>
+                            <DialogTitle>{t("security.deleteTitle")}</DialogTitle>
                             <DialogDescription>
-                                Esta ação não pode ser desfeita. Os seguintes dados serão removidos
-                                definitivamente:
+                                {t("security.deleteWarning")}
                             </DialogDescription>
                         </DialogHeader>
                         <ul className="text-sm text-muted-foreground space-y-1 pl-4 list-disc">
-                            <li>Sua conta e dados de perfil</li>
-                            <li>Todos os pacientes cadastrados</li>
-                            <li>Prontuários e registros clínicos</li>
-                            <li>Documentos e arquivos</li>
-                            <li>Transações financeiras</li>
-                            <li>Agendamentos e sessões de vídeo</li>
+                            {DELETED_ITEMS.map((item) => (
+                                <li key={item}>{t(`security.deleteItems.${item}`)}</li>
+                            ))}
                         </ul>
                         <DialogFooter>
                             <Button
@@ -140,7 +137,7 @@ export function ProfileSecuritySection() {
                                 onClick={() => setDeleteDialogOpen(false)}
                                 disabled={isDeletingAccount}
                             >
-                                Cancelar
+                                {t("cancel")}
                             </Button>
                             <Button
                                 type="button"
@@ -149,7 +146,7 @@ export function ProfileSecuritySection() {
                                 disabled={isDeletingAccount}
                             >
                                 {isDeletingAccount && <Loader2 className="mr-2 size-4 animate-spin" />}
-                                Excluir permanentemente
+                                {t("security.deleteConfirm")}
                             </Button>
                         </DialogFooter>
                     </DialogContent>

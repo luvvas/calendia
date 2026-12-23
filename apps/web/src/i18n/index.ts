@@ -2,6 +2,7 @@ import i18n, { type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "./config";
 import common from "./locales/pt-BR/common";
+import type { Namespace } from "./types";
 
 const lazyCatalogs: BackendModule = {
     type: "backend",
@@ -30,6 +31,11 @@ void i18n
         interpolation: { escapeValue: false },
         react: { useSuspense: false },
     });
+
+export async function loadWith<T>(namespaces: Namespace[], load: () => Promise<T>): Promise<T> {
+    const [module] = await Promise.all([load(), i18n.loadNamespaces(namespaces)]);
+    return module;
+}
 
 export async function applyLocale(locale: Locale) {
     await i18n.changeLanguage(locale);

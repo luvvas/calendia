@@ -5,6 +5,7 @@ import type { ThemeColors, ThemeConfig } from "@/lib/theme";
 import { findPreset, THEME_PRESETS, withPreset, type ThemePreset } from "@/lib/theme-presets";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
@@ -19,6 +20,7 @@ function ColorPickerField({
     value: string;
     onChange: (hex: string) => void;
 }) {
+    const { t } = useTranslation("perfil");
     const valid = HEX_RE.test(value);
 
     return (
@@ -48,7 +50,7 @@ function ColorPickerField({
                         const v = e.target.value;
                         onChange(v.startsWith("#") ? v : `#${v}`);
                     }}
-                    placeholder="#rrggbb"
+                    placeholder={"#rrggbb"}
                     className="font-mono text-sm flex-1"
                     maxLength={7}
                 />
@@ -58,8 +60,8 @@ function ColorPickerField({
                         type="button"
                         onClick={() => onChange("")}
                         className="text-muted-foreground hover:text-foreground transition-colors"
-                        title="Remover cor"
-                        aria-label="Remover cor"
+                        title={t("theme.removeColor")}
+                        aria-label={t("theme.removeColor")}
                     >
                         <X className="size-4" />
                     </button>
@@ -69,12 +71,7 @@ function ColorPickerField({
     );
 }
 
-const FIELDS: { key: keyof ThemeColors; label: string; description: string }[] = [
-    { key: "primary", label: "Cor do Cabeçalho", description: "Fundo do cabeçalho das páginas" },
-    { key: "sidebar", label: "Cor da Barra Lateral", description: "Fundo da barra de navegação" },
-    { key: "tableHeader", label: "Cor do Cabeçalho das Tabelas", description: "Fundo do cabeçalho das tabelas de dados" },
-    { key: "button", label: "Cor dos Botões", description: "Botões de ação e itens ativos na navegação" },
-];
+const FIELDS: (keyof ThemeColors)[] = ["primary", "sidebar", "tableHeader", "button"];
 
 function PresetPreview({ preview }: { preview: ThemePreset["preview"] }) {
     return (
@@ -98,16 +95,17 @@ export function ProfileThemeFields({
     value: ThemeConfig;
     onChange: (next: ThemeConfig) => void;
 }) {
+    const { t } = useTranslation("perfil");
     const selected = findPreset(value);
 
     return (
         <div className="flex flex-col gap-6">
             <fieldset className="space-y-3">
-                <legend className="text-sm font-medium">Tema</legend>
+                <legend className="text-sm font-medium">{t("theme.title")}</legend>
                 <p className="text-xs text-muted-foreground">
                     {selected
-                        ? "Escolha uma combinação pronta. O resultado aparece na hora e só vale depois que você salvar."
-                        : "Você está usando cores personalizadas. Escolher um tema substitui essas cores."}
+                        ? t("theme.presetHint")
+                        : t("theme.customHint")}
                 </p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {THEME_PRESETS.map((preset) => {
@@ -130,8 +128,8 @@ export function ProfileThemeFields({
                                 <PresetPreview preview={preset.preview} />
                                 <span className="flex items-start justify-between gap-1 px-0.5">
                                     <span className="min-w-0">
-                                        <span className="block text-sm font-medium">{preset.name}</span>
-                                        <span className="block text-xs text-muted-foreground">{preset.description}</span>
+                                        <span className="block text-sm font-medium">{t(`theme.presets.${preset.id}.name`)}</span>
+                                        <span className="block text-xs text-muted-foreground">{t(`theme.presets.${preset.id}.description`)}</span>
                                     </span>
                                     {isSelected && <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />}
                                 </span>
@@ -144,10 +142,10 @@ export function ProfileThemeFields({
             <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
                 <div className="space-y-0.5">
                     <Label htmlFor="illustrations" className="text-sm font-medium">
-                        Mostrar ilustrações
+                        {t("theme.illustrations")}
                     </Label>
                     <p className="text-xs text-muted-foreground">
-                        Plantas, poltrona e outros objetos na tela Início, na barra lateral e em listas vazias
+                        {t("theme.illustrationsHint")}
                     </p>
                 </div>
                 <Switch
@@ -159,17 +157,17 @@ export function ProfileThemeFields({
 
             <details className="group rounded-lg border" open={selected === null}>
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg p-3 text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-                    Personalizar cores
+                    {t("theme.customize")}
                     <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
                 </summary>
                 <div className="flex flex-col gap-4 border-t p-3">
-                    {FIELDS.map((field) => (
+                    {FIELDS.map((key) => (
                         <ColorPickerField
-                            key={field.key}
-                            label={field.label}
-                            description={field.description}
-                            value={value[field.key] ?? ""}
-                            onChange={(hex) => onChange({ ...value, [field.key]: hex })}
+                            key={key}
+                            label={t(`theme.colors.${key}.label`)}
+                            description={t(`theme.colors.${key}.description`)}
+                            value={value[key] ?? ""}
+                            onChange={(hex) => onChange({ ...value, [key]: hex })}
                         />
                     ))}
                 </div>

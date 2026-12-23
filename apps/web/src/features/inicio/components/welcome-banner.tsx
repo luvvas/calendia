@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Armchair, FloorLamp, PottedPlant, SideTable } from "@/components/brand/office-objects";
 import { daySummary, greeting, isNight } from "../day-summary";
 import type { HomeSession } from "../types";
@@ -9,9 +10,10 @@ interface WelcomeBannerProps {
 }
 
 export function WelcomeBanner({ firstName, now, sessions }: WelcomeBannerProps) {
+    const { t } = useTranslation("inicio");
     return (
         <section
-            aria-label="Boas-vindas"
+            aria-label={t("welcome.label")}
             className="flex items-end justify-between gap-4 overflow-hidden rounded-xl bg-primary px-5 text-primary-foreground [--decor-ground:var(--primary)] [--decor-mug:var(--card)] [--decor:var(--highlight)] sm:px-6"
         >
             <div className="min-w-0 self-center py-6">

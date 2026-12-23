@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,11 +15,9 @@ import { DatePicker } from "@/components/date-picker";
 import { TimeInput, TIME_24H_REGEX } from "@/components/time-input";
 import { trpc } from "@/lib/trpc";
 import type { Appointment } from "../types";
-import { startOfDay } from "../lib/dates";
+import { formatWeekdayDate, startOfDay } from "../lib/dates";
 import type { TargetSlot } from "../hooks/use-appointment-actions";
 import { FreeSlotsPicker } from "./free-slots-picker";
-
-const CURRENT_FORMAT = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
 
 interface RescheduleDialogProps {
     appointment: Appointment | null;
@@ -39,6 +38,7 @@ export function RescheduleDialog({ appointment, onClose, onConfirm }: Reschedule
 }
 
 function RescheduleForm({ appointment, onClose, onConfirm }: RescheduleDialogProps & { appointment: Appointment }) {
+    const { t } = useTranslation("agendamento");
     const [date, setDate] = useState<Date | undefined>(() => startOfDay(new Date(appointment.date)));
     const [startTime, setStartTime] = useState(appointment.startTime);
     const [endTime, setEndTime] = useState(appointment.endTime);
@@ -68,24 +68,27 @@ function RescheduleForm({ appointment, onClose, onConfirm }: RescheduleDialogPro
     return (
         <>
             <DialogHeader>
-                <DialogTitle>Remarcar sessão</DialogTitle>
+                <DialogTitle>{t("rescheduleDialog.title")}</DialogTitle>
                 <DialogDescription>
-                    {appointment.patient.name}: está marcada para {CURRENT_FORMAT.format(new Date(appointment.date))}, às{" "}
-                    {appointment.startTime}.
+                    {t("rescheduleDialog.description", {
+                        name: appointment.patient.name,
+                        date: formatWeekdayDate(new Date(appointment.date)),
+                        time: appointment.startTime,
+                    })}
                 </DialogDescription>
             </DialogHeader>
             <div className="grid gap-3">
                 <div className="grid gap-2">
-                    <Label htmlFor="reschedule-date">Nova data</Label>
+                    <Label htmlFor="reschedule-date">{t("rescheduleDialog.newDate")}</Label>
                     <DatePicker id="reschedule-date" date={date} setDate={setDate} disabled={saving} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                     <div className="grid gap-2">
-                        <Label htmlFor="reschedule-start">Início</Label>
+                        <Label htmlFor="reschedule-start">{t("form.start")}</Label>
                         <TimeInput id="reschedule-start" value={startTime} onChange={setStartTime} disabled={saving} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="reschedule-end">Fim</Label>
+                        <Label htmlFor="reschedule-end">{t("form.end")}</Label>
                         <TimeInput id="reschedule-end" value={endTime} onChange={setEndTime} disabled={saving} />
                     </div>
                 </div>
@@ -104,16 +107,16 @@ function RescheduleForm({ appointment, onClose, onConfirm }: RescheduleDialogPro
                     />
                 )}
                 {!valid && date && (
-                    <p className="text-xs text-destructive">Use HH:MM e um fim depois do início.</p>
+                    <p className="text-xs text-destructive">{t("rescheduleDialog.invalid")}</p>
                 )}
             </div>
             <DialogFooter>
                 <Button variant="outline" onClick={onClose} disabled={saving}>
-                    Cancelar
+                    {t("actions.cancel")}
                 </Button>
                 <Button onClick={submit} disabled={!valid || saving} id="btn-reschedule-confirm">
                     {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
-                    Remarcar
+                    {t("actions.reschedule")}
                 </Button>
             </DialogFooter>
         </>

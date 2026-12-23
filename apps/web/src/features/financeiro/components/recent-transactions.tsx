@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { dateFormat } from "@/i18n/format";
 import { formatCurrency } from "@/utils/format";
 import { TransactionTypeSelect } from "./transaction-type-select";
 import type { Transaction, TransactionTypeFilter } from "../types";
@@ -11,6 +13,8 @@ interface RecentTransactionsProps {
 }
 
 export function RecentTransactions({ transactions }: RecentTransactionsProps) {
+    const { t } = useTranslation("financeiro");
+    const dayFormat = dateFormat({ timeZone: "UTC" });
     const [typeFilter, setTypeFilter] = useState<TransactionTypeFilter>("all");
 
     const filtered = typeFilter === "all"
@@ -20,7 +24,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
     return (
         <Card size="sm">
             <CardHeader className="flex flex-row items-center justify-between border-b">
-                <CardTitle className="font-semibold text-muted-foreground">Últimas Movimentações</CardTitle>
+                <CardTitle className="font-semibold text-muted-foreground">{t("recent.title")}</CardTitle>
                 <TransactionTypeSelect value={typeFilter} onChange={setTypeFilter} />
             </CardHeader>
             <CardContent className="space-y-3 overflow-y-auto max-h-[350px]">
@@ -29,7 +33,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                         <div className="flex flex-col gap-0.5">
                             <p className="font-medium leading-none text-foreground">{tx.description}</p>
                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                <span>{tx.date.toLocaleDateString("pt-BR", { timeZone: "UTC" })}</span>
+                                <span>{dayFormat.format(tx.date)}</span>
                                 {tx.category && <span>• {tx.category}</span>}
                             </div>
                         </div>
@@ -39,10 +43,10 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                     </div>
                 ))}
                 {transactions.length === 0 && (
-                    <p className="text-xs text-muted-foreground p-4 text-center">Sem movimentações registradas.</p>
+                    <p className="text-xs text-muted-foreground p-4 text-center">{t("recent.empty")}</p>
                 )}
                 {transactions.length > 0 && filtered.length === 0 && (
-                    <p className="text-xs text-muted-foreground p-4 text-center">Nenhuma movimentação com este filtro.</p>
+                    <p className="text-xs text-muted-foreground p-4 text-center">{t("recent.emptyFilter")}</p>
                 )}
             </CardContent>
         </Card>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { CalendarDays, CalendarRange, TrendingUp, Users } from "lucide-react";
 import { StatsCards as GenericStatsCards } from "@/components/stats-cards";
 import { formatCurrency } from "@/utils/format";
@@ -11,27 +12,28 @@ interface StatsCardsProps {
 }
 
 export function StatsCards({ sessionsToday, sessionsWeek, patientCount, monthIncome, isLoading }: StatsCardsProps) {
+    const { t } = useTranslation("inicio");
     const stats = [
         {
-            label: "Sessões hoje",
+            label: t("stats.today"),
             value: sessionsToday,
             icon: CalendarDays,
             color: "text-accent-foreground bg-accent",
         },
         {
-            label: "Sessões na semana",
+            label: t("stats.week"),
             value: sessionsWeek,
             icon: CalendarRange,
             color: "text-primary bg-primary/10",
         },
         {
-            label: "Pacientes",
+            label: t("stats.patients"),
             value: patientCount,
             icon: Users,
             color: "text-muted-foreground bg-secondary",
         },
         {
-            label: "Receitas do mês",
+            label: t("stats.monthIncome"),
             value: formatCurrency(monthIncome),
             icon: TrendingUp,
             color: "text-highlight-foreground bg-highlight",
