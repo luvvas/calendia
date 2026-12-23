@@ -30,6 +30,7 @@ import {
     VideoOff,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
 import { cn } from "@/lib/utils";
@@ -69,7 +70,11 @@ interface ConsultaRoomProps {
 
 const controlClass = "bg-zinc-800 hover:bg-zinc-700 text-white";
 
-const SIZE_LABELS: Record<SizePreset, string> = { small: "Pequena", medium: "Média", large: "Grande" };
+const SIZE_LABEL_KEYS = {
+    small: "selfView.small",
+    medium: "selfView.medium",
+    large: "selfView.large",
+} as const satisfies Record<SizePreset, string>;
 
 function canShareScreen() {
     return typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
@@ -86,12 +91,14 @@ function trackAspect(stream: MediaStream | null) {
     return SELF_VIEW_ASPECT;
 }
 
-const STATUS_LABELS: Partial<Record<CallStatus, string>> = {
-    connecting: "Conectando...",
-    waiting: "Aguardando conexão...",
-    ended: "Chamada encerrada",
-    error: "Erro na conexão",
-};
+const STATUS_LABEL_KEYS = {
+    idle: undefined,
+    active: undefined,
+    connecting: "status.connecting",
+    waiting: "status.waiting",
+    ended: "status.ended",
+    error: "status.error",
+} as const satisfies Record<CallStatus, string | undefined>;
 
 export function ConsultaRoom({
     role,
@@ -110,6 +117,7 @@ export function ConsultaRoom({
     onSwitchAudioDevice,
     onSwitchVideoDevice,
 }: ConsultaRoomProps) {
+    const { t } = useTranslation("consulta");
     const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
     const localVideoRef = useRef<HTMLVideoElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -175,7 +183,7 @@ export function ConsultaRoom({
     );
 
     const ownAspect = ownVideoAspect ?? trackAspect(localStream);
-    const guideLabel = isPsychologist ? "O paciente vê esta área" : "A psicóloga vê esta área";
+    const guideLabel = isPsychologist ? t("room.patientSeesArea") : t("room.psychologistSeesArea");
     const showGuide = status === "active" && !isSharingScreen && peerView !== null;
     const selfFrame = showGuide ? visibleFrame(ownAspect, SELF_VIEW_ASPECT, peerView.aspect, peerView.fit) : null;
     const sideFrame =
@@ -249,9 +257,9 @@ export function ConsultaRoom({
         if (!patientJoinUrl) return;
         navigator.clipboard
             .writeText(patientJoinUrl)
-            .then(() => toast.success("Link copiado para a área de transferência"))
-            .catch(() => toast.error("Não foi possível copiar o link"));
-    }, [patientJoinUrl]);
+            .then(() => toast.success(t("room.linkCopied")))
+            .catch(() => toast.error(t("errors.copyLink")));
+    }, [patientJoinUrl, t]);
 
     const toggleMic = useCallback(() => {
         const track = localStream?.getAudioTracks()[0];
@@ -272,10 +280,10 @@ export function ConsultaRoom({
             if (!switcher) return;
             switcher(deviceId).catch((error) => {
                 logger.error("Erro ao trocar dispositivo de mídia", error);
-                toast.error("Não foi possível trocar o dispositivo");
+                toast.error(t("errors.switchDevice"));
             });
         },
-        []
+        [t]
     );
 
     const toggleFullscreen = useCallback(() => {
@@ -290,8 +298,8 @@ export function ConsultaRoom({
     const handleScreenShareError = useCallback((error: unknown) => {
         if (error instanceof DOMException && error.name === "NotAllowedError") return;
         logger.error("Erro no compartilhamento de tela", error);
-        toast.error("Não foi possível compartilhar a tela");
-    }, []);
+        toast.error(t("errors.shareScreen"));
+    }, [t]);
 
     const toggleScreenShare = useCallback(() => {
         if (isSharingScreen) {
@@ -308,9 +316,9 @@ export function ConsultaRoom({
     const openFloatingWindow = useCallback(() => {
         openFloating().catch((error: unknown) => {
             logger.error("Erro ao abrir a janela flutuante", error);
-            toast.error("Não foi possível abrir a janela flutuante");
+            toast.error(t("errors.floatingWindow"));
         });
-    }, [openFloating]);
+    }, [openFloating, t]);
 
     const chooseSurface = useCallback(
         (surface: ScreenSurface) => {
@@ -319,17 +327,18 @@ export function ConsultaRoom({
                 .then((result) => {
                     if (result === "browser-tab") {
                         toast.error(
-                            "Escolha uma janela ou a tela inteira. A aba do navegador não pode ser compartilhada."
+                            t("errors.browserTab")
                         );
                     }
                 })
                 .catch(handleScreenShareError);
         },
-        [onStartScreenShare, handleScreenShareError]
+        [onStartScreenShare, handleScreenShareError, t]
     );
 
     const showOverlay = status !== "active";
-    const label = STATUS_LABELS[status];
+    const labelKey = STATUS_LABEL_KEYS[status];
+    const label = labelKey && t(labelKey);
 
     return (
         <div ref={containerRef} className="relative h-svh w-full bg-zinc-600 overflow-hidden">
@@ -384,7 +393,7 @@ export function ConsultaRoom({
                                 <p className="text-white text-lg font-medium">{label}</p>
                                 {patientJoinUrl && status === "waiting" && (
                                     <div className="flex flex-col items-center gap-2 mt-2">
-                                        <p className="text-zinc-400 text-sm">Compartilhe o link com o paciente:</p>
+                                        <p className="text-zinc-400 text-sm">{t("room.shareLink")}</p>
                                         <Button
                                             variant="outline"
                                             size="sm"
@@ -392,7 +401,7 @@ export function ConsultaRoom({
                                             className="gap-2 bg-transparent text-white border-zinc-600 hover:bg-zinc-800"
                                         >
                                             <Copy className="size-3.5" />
-                                            Copiar link do paciente
+                                            {t("room.copyLink")}
                                         </Button>
                                     </div>
                                 )}
@@ -400,7 +409,7 @@ export function ConsultaRoom({
                         ) : status === "ended" ? (
                             <>
                                 <UserX className="size-10 text-zinc-400" />
-                                <p className="text-white text-lg font-medium">Chamada encerrada</p>
+                                <p className="text-white text-lg font-medium">{t("status.ended")}</p>
                             </>
                         ) : status === "error" ? (
                             <>
@@ -452,7 +461,7 @@ export function ConsultaRoom({
 
                 <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between gap-2 px-4 py-3">
                     <span className="text-xs text-zinc-400 font-medium tracking-wide uppercase">
-                        Consulta em andamento
+                        {t("room.inProgress")}
                     </span>
                     {status === "active" && !remoteSharingScreen && (
                         <Button
@@ -463,7 +472,7 @@ export function ConsultaRoom({
                             className="gap-1.5 rounded-full bg-zinc-900/60 text-xs text-white hover:bg-zinc-800 hover:text-white"
                         >
                             {remoteFit === "cover" ? <Shrink className="size-3.5" /> : <Expand className="size-3.5" />}
-                            {remoteFit === "cover" ? "Ver imagem inteira" : "Preencher a tela"}
+                            {remoteFit === "cover" ? t("room.showWholeImage") : t("room.fillScreen")}
                         </Button>
                     )}
                 </div>
@@ -498,11 +507,11 @@ export function ConsultaRoom({
                                 side="top"
                                 className="bg-zinc-900 border-zinc-700 text-white min-w-52"
                             >
-                                <DropdownMenuLabel className="text-zinc-400">Microfone</DropdownMenuLabel>
+                                <DropdownMenuLabel className="text-zinc-400">{t("room.microphone")}</DropdownMenuLabel>
                                 <DropdownMenuSeparator className="bg-zinc-700" />
                                 {audioDevices.length === 0 ? (
                                     <DropdownMenuItem disabled className="text-zinc-500">
-                                        Nenhum microfone encontrado
+                                        {t("room.noMicrophone")}
                                     </DropdownMenuItem>
                                 ) : (
                                     audioDevices.map((device) => (
@@ -514,7 +523,7 @@ export function ConsultaRoom({
                                             <Check
                                                 className={`size-3.5 ${device.deviceId === activeAudioDeviceId ? "opacity-100" : "opacity-0"}`}
                                             />
-                                            {device.label || `Microfone ${device.deviceId.slice(0, 8)}`}
+                                            {device.label || t("room.microphoneFallback", { id: device.deviceId.slice(0, 8) })}
                                         </DropdownMenuItem>
                                     ))
                                 )}
@@ -551,11 +560,11 @@ export function ConsultaRoom({
                                 side="top"
                                 className="bg-zinc-900 border-zinc-700 text-white min-w-52"
                             >
-                                <DropdownMenuLabel className="text-zinc-400">Câmera</DropdownMenuLabel>
+                                <DropdownMenuLabel className="text-zinc-400">{t("room.camera")}</DropdownMenuLabel>
                                 <DropdownMenuSeparator className="bg-zinc-700" />
                                 {videoDevices.length === 0 ? (
                                     <DropdownMenuItem disabled className="text-zinc-500">
-                                        Nenhuma câmera encontrada
+                                        {t("room.noCamera")}
                                     </DropdownMenuItem>
                                 ) : (
                                     videoDevices.map((device) => (
@@ -567,7 +576,7 @@ export function ConsultaRoom({
                                             <Check
                                                 className={`size-3.5 ${device.deviceId === activeVideoDeviceId ? "opacity-100" : "opacity-0"}`}
                                             />
-                                            {device.label || `Câmera ${device.deviceId.slice(0, 8)}`}
+                                            {device.label || t("room.cameraFallback", { id: device.deviceId.slice(0, 8) })}
                                         </DropdownMenuItem>
                                     ))
                                 )}
@@ -579,9 +588,9 @@ export function ConsultaRoom({
                         <Button
                             variant="secondary"
                             size="lg"
-                            aria-label={isSharingScreen ? "Parar de compartilhar a tela" : "Compartilhar a tela"}
+                            aria-label={isSharingScreen ? t("room.stopSharingScreen") : t("room.shareScreen")}
                             aria-pressed={isSharingScreen}
-                            title={isSharingScreen ? "Parar de compartilhar a tela" : "Compartilhar a tela"}
+                            title={isSharingScreen ? t("room.stopSharingScreen") : t("room.shareScreen")}
                             disabled={status !== "active" && !isSharingScreen}
                             onClick={toggleScreenShare}
                             className={cn(
@@ -597,9 +606,9 @@ export function ConsultaRoom({
                         <Button
                             variant="secondary"
                             size="lg"
-                            aria-label={board.open ? "Fechar quadro" : "Abrir quadro"}
+                            aria-label={board.open ? t("room.closeBoard") : t("room.openBoard")}
                             aria-pressed={board.open}
-                            title={board.open ? "Fechar quadro" : "Abrir quadro"}
+                            title={board.open ? t("room.closeBoard") : t("room.openBoard")}
                             disabled={status !== "active"}
                             onClick={() => board.setOpen(!board.open)}
                             className={cn(
@@ -616,22 +625,22 @@ export function ConsultaRoom({
                             <Button
                                 variant="secondary"
                                 size="lg"
-                                aria-label="Layout"
-                                title="Layout"
+                                aria-label={t("room.layout")}
+                                title={t("room.layout")}
                                 className={cn("rounded-full px-4", controlClass)}
                             >
                                 <LayoutGrid className="size-5" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent side="top" className="bg-zinc-900 border-zinc-700 text-white min-w-52">
-                            <DropdownMenuLabel className="text-zinc-400">Layout</DropdownMenuLabel>
+                            <DropdownMenuLabel className="text-zinc-400">{t("room.layout")}</DropdownMenuLabel>
                             <DropdownMenuSeparator className="bg-zinc-700" />
                             <DropdownMenuItem
                                 onClick={() => updateSelfViewPrefs({ layout: "spotlight" })}
                                 className="hover:bg-zinc-800 cursor-pointer gap-2"
                             >
                                 <Check className={cn("size-3.5", sideBySide ? "opacity-0" : "opacity-100")} />
-                                Destaque
+                                {t("room.spotlight")}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                                 onClick={() => updateSelfViewPrefs({ layout: "side-by-side" })}
@@ -639,10 +648,10 @@ export function ConsultaRoom({
                             >
                                 <Check className={cn("size-3.5", sideBySide ? "opacity-100" : "opacity-0")} />
                                 <Columns2 className="size-3.5" />
-                                Lado a lado
+                                {t("room.sideBySide")}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator className="bg-zinc-700" />
-                            <DropdownMenuLabel className="text-zinc-400">Sua câmera</DropdownMenuLabel>
+                            <DropdownMenuLabel className="text-zinc-400">{t("selfView.title")}</DropdownMenuLabel>
                             {(Object.keys(SIZE_PRESETS) as SizePreset[]).map((preset) => (
                                 <DropdownMenuItem
                                     key={preset}
@@ -658,7 +667,7 @@ export function ConsultaRoom({
                                             selfViewPrefs.width === SIZE_PRESETS[preset] ? "opacity-100" : "opacity-0"
                                         )}
                                     />
-                                    {SIZE_LABELS[preset]}
+                                    {t(SIZE_LABEL_KEYS[preset])}
                                 </DropdownMenuItem>
                             ))}
                         </DropdownMenuContent>
@@ -667,9 +676,9 @@ export function ConsultaRoom({
                     <Button
                         variant="secondary"
                         size="lg"
-                        aria-label={chat.unread > 0 ? `Chat, ${chat.unread} nova(s)` : "Chat"}
+                        aria-label={chat.unread > 0 ? t("chat.unread", { count: chat.unread }) : t("chat.button")}
                         aria-pressed={chatOpen}
-                        title="Chat"
+                        title={t("chat.button")}
                         onClick={() => setChatOpen((open) => !open)}
                         className={cn(
                             "relative rounded-full px-4",
@@ -690,8 +699,8 @@ export function ConsultaRoom({
                     <Button
                         variant="secondary"
                         size="lg"
-                        aria-label={isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
-                        title={isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+                        aria-label={isFullscreen ? t("room.exitFullscreen") : t("room.fullscreen")}
+                        title={isFullscreen ? t("room.exitFullscreen") : t("room.fullscreen")}
                         onClick={toggleFullscreen}
                         className={cn("hidden sm:inline-flex rounded-full px-4", controlClass)}
                     >
@@ -700,12 +709,12 @@ export function ConsultaRoom({
                     <Button
                         variant="destructive"
                         size="lg"
-                        aria-label="Encerrar"
+                        aria-label={t("room.endCall")}
                         onClick={onEndCall}
                         className="rounded-full gap-2 px-4 sm:px-6"
                     >
                         <PhoneOff className="size-5" />
-                        <span className="hidden sm:inline">Encerrar</span>
+                        <span className="hidden sm:inline">{t("room.endCall")}</span>
                     </Button>
                 </div>
             </div>

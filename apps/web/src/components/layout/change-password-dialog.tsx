@@ -12,31 +12,35 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { changePassword } from "@/lib/auth-client";
 import { logger } from "@/lib/logger";
-import { NETWORK_ERROR_MESSAGE, passwordSchema } from "@/features/auth/constants";
+import { createPasswordSchema } from "@/features/auth/constants";
+import { authErrorMessage } from "@/features/auth/error-message";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { TFunction } from "i18next";
 import { Loader2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import * as z from "zod/v3";
 
-const schema = z
-    .object({
-        currentPassword: z.string().min(1, "Informe a senha atual"),
-        newPassword: passwordSchema,
-        confirmPassword: z.string().min(1, "Confirme a nova senha"),
-        revokeOtherSessions: z.boolean(),
-    })
-    .refine((d) => d.newPassword === d.confirmPassword, {
-        message: "As senhas não coincidem",
-        path: ["confirmPassword"],
-    })
-    .refine((d) => d.newPassword !== d.currentPassword, {
-        message: "A nova senha precisa ser diferente da atual",
-        path: ["newPassword"],
-    });
+const createPasswordFormSchema = (t: TFunction<"perfil">, tAuth: TFunction<"auth">) =>
+    z
+        .object({
+            currentPassword: z.string().min(1, t("password.currentRequired")),
+            newPassword: createPasswordSchema(tAuth),
+            confirmPassword: z.string().min(1, t("password.confirmRequired")),
+            revokeOtherSessions: z.boolean(),
+        })
+        .refine((d) => d.newPassword === d.confirmPassword, {
+            message: tAuth("validation.passwordMismatch"),
+            path: ["confirmPassword"],
+        })
+        .refine((d) => d.newPassword !== d.currentPassword, {
+            message: t("password.sameAsCurrent"),
+            path: ["newPassword"],
+        });
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.infer<ReturnType<typeof createPasswordFormSchema>>;
 
 const DEFAULTS: FormValues = {
     currentPassword: "",
@@ -45,12 +49,12 @@ const DEFAULTS: FormValues = {
     revokeOtherSessions: true,
 };
 
-const ERROR_MESSAGES: Record<string, string> = {
-    INVALID_PASSWORD: "A senha atual está incorreta.",
-    PASSWORD_TOO_SHORT: "A nova senha deve ter pelo menos 8 caracteres.",
-    PASSWORD_TOO_LONG: "A nova senha é longa demais.",
-    CREDENTIAL_ACCOUNT_NOT_FOUND: "Esta conta não tem senha cadastrada.",
-};
+const ERROR_KEYS = {
+    INVALID_PASSWORD: "password.wrongCurrent",
+    PASSWORD_TOO_SHORT: "password.tooShort",
+    PASSWORD_TOO_LONG: "password.tooLong",
+    CREDENTIAL_ACCOUNT_NOT_FOUND: "password.noPassword",
+} as const;
 
 interface ChangePasswordDialogProps {
     open: boolean;
@@ -58,7 +62,10 @@ interface ChangePasswordDialogProps {
 }
 
 export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialogProps) {
+    const { t } = useTranslation("perfil");
+    const { t: tAuth } = useTranslation("auth");
     const [error, setError] = useState<string | null>(null);
+    const schema = useMemo(() => createPasswordFormSchema(t, tAuth), [t, tAuth]);
 
     const {
         register,
@@ -90,22 +97,22 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
             });
             if (error) {
                 setError(
-                    (error.code && ERROR_MESSAGES[error.code]) ||
-                        (error.status === 429 ? error.message : null) ||
-                        "Não foi possível alterar a senha. Tente novamente.",
+                    error.code && error.code in ERROR_KEYS
+                        ? t(ERROR_KEYS[error.code as keyof typeof ERROR_KEYS])
+                        : authErrorMessage(tAuth, error, t("password.failed")),
                 );
                 return;
             }
             toast.success(
                 data.revokeOtherSessions
-                    ? "Senha alterada. Os outros dispositivos foram desconectados."
-                    : "Senha alterada.",
+                    ? t("password.changedAndRevoked")
+                    : t("password.changed"),
             );
             reset(DEFAULTS);
             onOpenChange(false);
         } catch (err) {
             logger.error("Erro ao alterar senha", err);
-            setError(NETWORK_ERROR_MESSAGE);
+            setError(tAuth("errors.network"));
         }
     };
 
@@ -119,9 +126,9 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
             <DialogContent showCloseButton={!isSubmitting}>
                 <form onSubmit={submit} className="space-y-4" noValidate>
                     <DialogHeader>
-                        <DialogTitle>Alterar senha</DialogTitle>
+                        <DialogTitle>{t("password.title")}</DialogTitle>
                         <DialogDescription>
-                            Confirme a senha atual e escolha uma nova, com pelo menos 8 caracteres.
+                            {t("password.description")}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -132,7 +139,7 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
                     )}
 
                     <div className="space-y-2">
-                        <Label htmlFor="current-password">Senha atual</Label>
+                        <Label htmlFor="current-password">{t("password.current")}</Label>
                         <Input
                             id="current-password"
                             type="password"
@@ -145,13 +152,13 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="new-password">Nova senha</Label>
+                        <Label htmlFor="new-password">{t("password.new")}</Label>
                         <Input id="new-password" type="password" autoComplete="new-password" {...register("newPassword")} />
                         {errors.newPassword && <p className="text-xs text-destructive">{errors.newPassword.message}</p>}
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="confirm-new-password">Confirmar nova senha</Label>
+                        <Label htmlFor="confirm-new-password">{t("password.confirm")}</Label>
                         <Input
                             id="confirm-new-password"
                             type="password"
@@ -166,10 +173,10 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
                     <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
                         <div className="space-y-0.5">
                             <Label htmlFor="revoke-other-sessions" className="text-sm font-medium">
-                                Sair dos outros dispositivos
+                                {t("password.revokeOthers")}
                             </Label>
                             <p className="text-xs text-muted-foreground">
-                                Encerra as sessões abertas em outros navegadores e celulares.
+                                {t("password.revokeOthersHint")}
                             </p>
                         </div>
                         <Controller
@@ -188,11 +195,11 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
 
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => handleOpenChange(false)} disabled={isSubmitting}>
-                            Cancelar
+                            {t("cancel")}
                         </Button>
                         <Button type="submit" disabled={isSubmitting}>
                             {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                            Alterar senha
+                            {t("password.title")}
                         </Button>
                     </DialogFooter>
                 </form>

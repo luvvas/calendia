@@ -17,7 +17,7 @@ function initialsOf(name: string): string {
     );
 }
 
-export function toAppointment(row: AppointmentRow, currentUserId: string | undefined): Appointment {
+export function toAppointment(row: AppointmentRow, currentUserId: string | undefined, reservedLabel: string): Appointment {
     return {
         id: row.id,
         psychologistId: row.psychologistId,
@@ -27,7 +27,7 @@ export function toAppointment(row: AppointmentRow, currentUserId: string | undef
             : undefined,
         patient: {
             id: row.patient?.id ?? "",
-            name: row.patient?.nome ?? "Consulta reservada",
+            name: row.patient?.nome ?? reservedLabel,
             email: row.patient?.email ?? "",
             phone: row.patient?.telefone ?? "",
             initials: initialsOf(row.patient?.nome ?? ""),

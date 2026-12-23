@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { Loader2, Repeat, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,11 +12,11 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { dateFormat } from "@/i18n/format";
 import type { Appointment } from "../types";
 import { DEFAULT_SERIES_WEEKS, MAX_SERIES_WEEKS, seriesEndingSoon, type EndingSeries } from "../lib/series";
 
 const DISMISSED_KEY = "agenda:series-ending-dismissed:v1";
-const DAY_FORMAT = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
 
 function readDismissed(): string[] {
     try {
@@ -30,12 +31,11 @@ function dismissKey(item: EndingSeries<Appointment>): string {
     return `${item.seriesId}:${item.last.id}`;
 }
 
-function whenLabel(daysLeft: number): string {
-    if (daysLeft === 0) return "termina hoje";
-    if (daysLeft === 1) return "termina amanhã";
-    if (daysLeft < 7) return `termina em ${daysLeft} dias`;
-    const weeks = Math.round(daysLeft / 7);
-    return `termina em ${weeks} ${weeks === 1 ? "semana" : "semanas"}`;
+function endingText(daysLeft: number) {
+    if (daysLeft === 0) return { key: "seriesEnding.today", count: 0 } as const;
+    if (daysLeft === 1) return { key: "seriesEnding.tomorrow", count: 1 } as const;
+    if (daysLeft < 7) return { key: "seriesEnding.inDays", count: daysLeft } as const;
+    return { key: "seriesEnding.inWeeks", count: Math.round(daysLeft / 7) } as const;
 }
 
 interface SeriesEndingNoticeProps {
@@ -44,6 +44,7 @@ interface SeriesEndingNoticeProps {
 }
 
 export function SeriesEndingNotice({ appointments, onExtend }: SeriesEndingNoticeProps) {
+    const { t } = useTranslation("agendamento");
     const [dismissed, setDismissed] = useState(readDismissed);
     const [extending, setExtending] = useState<EndingSeries<Appointment> | null>(null);
 
@@ -67,7 +68,7 @@ export function SeriesEndingNotice({ appointments, onExtend }: SeriesEndingNotic
     return (
         <>
             {ending.length > 0 && (
-                <ul className="space-y-1.5" aria-label="Séries que estão terminando">
+                <ul className="space-y-1.5" aria-label={t("seriesEnding.label")}>
                     {ending.map((item) => (
                         <li
                             key={item.seriesId}
@@ -75,18 +76,26 @@ export function SeriesEndingNotice({ appointments, onExtend }: SeriesEndingNotic
                         >
                             <Repeat className="size-4 shrink-0 text-primary" />
                             <span className="min-w-0 flex-1">
-                                A série de <strong className="font-medium">{item.last.patient.name}</strong>{" "}
-                                {whenLabel(item.daysLeft)} ({DAY_FORMAT.format(item.last.date)}).
+                                <Trans
+                                    t={t}
+                                    i18nKey={endingText(item.daysLeft).key}
+                                    count={endingText(item.daysLeft).count}
+                                    values={{
+                                        name: item.last.patient.name,
+                                        date: dateFormat({ day: "2-digit", month: "2-digit" }).format(item.last.date),
+                                    }}
+                                    components={{ strong: <strong className="font-medium" /> }}
+                                />
                             </span>
                             <Button size="sm" variant="outline" onClick={() => setExtending(item)}>
-                                Estender
+                                {t("seriesEnding.extend")}
                             </Button>
                             <Button
                                 size="icon"
                                 variant="ghost"
                                 className="size-7"
                                 onClick={() => dismiss(item)}
-                                aria-label={`Dispensar o aviso da série de ${item.last.patient.name}`}
+                                aria-label={t("seriesEnding.dismiss", { name: item.last.patient.name })}
                             >
                                 <X className="size-4" />
                             </Button>
@@ -118,6 +127,7 @@ function ExtendForm({ item, onCancel, onExtend }: {
     onCancel: () => void;
     onExtend: (weeks: number) => Promise<void>;
 }) {
+    const { t } = useTranslation("agendamento");
     const [weeks, setWeeks] = useState(DEFAULT_SERIES_WEEKS);
     const [saving, setSaving] = useState(false);
     const valid = Number.isInteger(weeks) && weeks >= 1 && weeks <= MAX_SERIES_WEEKS;
@@ -125,14 +135,17 @@ function ExtendForm({ item, onCancel, onExtend }: {
     return (
         <>
             <DialogHeader>
-                <DialogTitle>Estender a série</DialogTitle>
+                <DialogTitle>{t("seriesEnding.extendTitle")}</DialogTitle>
                 <DialogDescription>
-                    Novas sessões de {item.last.patient.name} no mesmo dia da semana, das {item.last.startTime} às{" "}
-                    {item.last.endTime}, a partir da semana seguinte à última.
+                    {t("seriesEnding.extendDescription", {
+                        name: item.last.patient.name,
+                        start: item.last.startTime,
+                        end: item.last.endTime,
+                    })}
                 </DialogDescription>
             </DialogHeader>
             <div className="grid gap-2">
-                <Label htmlFor="extend-weeks">Número de semanas</Label>
+                <Label htmlFor="extend-weeks">{t("repeat.weeks")}</Label>
                 <Input
                     id="extend-weeks"
                     type="number"
@@ -143,11 +156,11 @@ function ExtendForm({ item, onCancel, onExtend }: {
                     onChange={(e) => setWeeks(e.target.valueAsNumber)}
                     disabled={saving}
                 />
-                {!valid && <p className="text-xs text-destructive">De 1 a {MAX_SERIES_WEEKS} semanas.</p>}
+                {!valid && <p className="text-xs text-destructive">{t("seriesEnding.weeksRange", { max: MAX_SERIES_WEEKS })}</p>}
             </div>
             <DialogFooter>
                 <Button variant="outline" onClick={onCancel} disabled={saving}>
-                    Cancelar
+                    {t("actions.cancel")}
                 </Button>
                 <Button
                     disabled={!valid || saving}
@@ -158,7 +171,7 @@ function ExtendForm({ item, onCancel, onExtend }: {
                     }}
                 >
                     {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
-                    Estender
+                    {t("seriesEnding.extend")}
                 </Button>
             </DialogFooter>
         </>

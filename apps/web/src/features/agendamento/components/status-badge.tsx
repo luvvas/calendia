@@ -1,6 +1,7 @@
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import type { AppointmentStatus } from "../types";
-import { APPOINTMENT_STATUS_LABELS } from "../types";
+import { STATUS_TO_API } from "../types";
 
 const STATUS_STYLES: Record<AppointmentStatus, string> = {
     confirmado:
@@ -18,9 +19,10 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status }: StatusBadgeProps) {
+    const { t } = useTranslation("agendamento");
     return (
         <Badge variant="outline" className={STATUS_STYLES[status]}>
-            {APPOINTMENT_STATUS_LABELS[status]}
+            {t(`status.${STATUS_TO_API[status]}`)}
         </Badge>
     );
 }

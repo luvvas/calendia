@@ -12,8 +12,10 @@ const message = 'Texto visível vem do catálogo em src/i18n/locales (ver ai/con
 const TRANSLATED_FILES = [
   'src/components/*.tsx',
   'src/components/{brand,csv-import,ui}/**/*.{ts,tsx}',
-  'src/components/layout/{app-header,app-layout,app-sheet,app-sidebar,feedback-dialog,sidebar-resize-rail}.tsx',
-  'src/pages/{coming-soon,google-callback,not-found}.tsx',
+  'src/components/{billing,layout}/**/*.{ts,tsx}',
+  'src/features/**/*.{ts,tsx}',
+  'src/pages/{landing,legal}/**/*.{ts,tsx}',
+  'src/pages/*.tsx',
   'src/{app,main,router}.tsx',
 ]
 
@@ -43,7 +45,11 @@ export default defineConfig([
   },
   {
     files: TRANSLATED_FILES,
-    ignores: ['src/components/ui/pagination.tsx'],
+    ignores: [
+      'src/components/ui/pagination.tsx',
+      'src/features/consulta/join-page.tsx',
+      'src/pages/legal/{privacy-policy,terms-of-use}.*.tsx',
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',

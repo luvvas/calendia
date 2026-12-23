@@ -1,39 +1,48 @@
+import type { TFunction } from "i18next";
 import type { CsvField, CsvMappings } from "@/components/csv-import/types";
 import type { RouterInputs } from "@/lib/trpc";
 import { parseDate } from "@/utils/csv";
 
-export const PATIENT_CSV_FIELDS = [
-    { id: "nome", label: "Nome", required: true },
-    { id: "email", label: "E-mail" },
-    { id: "telefone", label: "Telefone" },
-    { id: "dataNascimento", label: "Data de Nascimento" },
-    { id: "cidade", label: "Cidade" },
-    { id: "cpf", label: "CPF" },
-    { id: "valorSessao", label: "Valor da Sessão" },
-    { id: "modeloCobranca", label: "Modelo de Cobrança" },
-    { id: "nomeSocial", label: "Nome Social" },
-    { id: "rg", label: "RG" },
-    { id: "profissao", label: "Profissão" },
-    { id: "endereco", label: "Endereço" },
-    { id: "cep", label: "CEP" },
-    { id: "uf", label: "UF" },
-    { id: "contatoEmergencia", label: "Contato de Emergência" },
-    { id: "respLegalNome", label: "Resp. Legal - Nome" },
-    { id: "respLegalParentesco", label: "Resp. Legal - Parentesco" },
-    { id: "respLegalCpf", label: "Resp. Legal - CPF" },
-    { id: "respLegalTelefone", label: "Resp. Legal - Telefone" },
-    { id: "respLegalEmail", label: "Resp. Legal - E-mail" },
-    { id: "servicoContratadoTipo", label: "Serviço Contratado" },
-    { id: "dataInicioAcompanhamento", label: "Início do Acompanhamento" },
-    { id: "formaPagamento", label: "Forma de Pagamento" },
-    { id: "formaPagamentoDetalhe", label: "Detalhe Pagamento" },
-    { id: "responsavelFinanceiroTipo", label: "Resp. Financeiro - Tipo" },
-    { id: "responsavelFinanceiroDetalhe", label: "Resp. Financeiro - Detalhe" },
-    { id: "origemContato", label: "Origem do Contato" },
-    { id: "origemContatoDetalhe", label: "Detalhe Origem" },
-] as const satisfies readonly CsvField[];
+const PATIENT_CSV_FIELDS = [
+    { id: "nome", labelKey: "csv.name", required: true },
+    { id: "email", labelKey: "csv.email" },
+    { id: "telefone", labelKey: "csv.phone" },
+    { id: "dataNascimento", labelKey: "csv.birthDate" },
+    { id: "cidade", labelKey: "csv.city" },
+    { id: "cpf", labelKey: "csv.cpf" },
+    { id: "valorSessao", labelKey: "csv.sessionPrice" },
+    { id: "modeloCobranca", labelKey: "csv.billingModel" },
+    { id: "nomeSocial", labelKey: "csv.socialName" },
+    { id: "rg", labelKey: "csv.rg" },
+    { id: "profissao", labelKey: "csv.occupation" },
+    { id: "endereco", labelKey: "csv.address" },
+    { id: "cep", labelKey: "csv.cep" },
+    { id: "uf", labelKey: "csv.uf" },
+    { id: "contatoEmergencia", labelKey: "csv.emergencyContact" },
+    { id: "respLegalNome", labelKey: "csv.guardianName" },
+    { id: "respLegalParentesco", labelKey: "csv.guardianRelationship" },
+    { id: "respLegalCpf", labelKey: "csv.guardianCpf" },
+    { id: "respLegalTelefone", labelKey: "csv.guardianPhone" },
+    { id: "respLegalEmail", labelKey: "csv.guardianEmail" },
+    { id: "servicoContratadoTipo", labelKey: "csv.service" },
+    { id: "dataInicioAcompanhamento", labelKey: "csv.startDate" },
+    { id: "formaPagamento", labelKey: "csv.paymentMethod" },
+    { id: "formaPagamentoDetalhe", labelKey: "csv.paymentDetail" },
+    { id: "responsavelFinanceiroTipo", labelKey: "csv.payerType" },
+    { id: "responsavelFinanceiroDetalhe", labelKey: "csv.payerDetail" },
+    { id: "origemContato", labelKey: "csv.source" },
+    { id: "origemContatoDetalhe", labelKey: "csv.sourceDetail" },
+] as const satisfies readonly { id: string; labelKey: string; required?: boolean }[];
 
 export type PatientCsvFieldId = (typeof PATIENT_CSV_FIELDS)[number]["id"];
+
+export function patientCsvFields(t: TFunction<"pacientes">): CsvField<PatientCsvFieldId>[] {
+    return PATIENT_CSV_FIELDS.map((field) => ({
+        id: field.id,
+        label: t(field.labelKey),
+        required: "required" in field,
+    }));
+}
 
 type PatientImportRow = RouterInputs["patient"]["createMany"][number];
 

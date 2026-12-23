@@ -1,9 +1,11 @@
 import { toast } from "sonner";
+import { i18n } from "@/i18n";
 import { trpc, type RouterInputs } from "@/lib/trpc";
 import { logger } from "@/lib/logger";
 import type { AppointmentFormValues } from "../appointment-schema";
 import { appointmentToPayload, seriesRepeatOf, toAppointmentPayload } from "../mappers";
 import type { Appointment } from "../types";
+import { formatWeekdayDate } from "../lib/dates";
 import { addDays, dayDiff, laterInSeries, weeklyDates, type SeriesRepeat } from "../lib/series";
 import { problemDates, useSeriesPrompts, type SeriesScope, type SlotCheckResults } from "../components/series-prompts";
 
@@ -18,14 +20,8 @@ export interface TargetSlot {
     endTime: string;
 }
 
-const MOVED_DAY_FORMAT = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
-
 function movedLabel(slot: TargetSlot): string {
-    return `${MOVED_DAY_FORMAT.format(slot.date).replace(".", "")}, ${slot.startTime}`;
-}
-
-function sessionsLabel(count: number): string {
-    return count === 1 ? "1 sessão" : `${count} sessões`;
+    return `${formatWeekdayDate(slot.date).replace(".", "")}, ${slot.startTime}`;
 }
 
 function withoutConfirmed(results: SlotCheckResults, confirmedIndex: number): SlotCheckResults {
@@ -45,15 +41,15 @@ export function useAppointmentActions(appointments: Appointment[]) {
 
     const createMutation = trpc.appointment.create.useMutation({
         onSuccess: invalidate,
-        onError: (err) => toast.error(`Erro ao criar: ${err.message}`),
+        onError: (err) => toast.error(i18n.t("agendamento:toast.createError", { message: err.message })),
     });
     const updateMutation = trpc.appointment.update.useMutation({
         onSuccess: invalidate,
-        onError: (err) => toast.error(`Erro ao atualizar: ${err.message}`),
+        onError: (err) => toast.error(i18n.t("agendamento:toast.updateError", { message: err.message })),
     });
     const deleteMutation = trpc.appointment.delete.useMutation({
         onSuccess: invalidate,
-        onError: (err) => toast.error(`Erro ao excluir: ${err.message}`),
+        onError: (err) => toast.error(i18n.t("agendamento:toast.deleteError", { message: err.message })),
     });
 
     async function precheck(
@@ -69,7 +65,8 @@ export function useAppointmentActions(appointments: Appointment[]) {
                 ignoreIds: options.ignoreIds,
             });
         } catch (error) {
-            toast.error(`Não foi possível conferir os horários: ${error instanceof Error ? error.message : "tente de novo"}`);
+            const message = error instanceof Error ? error.message : i18n.t("agendamento:toast.tryAgain");
+            toast.error(i18n.t("agendamento:toast.checkError", { message }));
             throw new PrecheckFailed();
         }
         const results = withoutConfirmed(raw, options.confirmedIndex ?? -1);
@@ -113,7 +110,7 @@ export function useAppointmentActions(appointments: Appointment[]) {
                   );
         if (!pre) return false;
         if (pre.skipDates.length >= dates.length) {
-            toast.error("Todas as datas da série batem com outros horários. Ajuste o horário ou a sala.");
+            toast.error(i18n.t("agendamento:toast.allDatesTaken"));
             return false;
         }
         const { ids } = await createMutation.mutateAsync({
@@ -123,7 +120,7 @@ export function useAppointmentActions(appointments: Appointment[]) {
             seriesId: options.seriesId,
             allowScheduleConflicts: !!payload.allowScheduleConflicts || pre.force,
         });
-        toast.success(`${sessionsLabel(ids.length)} ${ids.length === 1 ? "agendada" : "agendadas"} na série.`);
+        toast.success(i18n.t("agendamento:toast.seriesCreated", { count: ids.length }));
         return true;
     }
 
@@ -134,7 +131,7 @@ export function useAppointmentActions(appointments: Appointment[]) {
                 const repeat = seriesRepeatOf(values);
                 if (repeat) return await createSeries(payload, repeat, { firstConfirmed: payload.allowScheduleConflicts });
                 await createMutation.mutateAsync(payload);
-                toast.success("Agendamento criado com sucesso!");
+                toast.success(i18n.t("agendamento:toast.created"));
                 return true;
             }
 
@@ -159,7 +156,9 @@ export function useAppointmentActions(appointments: Appointment[]) {
                 allowScheduleConflicts,
             });
             toast.success(
-                updated > 1 ? `${sessionsLabel(updated)} atualizadas.` : "Agendamento atualizado com sucesso!"
+                updated > 1
+                    ? i18n.t("agendamento:toast.updatedMany", { count: updated })
+                    : i18n.t("agendamento:toast.updated")
             );
             return true;
         } catch (error) {
@@ -174,12 +173,16 @@ export function useAppointmentActions(appointments: Appointment[]) {
             const chosen = await askScope("delete");
             if (!chosen) return false;
             scope = chosen;
-        } else if (!window.confirm("Deseja realmente excluir este agendamento?")) {
+        } else if (!window.confirm(i18n.t("agendamento:toast.deleteConfirm"))) {
             return false;
         }
         try {
             const { deleted } = await deleteMutation.mutateAsync({ id: appointment.id, scope });
-            toast.success(deleted > 1 ? `${sessionsLabel(deleted)} excluídas.` : "Agendamento excluído com sucesso!");
+            toast.success(
+                deleted > 1
+                    ? i18n.t("agendamento:toast.deletedMany", { count: deleted })
+                    : i18n.t("agendamento:toast.deleted")
+            );
             return true;
         } catch (error) {
             if (!(error instanceof PrecheckFailed)) logger.error("Erro ao excluir o agendamento", error);
@@ -210,13 +213,13 @@ export function useAppointmentActions(appointments: Appointment[]) {
                 allowScheduleConflicts: pre.force,
             });
 
-            toast.success(`Sessão movida para ${movedLabel(target)}`, {
+            toast.success(i18n.t("agendamento:toast.moved", { when: movedLabel(target) }), {
                 action: {
-                    label: "Desfazer",
+                    label: i18n.t("agendamento:toast.undo"),
                     onClick: () => {
                         updateMutation
                             .mutateAsync({ id: appointment.id, ...original, scope, allowScheduleConflicts: true })
-                            .then(() => toast.success("Remarcação desfeita."))
+                            .then(() => toast.success(i18n.t("agendamento:toast.moveUndone")))
                             .catch((error) => logger.error("Erro ao desfazer a remarcação", error));
                     },
                 },

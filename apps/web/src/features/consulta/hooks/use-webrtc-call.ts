@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { logger } from "@/lib/logger";
 import {
     createCaptureController,
@@ -8,6 +9,8 @@ import {
 import { parseChannelMessage, type ChannelMessage } from "../lib/call-protocol";
 
 export type CallStatus = "idle" | "connecting" | "waiting" | "active" | "ended" | "error";
+
+type CallErrorKey = "errors.media" | "errors.signaling" | "errors.server";
 
 export type MediaInputKind = "audioinput" | "videoinput";
 
@@ -61,11 +64,12 @@ function getWsUrl(sessionId: string): string {
 }
 
 export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServersOption }: Options) {
+    const { t } = useTranslation("consulta");
     const iceServers = iceServersOption ?? DEFAULT_ICE;
     const [localStream, setLocalStream] = useState<MediaStream | null>(null);
     const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
     const [status, setStatus] = useState<CallStatus>("idle");
-    const [errorMessage, setErrorMessage] = useState<string | undefined>();
+    const [errorKey, setErrorKey] = useState<CallErrorKey | undefined>();
     const [channelOpen, setChannelOpen] = useState(false);
     const [isSharingScreen, setIsSharingScreen] = useState(false);
     const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
@@ -211,7 +215,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         wsRef.current?.close();
         wsRef.current = null;
         updateStatus("connecting");
-        setErrorMessage(undefined);
+        setErrorKey(undefined);
         iceCandidateQueue.current = [];
         remoteDescriptionSet.current = false;
 
@@ -220,7 +224,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
             stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         } catch {
             updateStatus("error");
-            setErrorMessage("Não foi possível acessar câmera ou microfone. Verifique as permissões.");
+            setErrorKey("errors.media");
             return;
         }
 
@@ -380,7 +384,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
             } catch (err) {
                 logger.error("Erro na sinalização da chamada", err);
                 updateStatus("error");
-                setErrorMessage("Falha ao conectar a chamada. Tente entrar novamente.");
+                setErrorKey("errors.signaling");
             }
         };
 
@@ -395,7 +399,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
             pcRef.current = null;
             setRemoteStream(null);
             updateStatus("error");
-            setErrorMessage("Erro de conexão com o servidor. Tente novamente.");
+            setErrorKey("errors.server");
         };
 
         ws.onclose = () => {
@@ -551,7 +555,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         localStream,
         remoteStream,
         status,
-        errorMessage,
+        errorMessage: errorKey && t(errorKey),
         startCall,
         endCall,
         switchDevice,

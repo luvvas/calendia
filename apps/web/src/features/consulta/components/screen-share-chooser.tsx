@@ -1,5 +1,6 @@
 import { Bell, Info, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ScreenSurface } from "../hooks/use-webrtc-call";
@@ -26,6 +27,7 @@ function WindowIllustration() {
 }
 
 function ScreenIllustration() {
+    const { t } = useTranslation("consulta");
     return (
         <div className="relative aspect-video w-full rounded-md border-2 border-amber-400 bg-zinc-100 p-2">
             <div className="absolute inset-x-2 top-2 h-2 rounded-sm bg-zinc-300" />
@@ -33,7 +35,7 @@ function ScreenIllustration() {
             <div className="absolute left-1/2 top-6 h-10 w-14 -translate-x-1/3 rounded-sm bg-zinc-300" />
             <div className="absolute right-2 top-5 flex items-center gap-0.5 rounded bg-amber-400 px-1 py-0.5 text-[8px] font-semibold text-zinc-900">
                 <Bell className="size-2" />
-                Mensagem
+                {t("chooser.notification")}
             </div>
         </div>
     );
@@ -78,6 +80,7 @@ function ChoiceCard({
 }
 
 export function ScreenShareChooser({ onChoose, onCancel }: ScreenShareChooserProps) {
+    const { t } = useTranslation("consulta");
     return (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-zinc-950/75 p-4">
             <div
@@ -89,17 +92,16 @@ export function ScreenShareChooser({ onChoose, onCancel }: ScreenShareChooserPro
                 <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1">
                         <h2 id="screen-share-title" className="text-lg font-semibold">
-                            O que você quer mostrar?
+                            {t("chooser.title")}
                         </h2>
                         <p className="text-sm text-zinc-400">
-                            Depois de escolher, o navegador abre uma lista. Selecione nela e clique em
-                            &ldquo;Compartilhar&rdquo;.
+                            {t("chooser.description")}
                         </p>
                     </div>
                     <Button
                         variant="ghost"
                         size="icon"
-                        aria-label="Cancelar"
+                        aria-label={t("chooser.cancel")}
                         onClick={onCancel}
                         className="size-8 shrink-0 text-zinc-300 hover:bg-zinc-800 hover:text-white"
                     >
@@ -109,17 +111,17 @@ export function ScreenShareChooser({ onChoose, onCancel }: ScreenShareChooserPro
 
                 <div className="grid gap-3 sm:grid-cols-2">
                     <ChoiceCard
-                        title="Uma janela"
-                        badge="Recomendado"
+                        title={t("chooser.window")}
+                        badge={t("chooser.recommended")}
                         tone="recommended"
-                        description="O paciente vê só o programa escolhido, como o PDF ou a apresentação. Na lista, procure a aba “Janela”."
+                        description={t("chooser.windowDescription")}
                         illustration={<WindowIllustration />}
                         onClick={() => onChoose("window")}
                     />
                     <ChoiceCard
-                        title="Tela inteira"
+                        title={t("chooser.screen")}
                         tone="careful"
-                        description="O paciente vê tudo, inclusive notificações e outros prontuários abertos. Feche o que não deve aparecer."
+                        description={t("chooser.screenDescription")}
                         illustration={<ScreenIllustration />}
                         onClick={() => onChoose("monitor")}
                     />
@@ -127,8 +129,7 @@ export function ScreenShareChooser({ onChoose, onCancel }: ScreenShareChooserPro
 
                 <p className="flex items-center gap-2 text-xs text-zinc-500">
                     <Info className="size-3.5 shrink-0" />
-                    A aba do navegador não pode ser compartilhada. Para parar, use o botão da chamada ou o
-                    &ldquo;Parar de compartilhar&rdquo; do navegador.
+                    {t("chooser.tabHint")}
                 </p>
             </div>
         </div>

@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n";
 import { TIME_24H_REGEX } from "@/components/time-input";
 
 export type WorkShift = { start: string; end: string };
@@ -8,15 +9,15 @@ export interface WorkSchedule {
     days: WorkShift[][];
 }
 
-export const WEEK_ORDER: { day: number; label: string }[] = [
-    { day: 1, label: "Segunda" },
-    { day: 2, label: "Terça" },
-    { day: 3, label: "Quarta" },
-    { day: 4, label: "Quinta" },
-    { day: 5, label: "Sexta" },
-    { day: 6, label: "Sábado" },
-    { day: 0, label: "Domingo" },
-];
+export const WEEK_ORDER = [
+    { day: 1, labelKey: "weekdays.monday" },
+    { day: 2, labelKey: "weekdays.tuesday" },
+    { day: 3, labelKey: "weekdays.wednesday" },
+    { day: 4, labelKey: "weekdays.thursday" },
+    { day: 5, labelKey: "weekdays.friday" },
+    { day: 6, labelKey: "weekdays.saturday" },
+    { day: 0, labelKey: "weekdays.sunday" },
+] as const satisfies { day: number; labelKey: string }[];
 
 export const WEEKDAYS = [1, 2, 3, 4, 5];
 
@@ -48,18 +49,18 @@ export function defaultWorkSchedule(): WorkSchedule {
 
 export function validateWorkSchedule(schedule: WorkSchedule): string | null {
     if (!Number.isInteger(schedule.sessionMinutes) || schedule.sessionMinutes < 10 || schedule.sessionMinutes > 240) {
-        return "A duração da sessão deve ficar entre 10 e 240 minutos.";
+        return i18n.t("perfil:schedule.sessionMinutesRange");
     }
     if (!Number.isInteger(schedule.bufferMinutes) || schedule.bufferMinutes < 0 || schedule.bufferMinutes > 120) {
-        return "O intervalo entre sessões deve ficar entre 0 e 120 minutos.";
+        return i18n.t("perfil:schedule.bufferMinutesRange");
     }
-    for (const { day, label } of WEEK_ORDER) {
+    for (const { day, labelKey } of WEEK_ORDER) {
         for (const shift of schedule.days[day]) {
             if (!TIME_24H_REGEX.test(shift.start) || !TIME_24H_REGEX.test(shift.end)) {
-                return `${label}: preencha os horários no formato HH:MM.`;
+                return i18n.t("perfil:schedule.timeFormat", { day: i18n.t(`perfil:${labelKey}`) });
             }
             if (shift.start >= shift.end) {
-                return `${label}: o fim do turno deve ser depois do início.`;
+                return i18n.t("perfil:schedule.endBeforeStart", { day: i18n.t(`perfil:${labelKey}`) });
             }
         }
     }

@@ -35,8 +35,7 @@ repositório de skills do Matt Pocock, licença MIT).
 
 - Todo texto que a usuária vê vem do catálogo (`src/i18n/locales` do web e da API), em `pt-BR`,
   `en` e `es`; o português é a referência. O que o **paciente** vê é só em português do
-  Brasil. Telas ainda não convertidas seguem em português no código
-  (`ai/tasks/task-internacionalizacao.md`).
+  Brasil. Como escrever textos: `ai/context/i18n.md`.
 - Commits seguem `CONTRIBUTING.md` (Conventional Commits; o hook `.githooks/commit-msg`
   rejeita o resto). O histórico de commits é a fonte das release notes.
 - Não leia nem cole segredos de `.env`/`.env.prod`; o formato público está em

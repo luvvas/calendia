@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { Ban, DoorOpen, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -14,6 +15,7 @@ interface RoomWarningProps {
 }
 
 export function RoomWarning({ check, startTime, roomBlocked, showError, disabled, onPickRoom }: RoomWarningProps) {
+    const { t } = useTranslation("agendamento");
     const noFreeRoom = check.freeRooms?.length === 0;
     return (
         <div
@@ -28,12 +30,22 @@ export function RoomWarning({ check, startTime, roomBlocked, showError, disabled
                     <Ban className="mt-0.5 size-4 shrink-0 text-destructive" />
                     <div className="space-y-1">
                         <p>
-                            O horário das <strong>{startTime}</strong> não está livre nesta sala.
+                            <Trans
+                                t={t}
+                                i18nKey="warnings.roomTaken"
+                                values={{ time: startTime }}
+                                components={{ strong: <strong /> }}
+                            />
                         </p>
                         {check.roomConflicts.map((c) => (
                             <p key={c.id} className="text-muted-foreground">
-                                Ocupada das {c.startTime} às {c.endTime}
-                                {c.isOwn ? " por outra sessão sua" : ` por ${c.psychologistName}`}.
+                                {c.isOwn
+                                    ? t("warnings.roomTakenByYou", { start: c.startTime, end: c.endTime })
+                                    : t("warnings.roomTakenBy", {
+                                          start: c.startTime,
+                                          end: c.endTime,
+                                          name: c.psychologistName,
+                                      })}
                             </p>
                         ))}
                     </div>
@@ -42,20 +54,26 @@ export function RoomWarning({ check, startTime, roomBlocked, showError, disabled
                 <p className="flex gap-2 text-xs">
                     <Ban className="mt-0.5 size-4 shrink-0 text-destructive" />
                     <span>
-                        O horário das <strong>{startTime}</strong> não está livre: todas as salas estão
-                        ocupadas. Escolha outro horário.
+                        <Trans
+                            t={t}
+                            i18nKey="warnings.allRoomsTaken"
+                            values={{ time: startTime }}
+                            components={{ strong: <strong /> }}
+                        />
                     </span>
                 </p>
             ) : (
                 <p className="flex items-center gap-2 text-xs">
                     <DoorOpen className="size-4 shrink-0 text-muted-foreground" />
-                    Escolha a sala para este horário.
+                    {t("warnings.pickRoom")}
                 </p>
             )}
             {check.freeRooms && check.freeRooms.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs text-muted-foreground">
-                        {roomBlocked ? "Outras salas livres" : "Salas livres"} às {startTime}:
+                        {roomBlocked
+                            ? t("warnings.otherFreeRooms", { time: startTime })
+                            : t("warnings.freeRooms", { time: startTime })}
                     </span>
                     {check.freeRooms.map((room) => (
                         <Button
@@ -75,8 +93,8 @@ export function RoomWarning({ check, startTime, roomBlocked, showError, disabled
             {showError && (
                 <p className="text-xs text-destructive">
                     {roomBlocked
-                        ? "A sala está ocupada: escolha outra sala ou outro horário para salvar."
-                        : "Escolha a sala para salvar."}
+                        ? t("warnings.roomBlockedError")
+                        : t("warnings.roomRequiredError")}
                 </p>
             )}
         </div>
@@ -100,6 +118,7 @@ export function ScheduleWarning({
     disabled,
     onConfirmedChange,
 }: ScheduleWarningProps) {
+    const { t } = useTranslation("agendamento");
     return (
         <div
             role="alert"
@@ -114,25 +133,35 @@ export function ScheduleWarning({
                     {check.conflicts.length > 0 && (
                         <>
                             <p>
-                                O horário das <strong>{startTime}</strong> não está livre na sua agenda.
+                                <Trans
+                                    t={t}
+                                    i18nKey="warnings.slotTaken"
+                                    values={{ time: startTime }}
+                                    components={{ strong: <strong /> }}
+                                />
                             </p>
                             {check.conflicts.map((c) => (
                                 <p key={c.id} className="text-muted-foreground">
-                                    Você já tem sessão das {c.startTime} às {c.endTime}
-                                    {c.patientName ? ` com ${c.patientName}` : ""}.
+                                    {c.patientName
+                                        ? t("warnings.conflictWith", {
+                                              start: c.startTime,
+                                              end: c.endTime,
+                                              name: c.patientName,
+                                          })
+                                        : t("warnings.conflict", { start: c.startTime, end: c.endTime })}
                                 </p>
                             ))}
                         </>
                     )}
-                    {check.outsideSchedule && <p>Este horário está fora do seu expediente.</p>}
+                    {check.outsideSchedule && <p>{t("warnings.outsideSchedule")}</p>}
                 </div>
             </div>
             <label className="flex items-center gap-2 text-xs font-medium">
                 <Switch checked={confirmed} onCheckedChange={onConfirmedChange} disabled={disabled} />
-                Agendar mesmo assim
+                {t("actions.scheduleAnyway")}
             </label>
             {showError && (
-                <p className="text-xs text-destructive">Confirme acima ou escolha outro horário para salvar.</p>
+                <p className="text-xs text-destructive">{t("warnings.confirmError")}</p>
             )}
         </div>
     );

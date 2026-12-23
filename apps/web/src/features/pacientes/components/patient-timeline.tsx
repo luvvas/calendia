@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import type { ParseKeys } from "i18next";
 import { EmptyArt } from "@/components/brand/empty-art";
 import { PaperFolder } from "@/components/brand/office-objects";
 import { useState } from "react";
@@ -9,21 +11,21 @@ type ClinicalRecord = RouterOutputs["clinicalRecord"]["list"][number];
 import { toast } from "sonner";
 import { safeUrl } from "@/utils/safe-url";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { dateFnsLocale } from "@/i18n/date-fns-locale";
 import { Badge } from "@/components/ui/badge";
 
 interface PatientTimelineProps {
     patientId: string;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-    evolucao: "Evolução",
-    contrato: "Contrato",
-    atestado: "Atestado",
-    laudo: "Laudo / Parecer",
-    documento_externo: "Documento externo",
-    teste_psicologico: "Teste psicológico",
-    outro: "Outro",
+const CATEGORY_LABEL_KEYS: Record<string, Extract<ParseKeys<"pacientes">, `categories.${string}`>> = {
+    evolucao: "categories.progressNote",
+    contrato: "categories.contract",
+    atestado: "categories.certificate",
+    laudo: "categories.report",
+    documento_externo: "categories.externalDocument",
+    teste_psicologico: "categories.psychologicalTest",
+    outro: "categories.other",
 };
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -37,6 +39,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 };
 
 export function PatientTimeline({ patientId }: PatientTimelineProps) {
+    const { t } = useTranslation("pacientes");
     const [viewingDoc, setViewingDoc] = useState<ClinicalRecord | null>(null);
 
     const utils = trpc.useUtils();
@@ -49,16 +52,16 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
 
     const finalizeMutation = trpc.clinicalRecord.finalize.useMutation({
         onSuccess: () => {
-            toast.success("Registro finalizado e assinado!");
+            toast.success(t("timeline.finalized"));
             utils.clinicalRecord.invalidate();
         },
         onError: (err) => {
-            toast.error(`Erro ao finalizar: ${err.message}`);
+            toast.error(t("timeline.finalizeError", { message: err.message }));
         },
     });
 
     const handleFinalize = (id: string, title: string) => {
-        if (window.confirm(`Tem certeza que deseja FINALIZAR "${title}"? \nUma vez finalizado, este prontuário não poderá ser editado ou excluído.`)) {
+        if (window.confirm(t("timeline.finalizeConfirm", { title }))) {
             finalizeMutation.mutate({ id });
         }
     };
@@ -73,7 +76,7 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
     };
 
     if (isLoading) {
-        return <div className="p-4 text-center text-muted-foreground">Carregando prontuário...</div>;
+        return <div className="p-4 text-center text-muted-foreground">{t("timeline.loading")}</div>;
     }
 
     if (viewingDoc) {
@@ -84,12 +87,12 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
                 <div className="flex items-center justify-between mb-4 pb-4 border-b">
                     <div className="flex items-center gap-3">
                         <Button variant="outline" size="sm" onClick={() => setViewingDoc(null)} className="gap-1.5">
-                            <ArrowLeft className="w-4 h-4" /> Voltar à Linha do Tempo
+                            <ArrowLeft className="w-4 h-4" /> {t("timeline.back")}
                         </Button>
                         <h3 className="font-medium text-lg">{viewingDoc.title}</h3>
                     </div>
                     <Button size="sm" onClick={() => handleDownload(documentUrl, viewingDoc.title)} className="gap-1.5">
-                        <Download className="size-4" /> Baixar PDF
+                        <Download className="size-4" /> {t("timeline.downloadPdf")}
                     </Button>
                 </div>
                 <div className="flex-1 rounded-md overflow-hidden border bg-muted/20">
@@ -101,7 +104,7 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
                         />
                     ) : (
                         <div className="flex items-center justify-center h-full text-muted-foreground">
-                            Nenhum conteúdo PDF encontrado neste registro.
+                            {t("timeline.noPdf")}
                         </div>
                     )}
                 </div>
@@ -119,17 +122,18 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
                             iconClassName="w-12 h-12 text-muted-foreground opacity-20 mb-4"
                             art={<PaperFolder className="h-28" />}
                         />
-                        <h4 className="font-medium">Nenhum registro encontrado</h4>
+                        <h4 className="font-medium">{t("timeline.emptyTitle")}</h4>
                         <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-                            O prontuário deste paciente está vazio. Comece adicionando a anamnese ou primeira evolução.
+                            {t("timeline.emptyDescription")}
                         </p>
                     </div>
                 ) : (
                     <div className="relative border-l-2 border-muted ml-6 space-y-8 pb-8">
                         {records.map((record) => {
+                            const labelKey = CATEGORY_LABEL_KEYS[record.category];
                             const Icon = CATEGORY_ICONS[record.category] || FileText;
                             const isFinalized = record.status === "finalized";
-                            const dateStr = format(new Date(record.dateOfService), "dd 'de' MMMM, yyyy", { locale: ptBR });
+                            const dateStr = format(new Date(record.dateOfService), t("timeline.datePattern"), { locale: dateFnsLocale() });
 
                             return (
                                 <div key={record.id} className="relative pl-8">
@@ -146,23 +150,23 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
                                                     <h4 className="font-semibold leading-none">{record.title}</h4>
                                                     {isFinalized ? (
                                                         <Badge variant="outline" className="text-[10px] h-5 border-emerald-500 text-emerald-600 bg-emerald-50/50">
-                                                            <Lock className="w-3 h-3 mr-1" /> Assinado
+                                                            <Lock className="w-3 h-3 mr-1" /> {t("timeline.signed")}
                                                         </Badge>
                                                     ) : (
                                                         <Badge variant="secondary" className="text-[10px] h-5">
-                                                            Rascunho
+                                                            {t("timeline.draft")}
                                                         </Badge>
                                                     )}
                                                 </div>
                                                 <p className="text-sm text-muted-foreground">
-                                                    {CATEGORY_LABELS[record.category] ?? record.category} • {dateStr}
+                                                    {labelKey ? t(labelKey) : record.category} • {dateStr}
                                                 </p>
                                             </div>
 
                                             <div className="flex items-center gap-2">
                                                 {(record.fileUrl || record.storageKey) && (
                                                     <Button variant="secondary" size="sm" className="gap-1.5" onClick={() => setViewingDoc(record)}>
-                                                        <Eye className="w-4 h-4" /> Ver Anexo
+                                                        <Eye className="w-4 h-4" /> {t("timeline.viewAttachment")}
                                                     </Button>
                                                 )}
                                                 {!isFinalized && (
@@ -172,7 +176,7 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
                                                         className="text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 gap-1.5"
                                                         onClick={() => handleFinalize(record.id, record.title)}
                                                     >
-                                                        <Lock className="w-4 h-4" /> Assinar
+                                                        <Lock className="w-4 h-4" /> {t("timeline.sign")}
                                                     </Button>
                                                 )}
                                             </div>

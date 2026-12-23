@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Ban, CheckCircle2, Clock, HandCoins, MessageCircle, Printer, Receipt, Undo2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +9,9 @@ import { StatsCards } from "@/components/stats-cards";
 import { AppSheet } from "@/components/layout/app-sheet";
 import { RegisterPaymentForm } from "@/components/billing/register-payment-form";
 import { useSendCharge } from "@/components/billing/use-send-charge";
-import { paymentMethodLabel, printReceipt, professionalAddress } from "@/components/billing/receipt";
+import { paymentMethodName } from "@/components/billing/payment-method";
+import { printReceipt, professionalAddress } from "@/components/billing/receipt";
+import { dateFormat } from "@/i18n/format";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency } from "@/utils/format";
 
@@ -16,7 +19,7 @@ type Statement = RouterOutputs["billing"]["patientStatement"];
 type Charge = Statement["charges"][number];
 type Payment = Statement["payments"][number];
 
-const DATE = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" });
+const formatDate = (date: Date) => dateFormat({ timeZone: "America/Sao_Paulo" }).format(date);
 
 function startOfToday() {
     const d = new Date();
@@ -35,11 +38,12 @@ function payerOf(p: Statement["patient"]) {
 }
 
 function ChargeStatusBadge({ charge }: { charge: Charge }) {
+    const { t } = useTranslation("pacientes");
     if (charge.status === "paid") {
         return (
             <Badge className="gap-1 font-medium bg-emerald-500/15 text-emerald-700 shadow-none border-transparent">
                 <CheckCircle2 className="size-3" />
-                Pago{charge.paidAt ? ` em ${DATE.format(charge.paidAt)}` : ""}
+                {charge.paidAt ? t("billing.paidOn", { date: formatDate(charge.paidAt) }) : t("billing.paid")}
             </Badge>
         );
     }
@@ -47,7 +51,7 @@ function ChargeStatusBadge({ charge }: { charge: Charge }) {
         return (
             <Badge variant="secondary" className="gap-1 font-medium">
                 <Ban className="size-3" />
-                Abonado
+                {t("billing.waived")}
             </Badge>
         );
     }
@@ -58,7 +62,7 @@ function ChargeStatusBadge({ charge }: { charge: Charge }) {
             className={`gap-1 font-medium ${overdue ? "text-rose-700 border-rose-200 bg-rose-50" : "text-amber-700 border-amber-200 bg-amber-50"}`}
         >
             <Clock className="size-3" />
-            {overdue ? "Vencido" : "Em aberto"}
+            {overdue ? t("billing.overdue") : t("billing.open")}
         </Badge>
     );
 }
@@ -80,6 +84,7 @@ interface PatientBillingActionsProps {
 }
 
 export function PatientBillingActions({ patientId, onRegister }: PatientBillingActionsProps) {
+    const { t } = useTranslation("pacientes");
     const sendCharge = useSendCharge();
     const { data } = trpc.billing.patientStatement.useQuery({ patientId });
     const { total, count } = openBalance(data?.charges ?? []);
@@ -101,11 +106,11 @@ export function PatientBillingActions({ patientId, onRegister }: PatientBillingA
                 }
             >
                 <MessageCircle className="size-4" />
-                Cobrar no WhatsApp
+                {t("billing.chargeWhatsApp")}
             </Button>
             <Button size="sm" className="gap-1.5" disabled={count === 0} onClick={onRegister}>
                 <HandCoins className="size-4" />
-                Registrar pagamento
+                {t("billing.registerPayment")}
             </Button>
         </>
     );
@@ -118,25 +123,26 @@ interface PatientBillingProps {
 }
 
 export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientBillingProps) {
+    const { t } = useTranslation("pacientes");
     const utils = trpc.useUtils();
     const { data, isPending } = trpc.billing.patientStatement.useQuery({ patientId });
     const { data: me } = trpc.psychologist.me.useQuery();
 
     const waiveMutation = trpc.billing.waiveCharge.useMutation({
         onSuccess: () => {
-            toast.success("Cobrança abonada com sucesso!");
+            toast.success(t("billing.waivedToast"));
             utils.billing.invalidate();
         },
-        onError: (err) => toast.error(`Erro ao abonar: ${err.message}`),
+        onError: (err) => toast.error(t("billing.waiveError", { message: err.message })),
     });
 
     const undoMutation = trpc.billing.undoPayment.useMutation({
         onSuccess: () => {
-            toast.success("Pagamento desfeito com sucesso! As sessões voltaram para em aberto.");
+            toast.success(t("billing.undone"));
             utils.billing.invalidate();
             utils.financial.invalidate();
         },
-        onError: (err) => toast.error(`Erro ao desfazer pagamento: ${err.message}`),
+        onError: (err) => toast.error(t("billing.undoError", { message: err.message })),
     });
 
     const charges = data?.charges ?? [];
@@ -162,16 +168,16 @@ export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientB
             city: me?.city,
             address: me ? professionalAddress(me) : null,
         });
-        if (ok && !me?.cpf) toast.info("Cadastre seu CPF em Perfil → Recibos para ele sair no recibo.");
-        if (!ok) toast.error("O navegador bloqueou a janela do recibo. Permita pop-ups para este site.");
+        if (ok && !me?.cpf) toast.info(t("billing.receiptCpfHint"));
+        if (!ok) toast.error(t("billing.popupBlocked"));
     };
 
     const stats = [
-        { label: "Em aberto", value: formatCurrency(openTotal), icon: Wallet, color: "text-primary bg-primary/10" },
-        { label: "Sessões em aberto", value: String(openCount), icon: Clock, color: "text-highlight-foreground bg-highlight" },
-        { label: "Total pago", value: formatCurrency(paidTotal), icon: CheckCircle2, color: "text-accent-foreground bg-accent" },
+        { label: t("billing.open"), value: formatCurrency(openTotal), icon: Wallet, color: "text-primary bg-primary/10" },
+        { label: t("billing.openSessions"), value: String(openCount), icon: Clock, color: "text-highlight-foreground bg-highlight" },
+        { label: t("billing.totalPaid"), value: formatCurrency(paidTotal), icon: CheckCircle2, color: "text-accent-foreground bg-accent" },
         {
-            label: "Valor da sessão",
+            label: t("billing.sessionPrice"),
             value: data?.patient.valorSessao ? formatCurrency(data.patient.valorSessao) : "—",
             icon: Receipt,
             color: "text-muted-foreground bg-secondary",
@@ -179,10 +185,10 @@ export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientB
     ];
 
     const chargeColumns: DataTableColumn<Charge>[] = [
-        { header: "Sessão", className: "w-[22%]", render: (c) => <span className="font-medium text-foreground">{DATE.format(c.sessionDate)}</span> },
-        { header: "Valor", className: "w-[20%]", render: (c) => formatCurrency(c.amount) },
-        { header: "Vencimento", className: "w-[20%]", render: (c) => DATE.format(c.dueDate) },
-        { header: "Situação", className: "w-[26%]", render: (c) => <ChargeStatusBadge charge={c} /> },
+        { header: t("billing.session"), className: "w-[22%]", render: (c) => <span className="font-medium text-foreground">{formatDate(c.sessionDate)}</span> },
+        { header: t("billing.amount"), className: "w-[20%]", render: (c) => formatCurrency(c.amount) },
+        { header: t("billing.dueDate"), className: "w-[20%]", render: (c) => formatDate(c.dueDate) },
+        { header: t("billing.status"), className: "w-[26%]", render: (c) => <ChargeStatusBadge charge={c} /> },
         {
             header: "",
             className: "w-[12%] text-right",
@@ -193,11 +199,11 @@ export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientB
                             variant="ghost"
                             size="icon"
                             className="size-8"
-                            title="Abonar"
+                            title={t("billing.waive")}
                             disabled={waiveMutation.isPending}
                             onClick={(e) => {
                                 e.stopPropagation();
-                                if (window.confirm(`Abonar a sessão de ${DATE.format(c.sessionDate)}? Ela deixa de ser cobrada.`)) {
+                                if (window.confirm(t("billing.waiveConfirm", { date: formatDate(c.sessionDate) }))) {
                                     waiveMutation.mutate({ chargeId: c.id });
                                 }
                             }}
@@ -210,9 +216,9 @@ export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientB
     ];
 
     const paymentColumns: DataTableColumn<Payment>[] = [
-        { header: "Data", className: "w-[25%]", render: (p) => <span className="font-medium text-foreground">{DATE.format(p.paidAt)}</span> },
-        { header: "Valor", className: "w-[30%]", render: (p) => <span className="font-semibold text-emerald-600">{formatCurrency(p.amount)}</span> },
-        { header: "Forma", className: "w-[25%]", render: (p) => paymentMethodLabel(p.method) },
+        { header: t("billing.date"), className: "w-[25%]", render: (p) => <span className="font-medium text-foreground">{formatDate(p.paidAt)}</span> },
+        { header: t("billing.amount"), className: "w-[30%]", render: (p) => <span className="font-semibold text-emerald-600">{formatCurrency(p.amount)}</span> },
+        { header: t("billing.method"), className: "w-[25%]", render: (p) => paymentMethodName(p.method) },
         {
             header: "",
             className: "w-[20%] text-right",
@@ -222,7 +228,7 @@ export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientB
                         variant="ghost"
                         size="icon"
                         className="size-8"
-                        title="Imprimir recibo"
+                        title={t("billing.printReceipt")}
                         onClick={(e) => {
                             e.stopPropagation();
                             handleReceipt(p);
@@ -234,13 +240,13 @@ export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientB
                         variant="ghost"
                         size="icon"
                         className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        title="Desfazer pagamento"
+                        title={t("billing.undo")}
                         disabled={undoMutation.isPending}
                         onClick={(e) => {
                             e.stopPropagation();
                             if (
                                 window.confirm(
-                                    `Desfazer o pagamento de ${formatCurrency(p.amount)} de ${DATE.format(p.paidAt)}? As sessões voltam para em aberto e a receita sai do Financeiro.`
+                                    t("billing.undoConfirm", { amount: formatCurrency(p.amount), date: formatDate(p.paidAt) })
                                 )
                             ) {
                                 undoMutation.mutate({ paymentId: p.id });
@@ -260,42 +266,42 @@ export function PatientBilling({ patientId, isPaying, onPayingChange }: PatientB
 
             {data && data.patient.valorSessao === null && (
                 <p className="rounded-lg border border-dashed bg-muted/10 p-3 text-sm text-muted-foreground">
-                    Cadastre o valor da sessão no cadastro do paciente (aba Contrato) para as sessões concluídas virarem cobrança.
+                    {t("billing.noPriceHint")}
                 </p>
             )}
 
-            <h3 className="font-medium pt-2">Sessões cobradas</h3>
+            <h3 className="font-medium pt-2">{t("billing.chargedSessions")}</h3>
 
             <DataTable
                 data={charges}
                 isLoading={isPending}
                 columns={chargeColumns}
-                searchPlaceholder="Buscar..."
-                searchFilter={(c, term) => DATE.format(c.sessionDate).includes(term)}
+                searchPlaceholder={t("billing.search")}
+                searchFilter={(c, term) => formatDate(c.sessionDate).includes(term)}
                 emptyState={{
-                    title: "Nenhuma cobrança",
-                    description: "Quando uma sessão deste paciente for marcada como concluída, a cobrança aparece aqui.",
+                    title: t("billing.noCharges"),
+                    description: t("billing.noChargesDescription"),
                     icon: Wallet,
                     art: <CoinJar className="h-24" />,
                 }}
             />
 
-            <h3 className="font-medium pt-2">Pagamentos recebidos</h3>
+            <h3 className="font-medium pt-2">{t("billing.paymentsReceived")}</h3>
             <DataTable
                 data={payments}
                 isLoading={isPending}
                 columns={paymentColumns}
-                searchPlaceholder="Buscar..."
-                searchFilter={(p, term) => DATE.format(p.paidAt).includes(term)}
+                searchPlaceholder={t("billing.search")}
+                searchFilter={(p, term) => formatDate(p.paidAt).includes(term)}
                 emptyState={{
-                    title: "Nenhum pagamento",
-                    description: "Os pagamentos registrados deste paciente aparecem aqui, com recibo para imprimir.",
+                    title: t("billing.noPayments"),
+                    description: t("billing.noPaymentsDescription"),
                     icon: Receipt,
                     art: <CoinJar className="h-24" />,
                 }}
             />
 
-            <AppSheet open={isPaying} onOpenChange={onPayingChange} title="Registrar Pagamento">
+            <AppSheet open={isPaying} onOpenChange={onPayingChange} title={t("billing.registerPaymentTitle")}>
                 {isPaying && (
                     <RegisterPaymentForm
                         patientId={patientId}

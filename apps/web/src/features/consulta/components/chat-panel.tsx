@@ -1,7 +1,9 @@
 import { Lock, SendHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { dateFormat } from "@/i18n/format";
 import { CHAT_MAX_LENGTH } from "../lib/call-protocol";
 import { splitChatLinks } from "../lib/chat-links";
 import type { ChatMessage } from "../hooks/use-call-chat";
@@ -12,8 +14,6 @@ interface ChatPanelProps {
     onSend: (text: string) => boolean;
     onClose: () => void;
 }
-
-const timeFormatter = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 function MessageText({ text }: { text: string }) {
     return (
@@ -38,6 +38,8 @@ function MessageText({ text }: { text: string }) {
 }
 
 export function ChatPanel({ messages, canSend, onSend, onClose }: ChatPanelProps) {
+    const { t } = useTranslation("consulta");
+    const timeFormatter = dateFormat({ hour: "2-digit", minute: "2-digit" });
     const [draft, setDraft] = useState("");
     const listRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -58,15 +60,15 @@ export function ChatPanel({ messages, canSend, onSend, onClose }: ChatPanelProps
 
     return (
         <aside
-            aria-label="Chat da consulta"
+            aria-label={t("chat.label")}
             className="absolute z-30 inset-x-0 bottom-0 flex h-[60%] flex-col rounded-t-2xl border-t border-zinc-700 bg-zinc-900 text-white shadow-2xl md:inset-x-auto md:inset-y-0 md:right-0 md:h-auto md:w-80 md:rounded-none md:border-t-0 md:border-l"
         >
             <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-                <h2 className="text-sm font-semibold">Mensagens</h2>
+                <h2 className="text-sm font-semibold">{t("chat.title")}</h2>
                 <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Fechar chat"
+                    aria-label={t("chat.close")}
                     onClick={onClose}
                     className="size-8 text-zinc-300 hover:bg-zinc-800 hover:text-white"
                 >
@@ -76,12 +78,12 @@ export function ChatPanel({ messages, canSend, onSend, onClose }: ChatPanelProps
 
             <p className="flex items-start gap-2 px-4 py-2 text-xs text-zinc-400 bg-zinc-950/40">
                 <Lock className="size-3.5 mt-0.5 shrink-0" />
-                As mensagens não são salvas e somem quando a chamada termina.
+                {t("chat.notSaved")}
             </p>
 
             <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
                 {messages.length === 0 ? (
-                    <p className="text-center text-xs text-zinc-500 pt-6">Nenhuma mensagem ainda.</p>
+                    <p className="text-center text-xs text-zinc-500 pt-6">{t("chat.empty")}</p>
                 ) : (
                     messages.map((message) => (
                         <div key={message.id} className={message.mine ? "flex justify-end" : "flex justify-start"}>
@@ -106,11 +108,11 @@ export function ChatPanel({ messages, canSend, onSend, onClose }: ChatPanelProps
                     onChange={(e) => setDraft(e.target.value)}
                     maxLength={CHAT_MAX_LENGTH}
                     disabled={!canSend}
-                    placeholder={canSend ? "Escreva uma mensagem" : "Conectando o chat..."}
-                    aria-label="Mensagem"
+                    placeholder={canSend ? t("chat.placeholder") : t("chat.connecting")}
+                    aria-label={t("chat.message")}
                     className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500"
                 />
-                <Button type="submit" size="icon" aria-label="Enviar mensagem" disabled={!canSend || !draft.trim()}>
+                <Button type="submit" size="icon" aria-label={t("chat.send")} disabled={!canSend || !draft.trim()}>
                     <SendHorizontal className="size-4" />
                 </Button>
             </form>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Download, FileText } from "lucide-react";
 import { toast } from "sonner";
@@ -8,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { safeUrl } from "@/utils/safe-url";
 
 export function DocumentoDetailsPage() {
+    const { t } = useTranslation("documentos");
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
@@ -31,9 +33,9 @@ export function DocumentoDetailsPage() {
     if (!doc) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-                <h2 className="text-xl font-semibold mb-2">Documento não encontrado</h2>
-                <p className="text-muted-foreground mb-4">O documento que você procura não existe ou foi removido.</p>
-                <Button onClick={goBack}>Voltar para Documentos</Button>
+                <h2 className="text-xl font-semibold mb-2">{t("details.notFoundTitle")}</h2>
+                <p className="text-muted-foreground mb-4">{t("details.notFoundDescription")}</p>
+                <Button onClick={goBack}>{t("details.backToList")}</Button>
             </div>
         );
     }
@@ -42,7 +44,7 @@ export function DocumentoDetailsPage() {
 
     const handleDownload = () => {
         if (!viewerUrl) {
-            toast.error("Nenhum arquivo disponível para download.");
+            toast.error(t("toast.noFile"));
             return;
         }
         const link = document.createElement("a");
@@ -55,16 +57,16 @@ export function DocumentoDetailsPage() {
         <div className="flex flex-col flex-1 h-full">
             <AppHeader
                 title={doc.title}
-                description="Visualização do arquivo armazenado"
+                description={t("details.description")}
                 icon={FileText}
                 actions={
                     <div className="flex items-center gap-2">
                         <Button variant="outline" size="sm" onClick={goBack} className="gap-2">
-                            <ArrowLeft className="w-4 h-4" /> Voltar
+                            <ArrowLeft className="w-4 h-4" /> {t("actions.back")}
                         </Button>
                         <Button size="sm" className="gap-1.5" onClick={handleDownload} disabled={!viewerUrl}>
                             <Download className="size-4" />
-                            Baixar
+                            {t("actions.download")}
                         </Button>
                     </div>
                 }
@@ -80,7 +82,7 @@ export function DocumentoDetailsPage() {
                         />
                     ) : (
                         <div className="flex h-full items-center justify-center rounded-lg border border-dashed bg-muted/10">
-                            <p className="text-sm text-muted-foreground">Nenhum conteúdo encontrado para este arquivo.</p>
+                            <p className="text-sm text-muted-foreground">{t("details.noContent")}</p>
                         </div>
                     )}
                 </div>

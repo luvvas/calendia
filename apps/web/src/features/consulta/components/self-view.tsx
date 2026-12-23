@@ -8,6 +8,7 @@ import {
     type ReactNode,
     type RefObject,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import {
     fitWidthToStage,
@@ -60,6 +61,7 @@ export function SelfView({
     onMinimize,
     guide,
 }: SelfViewProps) {
+    const { t } = useTranslation("consulta");
     const [offset, setOffset] = useState<{ x: number; y: number } | null>(null);
     const [liveWidth, setLiveWidth] = useState<number | null>(null);
     const [stageWidth, setStageWidth] = useState(0);
@@ -175,7 +177,7 @@ export function SelfView({
                 ref={boxRef}
                 role="button"
                 tabIndex={0}
-                aria-label="Sua câmera: toque para trocar os vídeos, arraste para mover"
+                aria-label={t("selfView.instructions")}
                 data-corner={prefs.corner}
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
@@ -219,7 +221,7 @@ export function SelfView({
                 </div>
                 <button
                     type="button"
-                    aria-label="Minimizar sua câmera"
+                    aria-label={t("selfView.minimize")}
                     onPointerDown={(e) => e.stopPropagation()}
                     onPointerUp={(e) => e.stopPropagation()}
                     onClick={minimize}
@@ -242,7 +244,7 @@ export function SelfView({
                     )}
                 >
                     <Video className="size-4" />
-                    Mostrar sua câmera
+                    {t("selfView.show")}
                 </button>
             )}
         </>

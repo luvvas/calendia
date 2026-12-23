@@ -12,6 +12,7 @@ import {
     type WorkShift,
 } from "@/lib/work-schedule";
 import { Copy, Plus, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface WorkScheduleEditorProps {
     value: WorkSchedule | null;
@@ -19,6 +20,7 @@ interface WorkScheduleEditorProps {
 }
 
 export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps) {
+    const { t } = useTranslation("perfil");
     const enabled = value !== null;
 
     function updateDay(day: number, shifts: WorkShift[]) {
@@ -41,10 +43,10 @@ export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps)
             <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
                 <div className="space-y-1">
                     <Label htmlFor="workScheduleEnabled" className="text-sm font-medium">
-                        Usar meu expediente na agenda
+                        {t("schedule.enabled")}
                     </Label>
                     <p className="text-xs leading-relaxed text-muted-foreground">
-                        A agenda sugere horários livres e avisa quando a sessão fica fora do expediente.
+                        {t("schedule.enabledHint")}
                     </p>
                 </div>
                 <Switch
@@ -60,7 +62,7 @@ export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps)
                         <div className="flex gap-4">
                             <div className="w-28 shrink-0 space-y-2">
                                 <Label htmlFor="sessionMinutes" className="whitespace-nowrap">
-                                    Duração (min)
+                                    {t("schedule.sessionMinutes")}
                                 </Label>
                                 <Input
                                     id="sessionMinutes"
@@ -74,7 +76,7 @@ export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps)
                             </div>
                             <div className="min-w-0 flex-1 space-y-2">
                                 <Label htmlFor="bufferMinutes" className="whitespace-nowrap">
-                                    Intervalo entre sessões (min)
+                                    {t("schedule.bufferMinutes")}
                                 </Label>
                                 <Input
                                     id="bufferMinutes"
@@ -92,19 +94,20 @@ export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps)
                     <section className="space-y-4">
                         <div className="flex flex-wrap items-end justify-between gap-3">
                             <div className="space-y-1">
-                                <h3 className="text-sm font-semibold">Dias e turnos</h3>
+                                <h3 className="text-sm font-semibold">{t("schedule.daysTitle")}</h3>
                                 <p className="text-xs text-muted-foreground">
-                                    Adicione mais de um turno para separar manhã e tarde.
+                                    {t("schedule.daysHint")}
                                 </p>
                             </div>
                             <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={copyMondayToWeekdays}>
                                 <Copy className="size-4" />
-                                Copiar segunda para os dias úteis
+                                {t("schedule.copyMonday")}
                             </Button>
                         </div>
 
                         <div className="space-y-3">
-                            {WEEK_ORDER.map(({ day, label }) => {
+                            {WEEK_ORDER.map(({ day, labelKey }) => {
+                                const label = t(labelKey);
                                 const shifts = value.days[day];
                                 const works = shifts.length > 0;
                                 return (
@@ -122,8 +125,8 @@ export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps)
                                             </Label>
                                             <span className="ml-auto text-xs text-muted-foreground">
                                                 {works
-                                                    ? `${shifts.length} ${shifts.length === 1 ? "turno" : "turnos"}`
-                                                    : "Não atende"}
+                                                    ? t("schedule.shifts", { count: shifts.length })
+                                                    : t("schedule.dayOff")}
                                             </span>
                                         </div>
 
@@ -132,16 +135,16 @@ export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps)
                                                 {shifts.map((shift, i) => (
                                                     <div key={i} className="flex items-center gap-2 sm:gap-3">
                                                         <TimeInput
-                                                            aria-label={`${label}, início do turno ${i + 1}`}
+                                                            aria-label={t("schedule.shiftStart", { day: label, number: i + 1 })}
                                                             className="min-w-0 flex-1 text-center tabular-nums"
                                                             value={shift.start}
                                                             onChange={(start) =>
                                                                 updateDay(day, shifts.map((s, j) => (j === i ? { ...s, start } : s)))
                                                             }
                                                         />
-                                                        <span className="shrink-0 text-sm text-muted-foreground">até</span>
+                                                        <span className="shrink-0 text-sm text-muted-foreground">{t("schedule.until")}</span>
                                                         <TimeInput
-                                                            aria-label={`${label}, fim do turno ${i + 1}`}
+                                                            aria-label={t("schedule.shiftEnd", { day: label, number: i + 1 })}
                                                             className="min-w-0 flex-1 text-center tabular-nums"
                                                             value={shift.end}
                                                             onChange={(end) =>
@@ -153,8 +156,8 @@ export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps)
                                                             variant="ghost"
                                                             size="icon"
                                                             className="shrink-0 text-muted-foreground hover:text-destructive"
-                                                            title="Remover turno"
-                                                            aria-label={`Remover turno ${i + 1} de ${label}`}
+                                                            title={t("schedule.removeShift")}
+                                                            aria-label={t("schedule.removeShiftOf", { number: i + 1, day: label })}
                                                             onClick={() => updateDay(day, shifts.filter((_, j) => j !== i))}
                                                         >
                                                             <Trash2 className="size-4" />
@@ -170,7 +173,7 @@ export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps)
                                                         onClick={() => updateDay(day, [...shifts, nextShift(shifts)])}
                                                     >
                                                         <Plus className="size-4" />
-                                                        Adicionar turno
+                                                        {t("schedule.addShift")}
                                                     </Button>
                                                 )}
                                             </div>

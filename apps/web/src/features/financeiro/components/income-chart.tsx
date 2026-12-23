@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +8,7 @@ import {
     ChartTooltipContent,
     type ChartConfig,
 } from "@/components/ui/chart";
+import { dateFormat, formatCompactCurrency } from "@/i18n/format";
 import { formatCurrency } from "@/utils/format";
 import { TransactionTypeSelect } from "./transaction-type-select";
 import type { Transaction, TransactionTypeFilter } from "../types";
@@ -14,29 +16,25 @@ import type { Transaction, TransactionTypeFilter } from "../types";
 const INCOME_COLOR = "var(--color-emerald-500)";
 const EXPENSE_COLOR = "var(--color-rose-500)";
 
-const chartConfig = {
-    income: { label: "Receitas", color: INCOME_COLOR },
-    expense: { label: "Despesas", color: EXPENSE_COLOR },
-} satisfies ChartConfig;
-
-const COMPACT_BRL = new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    notation: "compact",
-    maximumFractionDigits: 1,
-});
-
-function seriesLabel(name: string | number | undefined) {
-    const key = String(name);
-    return key === "income" || key === "expense" ? chartConfig[key].label : key;
-}
-
 interface IncomeChartProps {
     transactions: Transaction[];
 }
 
 export function IncomeChart({ transactions }: IncomeChartProps) {
+    const { t } = useTranslation("financeiro");
     const [typeFilter, setTypeFilter] = useState<TransactionTypeFilter>("all");
+
+    const chartConfig = {
+        income: { label: t("charts.income"), color: INCOME_COLOR },
+        expense: { label: t("charts.expense"), color: EXPENSE_COLOR },
+    } satisfies ChartConfig;
+
+    const seriesLabel = (name: string | number | undefined) => {
+        const key = String(name);
+        return key === "income" || key === "expense" ? chartConfig[key].label : key;
+    };
+
+    const dayFormat = dateFormat({ day: "2-digit", month: "2-digit", timeZone: "UTC" });
 
     const chartData = useMemo(() => {
         const daily = new Map<string, { date: string; income: number; expense: number }>();
@@ -46,7 +44,7 @@ export function IncomeChart({ transactions }: IncomeChartProps) {
             let day = daily.get(key);
             if (!day) {
                 day = {
-                    date: tx.date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" }),
+                    date: dayFormat.format(tx.date),
                     income: 0,
                     expense: 0,
                 };
@@ -58,18 +56,18 @@ export function IncomeChart({ transactions }: IncomeChartProps) {
         return [...daily.entries()]
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([, day]) => day);
-    }, [transactions]);
+    }, [transactions, dayFormat]);
 
     return (
         <Card className="flex-1">
             <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-                <CardTitle className="text-sm font-medium">Movimentação Financeira</CardTitle>
+                <CardTitle className="text-sm font-medium">{t("charts.cashFlow")}</CardTitle>
                 <TransactionTypeSelect value={typeFilter} onChange={setTypeFilter} />
             </CardHeader>
             <CardContent className="pb-4 pt-2 h-[300px]">
                 {chartData.length === 0 ? (
                     <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-                        Sem dados para exibir no gráfico
+                        {t("charts.empty")}
                     </div>
                 ) : (
                     <ChartContainer config={chartConfig} className="aspect-auto h-full w-full">
@@ -91,7 +89,7 @@ export function IncomeChart({ transactions }: IncomeChartProps) {
                                 tickLine={false}
                                 fontSize={11}
                                 width={72}
-                                tickFormatter={(value: number) => COMPACT_BRL.format(value)}
+                                tickFormatter={(value: number) => formatCompactCurrency(value)}
                             />
                             <ChartTooltip
                                 content={

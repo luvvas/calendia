@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { lazy, Suspense, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { loadWith } from "@/i18n";
 import { AppSheet } from "@/components/layout/app-sheet";
 
-const FeedbackForm = lazy(() => import("./feedback-form"));
+const FeedbackForm = lazy(() => loadWith(["perfil"], () => import("./feedback-form")));
 
 interface FeedbackDialogProps {
     children: React.ReactNode;

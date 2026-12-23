@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { PieChart, Pie } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -45,11 +46,8 @@ const PALETTES: Record<TransactionTypeFilter, string[]> = {
     ],
 };
 
-const chartConfig = {
-    amount: { label: "Valor" },
-} satisfies ChartConfig;
-
 export function CategoryPieChart({ transactions }: CategoryPieChartProps) {
+    const { t } = useTranslation("financeiro");
     const [typeFilter, setTypeFilter] = useState<TransactionTypeFilter>("all");
 
     const chartData = useMemo(() => {
@@ -59,7 +57,7 @@ export function CategoryPieChart({ transactions }: CategoryPieChartProps) {
             if (typeFilter !== "all" && tx.type !== typeFilter) {
                 return;
             }
-            const category = tx.category || "Outros";
+            const category = tx.category || t("charts.otherCategory");
             summary[category] = (summary[category] || 0) + Number(tx.amount);
         });
 
@@ -72,21 +70,25 @@ export function CategoryPieChart({ transactions }: CategoryPieChartProps) {
                 amount,
                 fill: activePalette[index % activePalette.length],
             }));
-    }, [transactions, typeFilter]);
+    }, [transactions, typeFilter, t]);
+
+    const chartConfig = {
+        amount: { label: t("charts.amount") },
+    } satisfies ChartConfig;
 
     return (
         <Card className="flex flex-col h-full">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                 <div className="grid gap-1">
-                    <CardTitle className="text-sm font-medium">Distribuição</CardTitle>
-                    <CardDescription className="text-xs">Por categoria</CardDescription>
+                    <CardTitle className="text-sm font-medium">{t("charts.distribution")}</CardTitle>
+                    <CardDescription className="text-xs">{t("charts.byCategory")}</CardDescription>
                 </div>
                 <TransactionTypeSelect value={typeFilter} onChange={setTypeFilter} />
             </CardHeader>
             <CardContent className="flex-1 pb-4">
                 {chartData.length === 0 ? (
                     <div className="flex h-[250px] w-full items-center justify-center text-xs text-muted-foreground">
-                        Sem dados para exibir no gráfico
+                        {t("charts.empty")}
                     </div>
                 ) : (
                     <ChartContainer

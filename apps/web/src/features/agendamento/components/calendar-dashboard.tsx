@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
@@ -43,6 +44,7 @@ export function CalendarDashboard({
     onlyMine = false,
     onOnlyMineChange,
 }: CalendarViewProps) {
+    const { t } = useTranslation("agendamento");
     return (
         <div className="flex flex-col gap-4 flex-1 min-h-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -52,7 +54,7 @@ export function CalendarDashboard({
                         size="icon"
                         className="size-8"
                         onClick={() => onNavigate(-1)}
-                        title="Período anterior"
+                        title={t("calendar.previous")}
                         id="btn-prev"
                     >
                         <ChevronLeft className="size-4" />
@@ -85,7 +87,7 @@ export function CalendarDashboard({
                         size="icon"
                         className="size-8"
                         onClick={() => onNavigate(1)}
-                        title="Próximo período"
+                        title={t("calendar.next")}
                         id="btn-next"
                     >
                         <ChevronRight className="size-4" />
@@ -97,7 +99,7 @@ export function CalendarDashboard({
                         onClick={onGoToToday}
                         id="btn-today"
                     >
-                        Hoje
+                        {t("calendar.today")}
                     </Button>
                 </div>
 
@@ -106,7 +108,7 @@ export function CalendarDashboard({
                     <div className="flex items-center gap-2">
                         <Switch id="only-mine" checked={onlyMine} onCheckedChange={onOnlyMineChange} />
                         <Label htmlFor="only-mine" className="cursor-pointer text-sm font-normal">
-                            Só os meus agendamentos
+                            {t("calendar.onlyMine")}
                         </Label>
                     </div>
                 )}
@@ -115,15 +117,15 @@ export function CalendarDashboard({
                     <TabsList>
                         <TabsTrigger value="mes" className="gap-1.5" id="tab-month-view">
                             <CalendarRange className="size-3.5" />
-                            <span className="hidden sm:inline">Mês</span>
+                            <span className="hidden sm:inline">{t("calendar.month")}</span>
                         </TabsTrigger>
                         <TabsTrigger value="semana" className="gap-1.5" id="tab-week-view">
                             <LayoutGrid className="size-3.5" />
-                            <span className="hidden sm:inline">Semana</span>
+                            <span className="hidden sm:inline">{t("calendar.week")}</span>
                         </TabsTrigger>
                         <TabsTrigger value="dia" className="gap-1.5" id="tab-day-view">
                             <List className="size-3.5" />
-                            <span className="hidden sm:inline">Dia</span>
+                            <span className="hidden sm:inline">{t("calendar.day")}</span>
                         </TabsTrigger>
                     </TabsList>
                 </Tabs>

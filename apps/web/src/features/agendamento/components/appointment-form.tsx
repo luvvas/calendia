@@ -1,8 +1,11 @@
 import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Repeat } from "lucide-react";
+import { i18n } from "@/i18n";
+import { dateFormat } from "@/i18n/format";
 import { logger } from "@/lib/logger";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -12,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ReminderSettings } from "@/components/reminder-settings";
 import { reminderLabel } from "@/lib/reminder";
 import {
-    appointmentSchema,
+    createAppointmentSchema,
     SESSION_TYPE_OPTIONS,
     STATUS_OPTIONS,
     toFormDefaultValues,
@@ -42,7 +45,7 @@ interface NewAppointmentFormProps {
 type SlotError = { key: string; kind: "room" | "confirm" };
 
 function formatSentAt(value: Date | string): string {
-    return new Intl.DateTimeFormat("pt-BR", {
+    return dateFormat({
         day: "2-digit",
         month: "2-digit",
         hour: "2-digit",
@@ -51,9 +54,13 @@ function formatSentAt(value: Date | string): string {
 }
 
 function reminderStatus(initialData: AppointmentFormInitialData): string {
-    if (initialData.reminderSentAt) return `Lembrete enviado por e-mail em ${formatSentAt(initialData.reminderSentAt)}`;
+    if (initialData.reminderSentAt) {
+        return i18n.t("agendamento:reminder.sentAt", { date: formatSentAt(initialData.reminderSentAt) });
+    }
     const minutes = initialData.reminderMinutesBefore;
-    return minutes ? `Lembrete por e-mail agendado (${reminderLabel(minutes)})` : "Lembrete por e-mail agendado";
+    return minutes
+        ? i18n.t("agendamento:reminder.scheduledWhen", { when: reminderLabel(minutes) })
+        : i18n.t("agendamento:reminder.scheduled");
 }
 
 function videoCallAppointmentId(initialData: AppointmentFormInitialData | undefined): string | null {
@@ -89,6 +96,8 @@ function AppointmentFormFields({
     readOnly = false,
     reminderDefaults,
 }: NewAppointmentFormProps & { reminderDefaults?: ReminderDefaults }) {
+    const { t } = useTranslation(["agendamento", "common"]);
+    const schema = useMemo(() => createAppointmentSchema(t), [t]);
     const videoAppointmentId = videoCallAppointmentId(initialData);
 
     const { data: patients } = trpc.patient.list.useQuery();
@@ -112,7 +121,7 @@ function AppointmentFormFields({
         getValues,
         formState: { errors, isSubmitting },
     } = useForm<AppointmentFormValues>({
-        resolver: zodResolver(appointmentSchema),
+        resolver: zodResolver(schema),
         defaultValues,
     });
 
@@ -159,11 +168,11 @@ function AppointmentFormFields({
                 <FormSelectField
                     control={control}
                     name="patientId"
-                    label="Paciente"
-                    placeholder="Selecione o paciente"
+                    label={t("form.patient")}
+                    placeholder={t("form.patientPlaceholder")}
                     options={patientOptions}
                     disabled={disabled}
-                    emptyLabel="Nenhum paciente cadastrado"
+                    emptyLabel={t("form.noPatients")}
                     error={errors.patientId?.message}
                 />
 
@@ -171,17 +180,17 @@ function AppointmentFormFields({
                     <FormSelectField
                         control={control}
                         name="type"
-                        label="Tipo de sessão"
-                        placeholder="Tipo"
-                        options={TYPE_OPTIONS}
+                        label={t("form.type")}
+                        placeholder={t("form.typePlaceholder")}
+                        options={TYPE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
                         disabled={disabled}
                     />
                     <FormSelectField
                         control={control}
                         name="sessionType"
-                        label="Canal de Atendimento"
-                        placeholder="Canal"
-                        options={SESSION_TYPE_OPTIONS}
+                        label={t("form.channel")}
+                        placeholder={t("form.channelPlaceholder")}
+                        options={SESSION_TYPE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
                         disabled={disabled}
                     />
                 </div>
@@ -247,9 +256,9 @@ function AppointmentFormFields({
                 <FormSelectField
                     control={control}
                     name="status"
-                    label="Status"
-                    placeholder="Status"
-                    options={STATUS_OPTIONS}
+                    label={t("form.status")}
+                    placeholder={t("form.status")}
+                    options={STATUS_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
                     disabled={disabled}
                 />
 
@@ -258,16 +267,15 @@ function AppointmentFormFields({
                 {initialData?.seriesId && (
                     <p className="flex items-center gap-2 rounded-lg border p-3 text-sm text-muted-foreground">
                         <Repeat className="size-4 text-primary/70" />
-                        Sessão de uma série semanal. Ao salvar ou excluir, você escolhe se vale só para esta ou
-                        também para as próximas.
+                        {t("form.seriesHint")}
                     </p>
                 )}
 
                 {!readOnly && (
                     <ReminderSettings
                         idPrefix="reminder"
-                        title="Lembrete por e-mail"
-                        description="O paciente recebe um e-mail antes da sessão"
+                        title={t("reminder.title")}
+                        description={t("reminder.description")}
                         enabled={reminderEnabled}
                         minutesBefore={reminderMinutesBefore}
                         onEnabledChange={(v) => setValue("reminderEnabled", v, { shouldDirty: true })}
@@ -276,7 +284,7 @@ function AppointmentFormFields({
                     >
                         {reminderEnabled && patientWithoutEmail && (
                             <p className="text-xs text-amber-600">
-                                Este paciente não tem e-mail cadastrado. O lembrete não será enviado.
+                                {t("reminder.noEmail")}
                             </p>
                         )}
                         {reminderEnabled && initialData?.reminderSentAt && (
@@ -290,10 +298,10 @@ function AppointmentFormFields({
                 )}
 
                 <div className="grid gap-2">
-                    <Label htmlFor="notes">Observações</Label>
+                    <Label htmlFor="notes">{t("form.notes")}</Label>
                     <Textarea
                         id="notes"
-                        placeholder="Anotações sobre o agendamento..."
+                        placeholder={t("form.notesPlaceholder")}
                         className="resize-none"
                         rows={2}
                         disabled={disabled}
@@ -303,17 +311,17 @@ function AppointmentFormFields({
 
                 {sessionType === "online" && (
                     <div className="grid gap-2">
-                        <Label htmlFor="meetingUrl">Link da videochamada (opcional)</Label>
+                        <Label htmlFor="meetingUrl">{t("form.meetingUrl")}</Label>
                         <Input
                             id="meetingUrl"
                             type="url"
-                            placeholder="https://meet.google.com/... ou zoom.us/..."
+                            placeholder={t("form.meetingUrlPlaceholder")}
                             disabled={disabled}
                             {...register("meetingUrl")}
                         />
                         <FieldError message={errors.meetingUrl?.message} />
                         <p className="text-xs text-muted-foreground">
-                            Cole aqui o link do Google Meet, Zoom ou Teams gerado externamente.
+                            {t("form.meetingUrlHint")}
                         </p>
                     </div>
                 )}
@@ -325,16 +333,16 @@ function AppointmentFormFields({
             <AppSheetFooter>
                     {onDelete && !readOnly && (
                         <Button type="button" variant="destructive" onClick={onDelete} className="mr-auto">
-                            Excluir
+                            {t("actions.delete")}
                         </Button>
                     )}
                     <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
-                        {readOnly ? "Fechar" : "Cancelar"}
+                        {readOnly ? t("common:close") : t("actions.cancel")}
                     </Button>
                     {!readOnly && (
                         <Button type="submit" disabled={isSubmitting}>
                             {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                            Salvar
+                            {t("actions.save")}
                         </Button>
                     )}
             </AppSheetFooter>

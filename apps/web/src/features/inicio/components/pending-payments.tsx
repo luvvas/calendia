@@ -1,6 +1,6 @@
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { CoinJar } from "@/components/brand/office-objects";
 import { HomePanel, MoreItems } from "./home-panel";
 import { formatCurrency } from "@/utils/format";
@@ -23,23 +23,25 @@ interface PendingPaymentsProps {
 }
 
 export function PendingPayments({ payments, hiddenCount, totalToReceive, isLoading }: PendingPaymentsProps) {
+    const { t } = useTranslation("inicio");
     return (
         <HomePanel
             isLoading={isLoading}
-            title="Pagamentos pendentes"
-            description={`${formatCurrency(totalToReceive)} a receber no total.`}
-            action={{ label: "Ver todos", to: "/financeiro" }}
+            title={t("payments.title")}
+            description={t("payments.description", { amount: formatCurrency(totalToReceive) })}
+            action={{ label: t("payments.action"), to: "/financeiro" }}
             isEmpty={payments.length === 0}
             empty={{
                 icon: Wallet,
                 art: <CoinJar className="h-20" />,
-                title: "Nenhum pagamento pendente",
-                description: "Transações marcadas como pendentes no Financeiro aparecem aqui.",
+                title: t("payments.emptyTitle"),
+                description: t("payments.emptyDescription"),
             }}
         >
             <ul className="flex-1 divide-y">
                 {payments.map((p) => {
                     const isIncome = p.type === "income";
+                    const date = format(p.date, "dd/MM");
                     const Icon = isIncome ? ArrowDownLeft : ArrowUpRight;
                     return (
                         <li key={p.id} className="flex items-center gap-3 px-4 py-3">
@@ -55,15 +57,14 @@ export function PendingPayments({ payments, hiddenCount, totalToReceive, isLoadi
                                     {p.patientNome || p.description}
                                 </p>
                                 <p className="truncate text-xs text-muted-foreground">
-                                    {isIncome ? "A receber" : "A pagar"}
+                                    {isIncome ? t("payments.receivable") : t("payments.payable")}
                                     {p.patientNome ? ` · ${p.description}` : ""}
                                 </p>
                             </div>
                             <div className="shrink-0 text-right">
                                 <p className="text-xs font-semibold tabular-nums text-foreground">{formatCurrency(p.amount)}</p>
                                 <p className={`text-xs ${p.isOverdue ? "font-medium text-rose-600" : "text-muted-foreground"}`}>
-                                    {p.isOverdue ? "Venceu " : ""}
-                                    {format(p.date, "dd/MM", { locale: ptBR })}
+                                    {p.isOverdue ? t("payments.overdue", { date }) : date}
                                 </p>
                             </div>
                         </li>

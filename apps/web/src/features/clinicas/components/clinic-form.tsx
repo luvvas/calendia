@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { logger } from "@/lib/logger";
 import { useForm, useWatch } from "react-hook-form";
@@ -7,22 +9,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Trash2, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { formatCNPJ, formatPhone, getErrorMessage } from "@/utils/format";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ClinicRooms } from "./clinic-rooms";
 
-const clinicSchema = z.object({
-    name: z.string().min(3, "O nome deve ter pelo menos 3 caracteres"),
-    cnpj: z.string().min(14, "CNPJ inválido (mínimo de 14 dígitos)"),
-    phone: z.string().min(10, "Telefone inválido"),
-    email: z.string().min(1, "O e-mail é obrigatório").email("Formato de e-mail inválido"),
-    address: z.string().min(5, "O endereço é obrigatório"),
-    city: z.string().min(2, "A cidade é obrigatória"),
+const createClinicSchema = (t: TFunction<"clinicas">) => z.object({
+    name: z.string().min(3, t("errors.name")),
+    cnpj: z.string().min(14, t("errors.cnpj")),
+    phone: z.string().min(10, t("errors.phone")),
+    email: z.string().min(1, t("errors.emailRequired")).email(t("errors.emailInvalid")),
+    address: z.string().min(5, t("errors.address")),
+    city: z.string().min(2, t("errors.city")),
 });
 
-export type ClinicFormValues = z.infer<typeof clinicSchema>;
+export type ClinicFormValues = z.infer<ReturnType<typeof createClinicSchema>>;
 
 interface Psychologist {
     id: string;
@@ -50,6 +52,8 @@ export function NewClinicForm({
     onLinkPsychologist,
     onUnlinkPsychologist,
 }: NewClinicFormProps) {
+    const { t } = useTranslation("clinicas");
+    const clinicSchema = useMemo(() => createClinicSchema(t), [t]);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [newPsyEmail, setNewPsyEmail] = useState("");
     const [isLinking, setIsLinking] = useState(false);
@@ -91,9 +95,9 @@ export function NewClinicForm({
         try {
             await onLinkPsychologist(newPsyEmail);
             setNewPsyEmail("");
-            toast.success("Convite enviado. Se o e-mail tiver conta, o psicólogo verá o convite e entra na clínica ao aceitar.");
+            toast.success(t("members.invited"));
         } catch (error) {
-            toast.error(`Erro ao convidar: ${getErrorMessage(error, "tente novamente.")}`);
+            toast.error(t("members.inviteError", { message: getErrorMessage(error, t("members.tryAgain")) }));
         } finally {
             setIsLinking(false);
         }
@@ -102,12 +106,12 @@ export function NewClinicForm({
     return (
         <Tabs defaultValue="dados" className="flex flex-col h-full w-full gap-4">
             <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="dados">Dados</TabsTrigger>
+                <TabsTrigger value="dados">{t("form.details")}</TabsTrigger>
                 <TabsTrigger value="salas" disabled={!initialData?.id}>
-                    Salas
+                    {t("form.rooms")}
                 </TabsTrigger>
                 <TabsTrigger value="psicologos" disabled={!initialData?.id}>
-                    Psicólogos
+                    {t("form.psychologists")}
                 </TabsTrigger>
             </TabsList>
 
@@ -119,11 +123,11 @@ export function NewClinicForm({
                 <form onSubmit={handleSubmit(onSubmitForm)} className="flex flex-1 flex-col space-y-4 pt-1">
                     <div className="space-y-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="name">Nome da Clínica</Label>
+                            <Label htmlFor="name">{t("form.name")}</Label>
                             <Input
                                 id="name"
                                 disabled={isSubmitting}
-                                placeholder="Clínica Harmonia"
+                                placeholder={t("form.namePlaceholder")}
                                 {...register("name")}
                             />
                             {errors.name && (
@@ -133,7 +137,7 @@ export function NewClinicForm({
 
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1.5">
-                                <Label htmlFor="cnpj">CNPJ</Label>
+                                <Label htmlFor="cnpj">{t("form.cnpj")}</Label>
                                 <Input
                                     id="cnpj"
                                     disabled={isSubmitting}
@@ -151,7 +155,7 @@ export function NewClinicForm({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="phone">Telefone</Label>
+                                <Label htmlFor="phone">{t("form.phone")}</Label>
                                 <Input
                                     id="phone"
                                     disabled={isSubmitting}
@@ -170,12 +174,12 @@ export function NewClinicForm({
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label htmlFor="email">E-mail</Label>
+                            <Label htmlFor="email">{t("form.email")}</Label>
                             <Input
                                 id="email"
                                 type="email"
                                 disabled={isSubmitting}
-                                placeholder="contato@clinicaharmonia.com"
+                                placeholder={t("form.emailPlaceholder")}
                                 {...register("email")}
                             />
                             {errors.email && (
@@ -185,11 +189,11 @@ export function NewClinicForm({
 
                         <div className="grid grid-cols-3 gap-3">
                             <div className="col-span-2 space-y-1.5">
-                                <Label htmlFor="address">Endereço</Label>
+                                <Label htmlFor="address">{t("form.address")}</Label>
                                 <Input
                                     id="address"
                                     disabled={isSubmitting}
-                                    placeholder="Av. Sete de Setembro, 1234"
+                                    placeholder={t("form.addressPlaceholder")}
                                     {...register("address")}
                                 />
                                 {errors.address && (
@@ -198,11 +202,11 @@ export function NewClinicForm({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="city">Cidade</Label>
+                                <Label htmlFor="city">{t("form.city")}</Label>
                                 <Input
                                     id="city"
                                     disabled={isSubmitting}
-                                    placeholder="Curitiba"
+                                    placeholder={t("form.cityPlaceholder")}
                                     {...register("city")}
                                 />
                                 {errors.city && (
@@ -214,11 +218,11 @@ export function NewClinicForm({
 
                     <AppSheetFooter>
                         <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
-                            Cancelar
+                            {t("form.cancel")}
                         </Button>
                         <Button type="submit" disabled={isSubmitting}>
                             {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                            Salvar
+                            {t("form.save")}
                         </Button>
                     </AppSheetFooter>
                 </form>
@@ -230,7 +234,7 @@ export function NewClinicForm({
                         <div className="flex gap-2">
                             <Input
                                 type="email"
-                                placeholder="email.do.psicologo@email.com"
+                                placeholder={t("members.emailPlaceholder")}
                                 value={newPsyEmail}
                                 onChange={(e) => setNewPsyEmail(e.target.value)}
                                 disabled={isLinking}
@@ -247,7 +251,7 @@ export function NewClinicForm({
                                 ) : (
                                     <UserPlus className="size-4" />
                                 )}
-                                Convidar
+                                {t("members.invite")}
                             </Button>
                         </div>
 
@@ -263,14 +267,14 @@ export function NewClinicForm({
                                         variant="ghost"
                                         size="icon"
                                         className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                                        title="Remover vínculo"
+                                        title={t("members.remove")}
                                         onClick={async () => {
-                                            if (window.confirm(`Remover vínculo de ${psy.name}?`)) {
+                                            if (window.confirm(t("members.confirmRemove", { name: psy.name }))) {
                                                 try {
                                                     await onUnlinkPsychologist(psy.id);
-                                                    toast.success("Psicólogo removido com sucesso!");
+                                                    toast.success(t("members.removed"));
                                                 } catch (error) {
-                                                    toast.error(`Erro ao desvincular: ${getErrorMessage(error, "tente novamente.")}`);
+                                                    toast.error(t("members.removeError", { message: getErrorMessage(error, t("members.tryAgain")) }));
                                                 }
                                             }
                                         }}
@@ -281,7 +285,7 @@ export function NewClinicForm({
                             ))}
                             {(initialData.psychologists || []).length === 0 && (
                                 <p className="p-4 text-center text-xs text-muted-foreground">
-                                    Nenhum psicólogo vinculado além do proprietário. Convidados aparecem aqui depois de aceitar.
+                                    {t("members.empty")}
                                 </p>
                             )}
                         </div>

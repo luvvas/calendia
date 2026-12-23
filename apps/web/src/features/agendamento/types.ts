@@ -58,16 +58,9 @@ export interface Appointment {
     reminderSentAt?: Date | string | null;
 }
 
-export const APPOINTMENT_TYPE_LABELS: Record<Appointment["type"], string> = {
-    individual: "Individual",
-    casal: "Casal",
-    infantil: "Infantil",
-    avaliacao: "Avaliação",
-};
-
-export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
-    confirmado: "Confirmado",
-    pendente: "Pendente",
-    cancelado: "Cancelado",
-    concluido: "Concluído",
-};
+export const APPOINTMENT_TYPE_LABEL_KEYS = {
+    individual: "type.individual",
+    casal: "type.couple",
+    infantil: "type.child",
+    avaliacao: "type.assessment",
+} as const satisfies Record<Appointment["type"], string>;

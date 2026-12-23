@@ -1,49 +1,51 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { CalendarDays, DollarSign, FileText, Users, type LucideIcon } from "lucide-react";
 import { HomePanel } from "./home-panel";
 
 interface QuickLink {
-    title: string;
-    description: string;
+    titleKey: string;
+    descriptionKey: string;
     url: string;
     icon: LucideIcon;
     color: string;
 }
 
-const LINKS: QuickLink[] = [
+const LINKS = [
     {
-        title: "Agendamento",
-        description: "Agenda da semana e novas sessões",
+        titleKey: "common:nav.appointments",
+        descriptionKey: "quickLinks.appointments",
         url: "/agendamento",
         icon: CalendarDays,
         color: "text-accent-foreground bg-accent",
     },
     {
-        title: "Pacientes",
-        description: "Cadastros e prontuários",
+        titleKey: "common:nav.patients",
+        descriptionKey: "quickLinks.patients",
         url: "/pacientes",
         icon: Users,
         color: "text-muted-foreground bg-secondary",
     },
     {
-        title: "Financeiro",
-        description: "Receitas, despesas e balanço",
+        titleKey: "common:nav.financial",
+        descriptionKey: "quickLinks.financial",
         url: "/financeiro",
         icon: DollarSign,
         color: "text-highlight-foreground bg-highlight",
     },
     {
-        title: "Documentos",
-        description: "Contratos, laudos e modelos",
+        titleKey: "common:nav.documents",
+        descriptionKey: "quickLinks.documents",
         url: "/documentos",
         icon: FileText,
         color: "text-primary bg-primary/10",
     },
-];
+] as const satisfies QuickLink[];
 
 export function QuickLinks() {
+    const { t } = useTranslation(["inicio", "common"]);
     return (
-        <HomePanel title="Acesso rápido" description="Vá direto para um módulo.">
+        <HomePanel title={t("quickLinks.title")} description={t("quickLinks.description")}>
             <ul className="divide-y">
                 {LINKS.map((link) => (
                     <li key={link.url}>
@@ -55,8 +57,8 @@ export function QuickLinks() {
                                 <link.icon className="size-4" />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-sm font-medium text-foreground">{link.title}</p>
-                                <p className="truncate text-xs text-muted-foreground">{link.description}</p>
+                                <p className="text-sm font-medium text-foreground">{t(link.titleKey)}</p>
+                                <p className="truncate text-xs text-muted-foreground">{t(link.descriptionKey)}</p>
                             </div>
                         </Link>
                     </li>

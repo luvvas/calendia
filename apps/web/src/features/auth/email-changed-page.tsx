@@ -2,17 +2,19 @@ import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { useSession } from "@/lib/auth-client";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { AuthShell } from "./components/auth-shell";
 
-const ERROR_COPY: Record<string, string> = {
-    TOKEN_EXPIRED: "O link expirou. Peça a troca de novo em Perfil, na aba Perfil.",
-    INVALID_TOKEN: "Este link é inválido. Peça a troca de novo em Perfil, na aba Perfil.",
-    USER_NOT_FOUND: "Este link já foi usado ou a conta não existe mais.",
-    INVALID_USER: "Este navegador está com outra conta aberta. Saia dela e abra o link de novo.",
-};
+const ERROR_KEYS = {
+    TOKEN_EXPIRED: "emailChanged.expired",
+    INVALID_TOKEN: "emailChanged.invalid",
+    USER_NOT_FOUND: "emailChanged.userNotFound",
+    INVALID_USER: "emailChanged.otherAccount",
+} as const;
 
 export function EmailChangedPage() {
+    const { t } = useTranslation("auth");
     const [searchParams] = useSearchParams();
     const errorCode = searchParams.get("error");
     const { data: session } = useSession();
@@ -23,13 +25,14 @@ export function EmailChangedPage() {
     }, [errorCode, utils]);
 
     const destination = session ? "/inicio" : "/login";
-    const label = session ? "Ir para o início" : "Ir para o login";
+    const label = session ? t("emailChanged.goHome") : t("goToLogin");
 
     if (errorCode) {
+        const errorKey = errorCode in ERROR_KEYS ? ERROR_KEYS[errorCode as keyof typeof ERROR_KEYS] : "emailChanged.failed";
         return (
             <AuthShell
-                title="Não foi possível trocar o e-mail"
-                description={ERROR_COPY[errorCode] ?? "Peça a troca de novo em Perfil, na aba Perfil."}
+                title={t("emailChanged.failedTitle")}
+                description={t(errorKey)}
             >
                 <Button asChild variant="outline" className="w-full">
                     <Link to={destination}>{label}</Link>
@@ -40,11 +43,11 @@ export function EmailChangedPage() {
 
     return (
         <AuthShell
-            title="E-mail alterado"
+            title={t("emailChanged.title")}
             description={
                 session
-                    ? `A partir de agora, entre com ${session.user.email}.`
-                    : "A partir de agora, entre com o novo e-mail."
+                    ? t("emailChanged.descriptionWithEmail", { email: session.user.email })
+                    : t("emailChanged.description")
             }
         >
             <Button asChild className="w-full">

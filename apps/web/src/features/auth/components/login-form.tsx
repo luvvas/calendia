@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -13,31 +15,35 @@ import { signIn } from "@/lib/auth-client";
 import { logger } from "@/lib/logger";
 import { queryClient } from "@/lib/query-client";
 import { useRedirectAfterLogin } from "../use-redirect-after-login";
-import { NETWORK_ERROR_MESSAGE, emailSchema, passwordSchema } from "../constants";
+import { createEmailSchema, createPasswordSchema } from "../constants";
+import { authErrorMessage } from "../error-message";
 import { AuthErrorBanner } from "./auth-shell";
 
-const loginSchema = z.object({
-    email: emailSchema,
-    password: passwordSchema,
-});
+const createLoginSchema = (t: TFunction<"auth">) =>
+    z.object({
+        email: createEmailSchema(t),
+        password: createPasswordSchema(t),
+    });
 
-type LoginFormValues = z.infer<typeof loginSchema>;
+type LoginFormValues = z.infer<ReturnType<typeof createLoginSchema>>;
 
 interface LoginFormProps {
     onForgotPassword: () => void;
 }
 
 export function LoginForm({ onForgotPassword }: LoginFormProps) {
+    const { t } = useTranslation("auth");
     const navigate = useNavigate();
     const redirectTo = useRedirectAfterLogin();
     const [error, setError] = useState<string | null>(null);
+    const schema = useMemo(() => createLoginSchema(t), [t]);
 
     const {
         register,
         handleSubmit,
         formState: { errors, isSubmitting },
     } = useForm<LoginFormValues>({
-        resolver: zodResolver(loginSchema),
+        resolver: zodResolver(schema),
         defaultValues: { email: "", password: "" },
     });
 
@@ -49,15 +55,15 @@ export function LoginForm({ onForgotPassword }: LoginFormProps) {
                 password: data.password,
             });
             if (error) {
-                setError(error.message || "Email ou senha incorretos. Tente novamente.");
+                setError(authErrorMessage(t, error, t("errors.signInFailed")));
                 return;
             }
-            toast.success(`Boas-vindas de volta, Dr(a). ${sessionData?.user?.name || ""}!`);
+            toast.success(t("login.success", { name: sessionData?.user?.name || "" }));
             queryClient.clear();
             navigate(redirectTo, { replace: true });
         } catch (err) {
             logger.error("Erro ao entrar", err);
-            setError(NETWORK_ERROR_MESSAGE);
+            setError(t("errors.network"));
         }
     };
 
@@ -65,11 +71,11 @@ export function LoginForm({ onForgotPassword }: LoginFormProps) {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <AuthErrorBanner message={error} />
             <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("email")}</Label>
                 <Input
                     id="email"
                     type="email"
-                    placeholder="psicologo@email.com"
+                    placeholder={t("emailPlaceholder")}
                     disabled={isSubmitting}
                     {...register("email")}
                 />
@@ -77,13 +83,13 @@ export function LoginForm({ onForgotPassword }: LoginFormProps) {
             </div>
             <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                    <Label htmlFor="password">Senha</Label>
+                    <Label htmlFor="password">{t("password")}</Label>
                     <button
                         type="button"
                         onClick={onForgotPassword}
                         className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                     >
-                        Esqueci minha senha
+                        {t("login.forgotPassword")}
                     </button>
                 </div>
                 <Input
@@ -96,7 +102,7 @@ export function LoginForm({ onForgotPassword }: LoginFormProps) {
             </div>
             <Button type="submit" className="w-full" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                Entrar
+                {t("login.submit")}
             </Button>
         </form>
     );

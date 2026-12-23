@@ -5,14 +5,13 @@ const PATIENT_PATH = /^\/consulta\/entrar(\/|$)/;
 
 interface LocaleSources {
     pathname: string;
-    account?: string | null;
     stored?: string | null;
     browser?: readonly string[];
 }
 
-export function resolveLocale({ pathname, account, stored, browser = [] }: LocaleSources): Locale {
+export function resolveLocale({ pathname, stored, browser = [] }: LocaleSources): Locale {
     if (PATIENT_PATH.test(pathname)) return DEFAULT_LOCALE;
-    for (const candidate of [account, stored, ...browser]) {
+    for (const candidate of [stored, ...browser]) {
         const locale = matchLocale(candidate);
         if (locale) return locale;
     }
@@ -27,9 +26,17 @@ function loadStoredLocale(): string | null {
     }
 }
 
+export function storeLocale(locale: Locale) {
+    try {
+        localStorage.setItem(STORAGE_KEY, locale);
+    } catch {
+        return;
+    }
+}
+
 export function initialLocale(): Locale {
     return resolveLocale({
         pathname: window.location.pathname,
-        stored: import.meta.env.DEV ? loadStoredLocale() : null,
+        stored: loadStoredLocale(),
     });
 }

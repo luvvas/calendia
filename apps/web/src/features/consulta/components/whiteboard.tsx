@@ -1,5 +1,6 @@
 import { Download, Eraser, Pencil, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -12,12 +13,12 @@ interface WhiteboardProps {
     canDraw: boolean;
 }
 
-const COLOR_LABELS: Record<BoardColor, string> = {
-    "#18181b": "Preto",
-    "#dc2626": "Vermelho",
-    "#2563eb": "Azul",
-    "#16a34a": "Verde",
-};
+const PEN_LABEL_KEYS = {
+    "#18181b": "board.penBlack",
+    "#dc2626": "board.penRed",
+    "#2563eb": "board.penBlue",
+    "#16a34a": "board.penGreen",
+} as const satisfies Record<BoardColor, string>;
 
 function fileName() {
     const now = new Date();
@@ -26,6 +27,7 @@ function fileName() {
 }
 
 export function Whiteboard({ board, canDraw }: WhiteboardProps) {
+    const { t } = useTranslation("consulta");
     const areaRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const drawingPointerRef = useRef<number | null>(null);
@@ -97,7 +99,7 @@ export function Whiteboard({ board, canDraw }: WhiteboardProps) {
         if (!canvas) return;
         canvas.toBlob((blob) => {
             if (!blob) {
-                toast.error("Não foi possível salvar a imagem");
+                toast.error(t("errors.saveImage"));
                 return;
             }
             const url = URL.createObjectURL(blob);
@@ -113,7 +115,7 @@ export function Whiteboard({ board, canDraw }: WhiteboardProps) {
         <div className="absolute inset-0 z-[15] flex flex-col items-center gap-3 bg-zinc-950/85 px-4 pt-14 pb-24">
             <div
                 role="toolbar"
-                aria-label="Ferramentas do quadro"
+                aria-label={t("board.tools")}
                 className="flex flex-wrap items-center justify-center gap-1 rounded-full bg-zinc-900 border border-zinc-700 px-2 py-1 text-white"
             >
                 {canDraw ? (
@@ -122,7 +124,7 @@ export function Whiteboard({ board, canDraw }: WhiteboardProps) {
                             <button
                                 key={value}
                                 type="button"
-                                aria-label={`Caneta ${COLOR_LABELS[value].toLowerCase()}`}
+                                aria-label={t(PEN_LABEL_KEYS[value])}
                                 aria-pressed={tool === "pen" && color === value}
                                 onClick={() => {
                                     setTool("pen");
@@ -138,7 +140,7 @@ export function Whiteboard({ board, canDraw }: WhiteboardProps) {
                         ))}
                         <button
                             type="button"
-                            aria-label="Borracha"
+                            aria-label={t("board.eraser")}
                             aria-pressed={tool === "eraser"}
                             onClick={() => setTool("eraser")}
                             className={cn(
@@ -156,13 +158,13 @@ export function Whiteboard({ board, canDraw }: WhiteboardProps) {
                             className="gap-1.5 rounded-full text-white hover:bg-zinc-800 hover:text-white"
                         >
                             <Trash2 className="size-4" />
-                            Limpar
+                            {t("board.clear")}
                         </Button>
                     </>
                 ) : (
                     <span className="flex items-center gap-1.5 px-2 text-xs text-zinc-300">
                         <Pencil className="size-3.5" />
-                        Quadro da consulta
+                        {t("board.patientTitle")}
                     </span>
                 )}
                 <Button
@@ -172,13 +174,13 @@ export function Whiteboard({ board, canDraw }: WhiteboardProps) {
                     className="gap-1.5 rounded-full text-white hover:bg-zinc-800 hover:text-white"
                 >
                     <Download className="size-4" />
-                    Salvar imagem
+                    {t("board.saveImage")}
                 </Button>
                 {canDraw && (
                     <Button
                         variant="ghost"
                         size="icon"
-                        aria-label="Fechar quadro"
+                        aria-label={t("room.closeBoard")}
                         onClick={() => setOpen(false)}
                         className="size-8 rounded-full text-white hover:bg-zinc-800 hover:text-white"
                     >
@@ -191,7 +193,7 @@ export function Whiteboard({ board, canDraw }: WhiteboardProps) {
                 <canvas
                     ref={canvasRef}
                     role="img"
-                    aria-label="Quadro"
+                    aria-label={t("board.label")}
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={handlePointerEnd}

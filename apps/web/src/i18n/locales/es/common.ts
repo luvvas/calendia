@@ -6,6 +6,9 @@ const common: Catalog<Resources["common"]> = {
     close: "Cerrar",
     reload: "Recargar",
     backToHome: "Volver al inicio",
+    language: {
+        label: "Idioma",
+    },
     nav: {
         menu: "Menú",
         menuDescription: "Menú de navegación de la aplicación.",

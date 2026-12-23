@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { addDays, differenceInCalendarDays, endOfMonth, format, parseISO, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import { Home } from "lucide-react";
 import { AppHeader } from "@/components/layout/app-header";
@@ -29,6 +30,7 @@ function useCurrentMinute() {
 }
 
 export function InicioPage() {
+    const { t } = useTranslation("inicio");
     const { data: session } = useSession();
 
     const now = useCurrentMinute();
@@ -53,11 +55,11 @@ export function InicioPage() {
                     dayKey: dayKey(new Date(app.date)),
                     startTime: app.startTime,
                     endTime: app.endTime,
-                    patientName: app.patient?.nome ?? "Consulta reservada",
+                    patientName: app.patient?.nome ?? t("reservedAppointment"),
                     status: STATUS_FROM_API[app.status] ?? "pendente",
                     sessionType: (app.sessionType as HomeSession["sessionType"]) ?? undefined,
                 })),
-        [dbAppointments, myId]
+        [dbAppointments, myId, t]
     );
 
     const active = sessions.filter((s) => s.status !== "cancelado");
@@ -136,19 +138,19 @@ export function InicioPage() {
                 title: r.title,
                 category: r.category,
                 patientId: r.patientId,
-                patientNome: names.get(r.patientId) ?? "Paciente",
+                patientNome: names.get(r.patientId) ?? t("patientFallback"),
                 dateOfService: new Date(r.dateOfService),
             }))
             .sort((a, b) => a.dateOfService.getTime() - b.dateOfService.getTime());
-    }, [dbRecords, dbPatients]);
+    }, [dbRecords, dbPatients, t]);
 
     const firstName = session?.user?.name?.split(" ")[0];
 
     return (
         <>
             <AppHeader
-                title="Início"
-                description="Resumo do seu consultório"
+                title={t("title")}
+                description={t("description")}
                 icon={Home}
             />
 

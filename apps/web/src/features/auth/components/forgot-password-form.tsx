@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,28 +11,32 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { requestPasswordReset } from "@/lib/auth-client";
 import { logger } from "@/lib/logger";
-import { NETWORK_ERROR_MESSAGE, emailSchema } from "../constants";
+import { createEmailSchema } from "../constants";
+import { authErrorMessage } from "../error-message";
 import { AuthErrorBanner } from "./auth-shell";
 
-const forgotSchema = z.object({
-    email: emailSchema,
-});
+const createForgotSchema = (t: TFunction<"auth">) =>
+    z.object({
+        email: createEmailSchema(t),
+    });
 
-type ForgotFormValues = z.infer<typeof forgotSchema>;
+type ForgotFormValues = z.infer<ReturnType<typeof createForgotSchema>>;
 
 interface ForgotPasswordFormProps {
     onSent: () => void;
 }
 
 export function ForgotPasswordForm({ onSent }: ForgotPasswordFormProps) {
+    const { t } = useTranslation("auth");
     const [error, setError] = useState<string | null>(null);
+    const schema = useMemo(() => createForgotSchema(t), [t]);
 
     const {
         register,
         handleSubmit,
         formState: { errors, isSubmitting },
     } = useForm<ForgotFormValues>({
-        resolver: zodResolver(forgotSchema),
+        resolver: zodResolver(schema),
         defaultValues: { email: "" },
     });
 
@@ -42,13 +48,13 @@ export function ForgotPasswordForm({ onSent }: ForgotPasswordFormProps) {
                 redirectTo: `${window.location.origin}/redefinir-senha`,
             });
             if (error) {
-                setError(error.message || "Erro ao solicitar redefinição de senha.");
+                setError(authErrorMessage(t, error, t("forgot.failed")));
                 return;
             }
             onSent();
         } catch (err) {
             logger.error("Erro ao solicitar redefinição de senha", err);
-            setError(NETWORK_ERROR_MESSAGE);
+            setError(t("errors.network"));
         }
     };
 
@@ -56,11 +62,11 @@ export function ForgotPasswordForm({ onSent }: ForgotPasswordFormProps) {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <AuthErrorBanner message={error} />
             <div className="space-y-2">
-                <Label htmlFor="forgot-email">Email</Label>
+                <Label htmlFor="forgot-email">{t("email")}</Label>
                 <Input
                     id="forgot-email"
                     type="email"
-                    placeholder="psicologo@email.com"
+                    placeholder={t("emailPlaceholder")}
                     disabled={isSubmitting}
                     {...register("email")}
                 />
@@ -68,7 +74,7 @@ export function ForgotPasswordForm({ onSent }: ForgotPasswordFormProps) {
             </div>
             <Button type="submit" className="w-full" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                Enviar link de redefinição
+                {t("forgot.submit")}
             </Button>
         </form>
     );

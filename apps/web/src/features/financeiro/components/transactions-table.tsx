@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { Pencil, Trash2, CheckCircle2, Clock, FileDown, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CoinJar } from "@/components/brand/office-objects";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
+import { dateFormat } from "@/i18n/format";
 import { formatCurrency } from "@/utils/format";
 import type { Transaction } from "../types";
 
@@ -14,39 +16,39 @@ interface TransactionsTableProps {
     onDelete: (id: string, description: string) => void;
 }
 
-const TX_DATE = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
-
 export function TransactionsTable({ data, isLoading, type, onEdit, onDelete }: TransactionsTableProps) {
+    const { t } = useTranslation("financeiro");
+    const dayFormat = dateFormat({ timeZone: "UTC" });
     const columns: DataTableColumn<Transaction>[] = [
         {
-            header: "Data",
+            header: t("table.date"),
             className: "w-[12%]",
-            render: (row) => TX_DATE.format(row.date),
+            render: (row) => dayFormat.format(row.date),
         },
         {
-            header: "Descrição",
+            header: t("table.description"),
             className: "w-[28%]",
             render: (row) => (
                 <div>
                     <div className="font-medium text-foreground">{row.description}</div>
-                    {row.patientNome && <div className="text-xs text-muted-foreground">Paciente: {row.patientNome}</div>}
+                    {row.patientNome && <div className="text-xs text-muted-foreground">{t("table.patient", { name: row.patientNome })}</div>}
                 </div>
             ),
         },
         {
-            header: "Categoria",
+            header: t("table.category"),
             className: "w-[12%]",
             render: (row) => row.category ? <Badge variant="secondary" className="font-normal">{row.category}</Badge> : "—",
         },
         {
-            header: "Situação",
+            header: t("table.status"),
             className: "w-[18%]",
             render: (row) => {
                 const isPaid = row.status === "paid";
                 const isIncome = row.type === "income";
                 const label = isPaid
-                    ? (isIncome ? "Recebido" : "Pago")
-                    : (isIncome ? "A Receber" : "A Pagar");
+                    ? (isIncome ? t("status.received") : t("status.paid"))
+                    : (isIncome ? t("status.toReceive") : t("status.toPay"));
 
                 return (
                     <Badge
@@ -60,7 +62,7 @@ export function TransactionsTable({ data, isLoading, type, onEdit, onDelete }: T
             }
         },
         {
-            header: "Valor",
+            header: t("table.amount"),
             className: "w-[18%]",
             render: (row) => (
                 <span className={`font-semibold ${row.type === "income" ? "text-emerald-600" : "text-rose-600"}`}>
@@ -77,7 +79,7 @@ export function TransactionsTable({ data, isLoading, type, onEdit, onDelete }: T
                         variant="ghost"
                         size="icon"
                         className="size-8"
-                        title="Editar"
+                        title={t("table.edit")}
                         onClick={(e) => {
                             e.stopPropagation();
                             onEdit(row);
@@ -89,7 +91,7 @@ export function TransactionsTable({ data, isLoading, type, onEdit, onDelete }: T
                         variant="ghost"
                         size="icon"
                         className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        title="Deletar"
+                        title={t("table.delete")}
                         onClick={(e) => {
                             e.stopPropagation();
                             onDelete(row.id, row.description);
@@ -102,38 +104,17 @@ export function TransactionsTable({ data, isLoading, type, onEdit, onDelete }: T
         }
     ];
 
-    const placeholders = {
-        income: {
-            search: "Filtrar receitas...",
-            title: "Sem receitas registradas",
-            desc: "Adicione receitas ou expanda o filtro de período.",
-            icon: DollarSign
-        },
-        expense: {
-            search: "Filtrar despesas...",
-            title: "Nenhuma despesa",
-            desc: "Parabéns, nenhuma despesa registrada no período.",
-            icon: FileDown
-        },
-        all: {
-            search: "Filtrar movimentações...",
-            title: "Nenhuma transação",
-            desc: "Nenhuma movimentação financeira no período.",
-            icon: DollarSign
-        }
-    }[type];
-
     return (
         <DataTable
             data={data}
             isLoading={isLoading}
             columns={columns}
-            searchPlaceholder={placeholders.search}
+            searchPlaceholder={t(`table.${type}.search`)}
             searchFilter={(row, term) => row.description.toLowerCase().includes(term.toLowerCase())}
             emptyState={{
-                title: placeholders.title,
-                description: placeholders.desc,
-                icon: placeholders.icon,
+                title: t(`table.${type}.emptyTitle`),
+                description: t(`table.${type}.emptyDescription`),
+                icon: type === "expense" ? FileDown : DollarSign,
                 art: <CoinJar className="h-28" />,
             }}
         />

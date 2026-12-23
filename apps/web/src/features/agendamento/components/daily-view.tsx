@@ -1,8 +1,9 @@
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { BooksAndTea } from "@/components/brand/office-objects";
 import { Separator } from "@/components/ui/separator";
 import type { Appointment } from "../types";
-import { FULL_DAY_LABEL_FORMAT, isSameDay } from "../lib/dates";
+import { formatFullDay, isSameDay } from "../lib/dates";
 import { AppointmentCard } from "./appointment-card";
 
 interface DailyListViewProps {
@@ -14,13 +15,14 @@ export function DailyView({
     appointments,
     selectedDate,
 }: DailyListViewProps) {
+    const { t } = useTranslation("agendamento");
     const dayAppointments = useMemo(() => {
         return appointments
             .filter((a) => isSameDay(new Date(a.date), selectedDate))
             .sort((a, b) => a.startTime.localeCompare(b.startTime));
     }, [appointments, selectedDate]);
 
-    const formattedDate = FULL_DAY_LABEL_FORMAT.format(selectedDate);
+    const formattedDate = formatFullDay(selectedDate);
 
     return (
         <div className="flex flex-col flex-1 min-h-0 gap-4">
@@ -28,8 +30,7 @@ export function DailyView({
                 <div>
                     <h3 className="text-sm font-medium capitalize">{formattedDate}</h3>
                     <p className="text-xs text-muted-foreground">
-                        {dayAppointments.length}{" "}
-                        {dayAppointments.length === 1 ? "sessão agendada" : "sessões agendadas"}
+                        {t("calendar.scheduled", { count: dayAppointments.length })}
                     </p>
                 </div>
             </div>
@@ -49,10 +50,10 @@ export function DailyView({
                             <BooksAndTea className="h-24" />
                         </div>
                         <p className="text-sm text-muted-foreground">
-                            Nenhuma sessão agendada para este dia.
+                            {t("calendar.emptyDay")}
                         </p>
                         <p className="text-xs text-muted-foreground/70 mt-1">
-                            Clique em "Novo Agendamento" para adicionar.
+                            {t("calendar.emptyDayHint")}
                         </p>
                     </div>
                 )}

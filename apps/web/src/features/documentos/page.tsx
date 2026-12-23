@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSheet } from "@/components/layout/app-sheet";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ function isDocumentTab(value: string): value is DocumentTab {
 }
 
 export function DocumentosPage() {
+    const { t } = useTranslation("documentos");
     const navigate = useNavigate();
     const [isSheetOpen, setSheetOpen] = useState(false);
     const [editingDoc, setEditingDoc] = useState<GenericDocument | null>(null);
@@ -32,34 +34,34 @@ export function DocumentosPage() {
 
     const createMutation = trpc.document.create.useMutation({
         onSuccess: () => {
-            toast.success("Documento criado com sucesso!");
+            toast.success(t("toast.created"));
             utils.document.list.invalidate();
             setSheetOpen(false);
         },
         onError: (err) => {
-            toast.error(`Erro ao criar: ${err.message}`);
+            toast.error(t("toast.createError", { message: err.message }));
         },
     });
 
     const updateMutation = trpc.document.update.useMutation({
         onSuccess: () => {
-            toast.success("Documento atualizado com sucesso!");
+            toast.success(t("toast.updated"));
             utils.document.invalidate();
             setSheetOpen(false);
             setEditingDoc(null);
         },
         onError: (err) => {
-            toast.error(`Erro ao atualizar: ${err.message}`);
+            toast.error(t("toast.updateError", { message: err.message }));
         },
     });
 
     const deleteMutation = trpc.document.delete.useMutation({
         onSuccess: () => {
-            toast.success("Documento excluído com sucesso!");
+            toast.success(t("toast.deleted"));
             utils.document.invalidate();
         },
         onError: (err) => {
-            toast.error(`Erro ao excluir: ${err.message}`);
+            toast.error(t("toast.deleteError", { message: err.message }));
         },
     });
 
@@ -108,7 +110,7 @@ export function DocumentosPage() {
     };
 
     const handleDelete = (id: string, title: string) => {
-        if (window.confirm(`Deseja realmente excluir "${title}"? Esta ação não pode ser revertida.`)) {
+        if (window.confirm(t("list.deleteConfirm", { title }))) {
             deleteMutation.mutate({ id });
         }
     };
@@ -118,7 +120,7 @@ export function DocumentosPage() {
             const data = await utils.document.getDownloadUrl.fetch({ id: doc.id });
             const url = safeUrl(data?.url || doc.content, { allowPdfDataUrl: true });
             if (!url) {
-                toast.error("Nenhum arquivo disponível para download.");
+                toast.error(t("toast.noFile"));
                 return;
             }
 
@@ -128,7 +130,7 @@ export function DocumentosPage() {
             link.click();
         } catch (error) {
             logger.error("Erro ao baixar documento", error);
-            toast.error(`Erro ao baixar: ${error instanceof Error ? error.message : "tente novamente."}`);
+            toast.error(error instanceof Error ? t("toast.downloadError", { message: error.message }) : t("toast.downloadRetry"));
         }
     };
 
@@ -140,8 +142,8 @@ export function DocumentosPage() {
     return (
         <>
             <AppHeader
-                title="Documentos e Modelos"
-                description="Biblioteca central para armazenar seus PDFs, contratos genéricos e modelos de papelaria."
+                title={t("list.title")}
+                description={t("list.description")}
                 icon={Files}
                 actions={
                     <div className="flex items-center gap-2">
@@ -154,7 +156,7 @@ export function DocumentosPage() {
                             className="gap-1.5"
                         >
                             <Plus className="size-4" />
-                            Novo Documento
+                            {t("list.new")}
                         </Button>
                     </div>
                 }
@@ -169,9 +171,9 @@ export function DocumentosPage() {
                 >
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <TabsList className="grid w-full max-w-xs grid-cols-3">
-                            <TabsTrigger value="todos">Todos</TabsTrigger>
-                            <TabsTrigger value="documentos">Documentos</TabsTrigger>
-                            <TabsTrigger value="modelos">Modelos</TabsTrigger>
+                            <TabsTrigger value="todos">{t("list.tabAll")}</TabsTrigger>
+                            <TabsTrigger value="documentos">{t("list.tabDocuments")}</TabsTrigger>
+                            <TabsTrigger value="modelos">{t("list.tabTemplates")}</TabsTrigger>
                         </TabsList>
                     </div>
                 </Tabs>
@@ -192,7 +194,7 @@ export function DocumentosPage() {
                     setSheetOpen(open);
                     if (!open) setEditingDoc(null);
                 }}
-                title={editingDoc ? "Editar Documento" : "Novo Documento"}
+                title={editingDoc ? t("list.edit") : t("list.new")}
             >
                 <GenericDocumentForm
                     key={editingDoc ? editingDoc.id : "new"}

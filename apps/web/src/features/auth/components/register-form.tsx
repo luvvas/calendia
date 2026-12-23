@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
@@ -13,25 +15,29 @@ import { signUp } from "@/lib/auth-client";
 import { logger } from "@/lib/logger";
 import { queryClient } from "@/lib/query-client";
 import { formatCRP, formatPhone } from "@/utils/format";
-import { NETWORK_ERROR_MESSAGE, emailSchema, passwordSchema } from "../constants";
+import { createEmailSchema, createPasswordSchema } from "../constants";
+import { authErrorMessage } from "../error-message";
 import { AuthErrorBanner } from "./auth-shell";
 
 const CONSENT_VERSION = "2026-12";
 
-const registerSchema = z.object({
-    name: z.string().min(3, "O nome deve ter pelo menos 3 caracteres"),
-    crp: z.string().min(8, "CRP inválido (formato esperado: 00/000000)"),
-    phone: z.string().min(14, "Telefone inválido"),
-    city: z.string().min(2, "A cidade é obrigatória"),
-    email: emailSchema,
-    password: passwordSchema,
-});
+const createRegisterSchema = (t: TFunction<"auth">) =>
+    z.object({
+        name: z.string().min(3, t("validation.nameMin")),
+        crp: z.string().min(8, t("validation.crpInvalid")),
+        phone: z.string().min(14, t("validation.phoneInvalid")),
+        city: z.string().min(2, t("validation.cityRequired")),
+        email: createEmailSchema(t),
+        password: createPasswordSchema(t),
+    });
 
-type RegisterFormValues = z.infer<typeof registerSchema>;
+type RegisterFormValues = z.infer<ReturnType<typeof createRegisterSchema>>;
 
 export function RegisterForm() {
+    const { t } = useTranslation("auth");
     const navigate = useNavigate();
     const [error, setError] = useState<string | null>(null);
+    const schema = useMemo(() => createRegisterSchema(t), [t]);
 
     const {
         register,
@@ -39,7 +45,7 @@ export function RegisterForm() {
         handleSubmit,
         formState: { errors, isSubmitting },
     } = useForm<RegisterFormValues>({
-        resolver: zodResolver(registerSchema),
+        resolver: zodResolver(schema),
         defaultValues: { name: "", crp: "", phone: "", city: "", email: "", password: "" },
     });
 
@@ -52,15 +58,15 @@ export function RegisterForm() {
                 consentVersion: CONSENT_VERSION,
             });
             if (error) {
-                setError(error.message || "Erro ao criar conta. Verifique os dados.");
+                setError(authErrorMessage(t, error, t("register.failed")));
                 return;
             }
-            toast.success("Conta criada com sucesso! Boas-vindas à Calendia.");
+            toast.success(t("register.success"));
             queryClient.clear();
             navigate("/inicio", { replace: true });
         } catch (err) {
             logger.error("Erro ao criar conta", err);
-            setError(NETWORK_ERROR_MESSAGE);
+            setError(t("errors.network"));
         }
     };
 
@@ -68,10 +74,10 @@ export function RegisterForm() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <AuthErrorBanner message={error} />
             <div className="space-y-2">
-                <Label htmlFor="reg-name">Nome Completo</Label>
+                <Label htmlFor="reg-name">{t("register.name")}</Label>
                 <Input
                     id="reg-name"
-                    placeholder="João Silva"
+                    placeholder={t("register.namePlaceholder")}
                     disabled={isSubmitting}
                     {...register("name")}
                 />
@@ -79,7 +85,7 @@ export function RegisterForm() {
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                    <Label htmlFor="reg-crp">CRP</Label>
+                    <Label htmlFor="reg-crp">{t("register.crp")}</Label>
                     <Controller
                         name="crp"
                         control={control}
@@ -100,7 +106,7 @@ export function RegisterForm() {
                     {errors.crp && <p className="text-xs text-destructive">{errors.crp.message}</p>}
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="reg-phone">Celular</Label>
+                    <Label htmlFor="reg-phone">{t("register.phone")}</Label>
                     <Controller
                         name="phone"
                         control={control}
@@ -122,28 +128,28 @@ export function RegisterForm() {
                 </div>
             </div>
             <div className="space-y-2">
-                <Label htmlFor="reg-city">Cidade / Estado</Label>
+                <Label htmlFor="reg-city">{t("register.city")}</Label>
                 <Input
                     id="reg-city"
-                    placeholder="Curitiba - PR"
+                    placeholder={t("register.cityPlaceholder")}
                     disabled={isSubmitting}
                     {...register("city")}
                 />
                 {errors.city && <p className="text-xs text-destructive">{errors.city.message}</p>}
             </div>
             <div className="space-y-2">
-                <Label htmlFor="reg-email">Email</Label>
+                <Label htmlFor="reg-email">{t("email")}</Label>
                 <Input
                     id="reg-email"
                     type="email"
-                    placeholder="psicologo@email.com"
+                    placeholder={t("emailPlaceholder")}
                     disabled={isSubmitting}
                     {...register("email")}
                 />
                 {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
             </div>
             <div className="space-y-2">
-                <Label htmlFor="reg-password">Senha</Label>
+                <Label htmlFor="reg-password">{t("password")}</Label>
                 <Input
                     id="reg-password"
                     type="password"
@@ -154,27 +160,30 @@ export function RegisterForm() {
                 {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
             </div>
             <p className="text-xs text-muted-foreground text-center leading-relaxed">
-                Ao criar sua conta, você concorda com os{" "}
-                <Link
-                    to="/termos-de-uso"
-                    target="_blank"
-                    className="underline underline-offset-2 hover:text-foreground transition-colors"
-                >
-                    Termos de Uso
-                </Link>{" "}
-                e a{" "}
-                <Link
-                    to="/politica-de-privacidade"
-                    target="_blank"
-                    className="underline underline-offset-2 hover:text-foreground transition-colors"
-                >
-                    Política de Privacidade
-                </Link>
-                .
+                <Trans
+                    t={t}
+                    i18nKey="register.consent"
+                    components={{
+                        termsLink: (
+                            <Link
+                                to="/termos-de-uso"
+                                target="_blank"
+                                className="underline underline-offset-2 hover:text-foreground transition-colors"
+                            />
+                        ),
+                        privacyLink: (
+                            <Link
+                                to="/politica-de-privacidade"
+                                target="_blank"
+                                className="underline underline-offset-2 hover:text-foreground transition-colors"
+                            />
+                        ),
+                    }}
+                />
             </p>
             <Button type="submit" className="w-full" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-                Criar Conta
+                {t("register.submit")}
             </Button>
         </form>
     );

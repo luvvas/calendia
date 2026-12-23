@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,24 +10,18 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { i18n } from "@/i18n";
 import type { RouterOutputs } from "@/lib/trpc";
+import { formatWeekdayDate } from "../lib/dates";
 
 export type SeriesScope = "only" | "following";
 export type ScopeAction = "edit" | "delete" | "move";
 export type ConflictChoice = "skip" | "force";
 export type SlotCheckResults = RouterOutputs["appointment"]["checkSlots"];
 
-const SCOPE_TITLES: Record<ScopeAction, string> = {
-    edit: "Salvar sessão da série",
-    delete: "Excluir sessão da série",
-    move: "Remarcar sessão da série",
-};
-
-const DATE_FORMAT = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
-
 function formatKey(key: string): string {
     const [y, m, d] = key.split("-").map(Number);
-    return DATE_FORMAT.format(new Date(y, m - 1, d));
+    return formatWeekdayDate(new Date(y, m - 1, d));
 }
 
 export function problemDates(results: SlotCheckResults) {
@@ -34,13 +29,13 @@ export function problemDates(results: SlotCheckResults) {
 }
 
 function reasonOf(result: SlotCheckResults[number]): string {
-    if (result.roomConflicts.length > 0) return "sala ocupada";
+    if (result.roomConflicts.length > 0) return i18n.t("agendamento:conflicts.roomTaken");
     if (result.conflicts.length > 0) {
         return result.conflicts
             .map((c) => `${c.startTime}–${c.endTime}${c.patientName ? ` (${c.patientName})` : ""}`)
             .join(", ");
     }
-    return "fora do expediente";
+    return i18n.t("agendamento:conflicts.outsideSchedule");
 }
 
 interface ScopeRequest {
@@ -56,6 +51,7 @@ interface ConflictRequest {
 }
 
 export function useSeriesPrompts() {
+    const { t } = useTranslation("agendamento");
     const [scopeRequest, setScopeRequest] = useState<ScopeRequest | null>(null);
     const [conflictRequest, setConflictRequest] = useState<ConflictRequest | null>(null);
 
@@ -91,21 +87,20 @@ export function useSeriesPrompts() {
             <Dialog open={!!scopeRequest} onOpenChange={(open) => !open && answerScope(null)}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>{scopeRequest ? SCOPE_TITLES[scopeRequest.action] : ""}</DialogTitle>
+                        <DialogTitle>{scopeRequest ? t(`scope.title.${scopeRequest.action}`) : ""}</DialogTitle>
                         <DialogDescription>
-                            Esta sessão faz parte de uma série semanal. A mudança vale só para ela ou também
-                            para as próximas sessões da série?
+                            {t("scope.description")}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => answerScope(null)}>
-                            Voltar
+                            {t("scope.back")}
                         </Button>
                         <Button variant="outline" onClick={() => answerScope("only")} id="btn-scope-only">
-                            Só esta
+                            {t("scope.only")}
                         </Button>
                         <Button onClick={() => answerScope("following")} id="btn-scope-following">
-                            Esta e as próximas
+                            {t("scope.following")}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -116,13 +111,12 @@ export function useSeriesPrompts() {
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <AlertTriangle className="size-4 text-amber-600" />
-                            {problems.length} das {conflictRequest?.total ?? 0} datas{" "}
-                            {problems.length === 1 ? "bate" : "batem"} com outros horários
+                            {t("conflicts.title", { count: problems.length, total: conflictRequest?.total ?? 0 })}
                         </DialogTitle>
                         <DialogDescription>
                             {roomBlocked
-                                ? "A sala está ocupada em pelo menos uma das datas, então essas precisam ser puladas ou ajustadas."
-                                : "Confira as datas abaixo antes de continuar."}
+                                ? t("conflicts.roomBlocked")
+                                : t("conflicts.review")}
                         </DialogDescription>
                     </DialogHeader>
                     <ul className="max-h-60 space-y-1 overflow-y-auto text-sm">
@@ -135,7 +129,7 @@ export function useSeriesPrompts() {
                     </ul>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => answerConflicts(null)}>
-                            Voltar e ajustar
+                            {t("conflicts.back")}
                         </Button>
                         {!roomBlocked && (
                             <Button
@@ -143,12 +137,12 @@ export function useSeriesPrompts() {
                                 onClick={() => answerConflicts("force")}
                                 id="btn-conflicts-force"
                             >
-                                {conflictRequest?.allowSkip ? "Agendar mesmo assim" : "Continuar mesmo assim"}
+                                {conflictRequest?.allowSkip ? t("actions.scheduleAnyway") : t("conflicts.continueAnyway")}
                             </Button>
                         )}
                         {conflictRequest?.allowSkip && (
                             <Button onClick={() => answerConflicts("skip")} id="btn-conflicts-skip">
-                                Pular essas datas
+                                {t("conflicts.skip")}
                             </Button>
                         )}
                     </DialogFooter>

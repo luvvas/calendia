@@ -6,17 +6,17 @@ import { findPreset, THEME_PRESETS, withPreset } from "../src/lib/theme-presets"
 
 describe("temas prontos", () => {
     it("têm texto legível em todas as cores", () => {
-        for (const { name, colors } of THEME_PRESETS) {
+        for (const { id, colors } of THEME_PRESETS) {
             for (const [key, hex] of Object.entries(colors)) {
-                expect(contrastRatio(hex, contrastHex(hex)), `${name} ${key}`).toBeGreaterThanOrEqual(4.5);
+                expect(contrastRatio(hex, contrastHex(hex)), `${id} ${key}`).toBeGreaterThanOrEqual(4.5);
             }
         }
     });
 
     it("têm botão que se destaca do fundo linho pelo menos tanto quanto o terracota padrão", () => {
         const minimum = contrastRatio(THEME_PRESETS[0].preview.button, "#f8f2eb");
-        for (const { name, preview } of THEME_PRESETS) {
-            expect(contrastRatio(preview.button, "#f8f2eb"), name).toBeGreaterThanOrEqual(minimum);
+        for (const { id, preview } of THEME_PRESETS) {
+            expect(contrastRatio(preview.button, "#f8f2eb"), id).toBeGreaterThanOrEqual(minimum);
         }
     });
 

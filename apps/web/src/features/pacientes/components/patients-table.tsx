@@ -1,17 +1,19 @@
+import { useTranslation } from "react-i18next";
 import { Mail, Phone, CreditCard, Calendar, MapPin, Pencil, Trash2, Users, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Armchair } from "@/components/brand/office-objects";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
+import { dateFormat } from "@/i18n/format";
 import type { RouterOutputs } from "@/lib/trpc";
 
 export type Patient = RouterOutputs["patient"]["list"][number];
 
-const BIRTH_DATE = new Intl.DateTimeFormat("pt-BR", {
+const BIRTH_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     timeZone: "UTC",
-});
+};
 
 interface PatientsTableProps {
     patients: Patient[];
@@ -22,9 +24,10 @@ interface PatientsTableProps {
 }
 
 export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewProfile }: PatientsTableProps) {
+    const { t } = useTranslation("pacientes");
     const columns: DataTableColumn<Patient>[] = [
         {
-            header: "Nome",
+            header: t("table.name"),
             className: "w-[25%]",
             render: (patient) => (
                 <div className="flex items-center gap-3">
@@ -40,7 +43,7 @@ export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewPro
             ),
         },
         {
-            header: "Contato",
+            header: t("table.contact"),
             className: "w-[25%]",
             render: (patient) => (
                 <div className="flex flex-col gap-0.5">
@@ -63,7 +66,7 @@ export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewPro
             ),
         },
         {
-            header: "CPF",
+            header: t("table.cpf"),
             className: "w-[14%]",
             render: (patient) => (
                 <span className="font-mono text-xs flex items-center gap-1.5 text-muted-foreground">
@@ -73,17 +76,17 @@ export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewPro
             ),
         },
         {
-            header: "Nascimento",
+            header: t("table.birthDate"),
             className: "w-[12%]",
             render: (patient) => (
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Calendar className="size-3.5" />
-                    {patient.dataNascimento ? BIRTH_DATE.format(patient.dataNascimento) : "—"}
+                    {patient.dataNascimento ? dateFormat(BIRTH_DATE_OPTIONS).format(patient.dataNascimento) : "—"}
                 </span>
             ),
         },
         {
-            header: "Cidade",
+            header: t("table.city"),
             className: "w-[12%]",
             render: (patient) => (
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -101,7 +104,7 @@ export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewPro
                         variant="ghost"
                         size="icon"
                         className="size-8"
-                        title="Editar"
+                        title={t("actions.edit")}
                         onClick={(e) => {
                             e.stopPropagation();
                             onEdit(patient);
@@ -113,7 +116,7 @@ export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewPro
                         variant="ghost"
                         size="icon"
                         className="size-8"
-                        title="Prontuário"
+                        title={t("table.clinicalRecord")}
                         onClick={(e) => {
                             e.stopPropagation();
                             onViewProfile(patient);
@@ -125,7 +128,7 @@ export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewPro
                         variant="ghost"
                         size="icon"
                         className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        title="Deletar"
+                        title={t("actions.delete")}
                         onClick={(e) => {
                             e.stopPropagation();
                             onDelete(patient.id, patient.nome);
@@ -143,7 +146,7 @@ export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewPro
             data={patients}
             isLoading={isLoading}
             columns={columns}
-            searchPlaceholder="Buscar por nome, CPF ou e-mail..."
+            searchPlaceholder={t("table.search")}
             searchFilter={(patient, query) => {
                 const term = query.toLowerCase();
                 return (
@@ -153,8 +156,8 @@ export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewPro
                 );
             }}
             emptyState={{
-                title: "Nenhum paciente encontrado",
-                description: "Não encontramos pacientes cadastrados no banco de dados. Cadastre um novo para começar.",
+                title: t("table.emptyTitle"),
+                description: t("table.emptyDescription"),
                 icon: Users,
                 art: <Armchair className="h-28" />,
             }}

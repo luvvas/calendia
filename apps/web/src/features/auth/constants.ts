@@ -1,7 +1,7 @@
+import type { TFunction } from "i18next";
 import * as z from "zod/v3";
 
-export const NETWORK_ERROR_MESSAGE = "Não foi possível conectar. Verifique sua internet e tente novamente.";
+export const createEmailSchema = (t: TFunction<"auth">) =>
+    z.string().min(1, t("validation.emailRequired")).email(t("validation.emailInvalid"));
 
-export const emailSchema = z.string().min(1, "O email é obrigatório").email("Formato de email inválido");
-
-export const passwordSchema = z.string().min(8, "A senha deve ter pelo menos 8 caracteres");
+export const createPasswordSchema = (t: TFunction<"auth">) => z.string().min(8, t("validation.passwordMin"));

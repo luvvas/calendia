@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ interface ClinicRoomsProps {
 }
 
 export function ClinicRooms({ clinicId, rooms }: ClinicRoomsProps) {
+    const { t } = useTranslation("clinicas");
     const utils = trpc.useUtils();
     const [newName, setNewName] = useState("");
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -31,28 +33,28 @@ export function ClinicRooms({ clinicId, rooms }: ClinicRoomsProps) {
             setNewName("");
             refresh();
         },
-        onError: (err) => toast.error(`Erro ao adicionar sala: ${err.message}`),
+        onError: (err) => toast.error(t("rooms.addError", { message: err.message })),
     });
     const renameRoom = trpc.clinic.renameRoom.useMutation({
         onSuccess: () => {
             setEditingId(null);
             refresh();
         },
-        onError: (err) => toast.error(`Erro ao renomear sala: ${err.message}`),
+        onError: (err) => toast.error(t("rooms.renameError", { message: err.message })),
     });
     const removeRoom = trpc.clinic.removeRoom.useMutation({
         onSuccess: () => {
-            toast.success("Sala removida com sucesso!");
+            toast.success(t("rooms.removed"));
             refresh();
         },
-        onError: (err) => toast.error(`Erro ao remover sala: ${err.message}`),
+        onError: (err) => toast.error(t("rooms.removeError", { message: err.message })),
     });
 
     function handleAdd() {
         const name = newName.trim();
         if (!name) return;
         if (rooms.some((r) => r.name.toLowerCase() === name.toLowerCase())) {
-            toast.error("Já existe uma sala com esse nome.");
+            toast.error(t("rooms.duplicate"));
             return;
         }
         addRoom.mutate({ clinicId, name });
@@ -61,13 +63,12 @@ export function ClinicRooms({ clinicId, rooms }: ClinicRoomsProps) {
     return (
         <div className="space-y-4">
             <p className="text-xs leading-relaxed text-muted-foreground">
-                Cadastre as salas de atendimento. Nas sessões presenciais, cada psicóloga escolhe a sala, e o
-                sistema não deixa duas sessões na mesma sala no mesmo horário.
+                {t("rooms.hint")}
             </p>
 
             <div className="flex gap-2">
                 <Input
-                    placeholder="Ex.: Sala 1, Sala Azul, Ludoterapia"
+                    placeholder={t("rooms.placeholder")}
                     value={newName}
                     maxLength={60}
                     onChange={(e) => setNewName(e.target.value)}
@@ -87,7 +88,7 @@ export function ClinicRooms({ clinicId, rooms }: ClinicRoomsProps) {
                     disabled={addRoom.isPending || !newName.trim()}
                 >
                     {addRoom.isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-                    Adicionar
+                    {t("rooms.add")}
                 </Button>
             </div>
 
@@ -116,7 +117,7 @@ export function ClinicRooms({ clinicId, rooms }: ClinicRoomsProps) {
                                     variant="ghost"
                                     size="icon"
                                     className="size-8"
-                                    title="Salvar nome"
+                                    title={t("rooms.saveName")}
                                     disabled={renameRoom.isPending || !editingName.trim()}
                                     onClick={() => renameRoom.mutate({ roomId: room.id, name: editingName.trim() })}
                                 >
@@ -127,7 +128,7 @@ export function ClinicRooms({ clinicId, rooms }: ClinicRoomsProps) {
                                     variant="ghost"
                                     size="icon"
                                     className="size-8"
-                                    title="Cancelar"
+                                    title={t("rooms.cancel")}
                                     onClick={() => setEditingId(null)}
                                 >
                                     <X className="size-4" />
@@ -141,7 +142,7 @@ export function ClinicRooms({ clinicId, rooms }: ClinicRoomsProps) {
                                     variant="ghost"
                                     size="icon"
                                     className="size-8 text-muted-foreground"
-                                    title="Renomear sala"
+                                    title={t("rooms.rename")}
                                     onClick={() => {
                                         setEditingId(room.id);
                                         setEditingName(room.name);
@@ -154,12 +155,12 @@ export function ClinicRooms({ clinicId, rooms }: ClinicRoomsProps) {
                                     variant="ghost"
                                     size="icon"
                                     className="size-8 text-destructive hover:bg-destructive/10"
-                                    title="Remover sala"
+                                    title={t("rooms.remove")}
                                     disabled={removeRoom.isPending}
                                     onClick={() => {
                                         if (
                                             window.confirm(
-                                                `Remover a ${room.name}? As sessões já marcadas nela continuam na agenda, mas ela não poderá mais ser escolhida.`
+                                                t("rooms.confirmRemove", { name: room.name })
                                             )
                                         ) {
                                             removeRoom.mutate({ roomId: room.id });
@@ -174,7 +175,7 @@ export function ClinicRooms({ clinicId, rooms }: ClinicRoomsProps) {
                 ))}
                 {rooms.length === 0 && (
                     <p className="p-4 text-center text-xs text-muted-foreground">
-                        Nenhuma sala cadastrada. Sem salas, as sessões presenciais na clínica não são controladas por sala.
+                        {t("rooms.empty")}
                     </p>
                 )}
             </div>

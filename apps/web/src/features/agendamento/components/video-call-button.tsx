@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ExternalLink, Loader2, Video } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ interface VideoCallButtonProps {
 }
 
 export function VideoCallButton({ appointmentId, meetingUrl, compact = false }: VideoCallButtonProps) {
+    const { t } = useTranslation("agendamento");
     const navigate = useNavigate();
     const createSession = trpc.videoSession.create.useMutation({
         onSuccess: (result) => {
@@ -20,7 +22,7 @@ export function VideoCallButton({ appointmentId, meetingUrl, compact = false }: 
                 state: { wsAuthToken: result.wsAuthToken, patientJoinUrl: result.patientJoinUrl },
             });
         },
-        onError: () => toast.error("Não foi possível iniciar a videochamada."),
+        onError: () => toast.error(t("videoCall.failed")),
     });
     const safeMeetingUrl = safeUrl(meetingUrl);
     const iconClass = compact ? "size-3" : "size-4";
@@ -39,7 +41,7 @@ export function VideoCallButton({ appointmentId, meetingUrl, compact = false }: 
                 }}
             >
                 <ExternalLink className={iconClass} />
-                Entrar na videochamada
+                {t("videoCall.join")}
             </Button>
         );
     }
@@ -53,7 +55,7 @@ export function VideoCallButton({ appointmentId, meetingUrl, compact = false }: 
             disabled={createSession.isPending}
             onClick={(e) => {
                 e.stopPropagation();
-                if (!window.confirm("Deseja iniciar a videochamada com este paciente?")) return;
+                if (!window.confirm(t("videoCall.confirm"))) return;
                 createSession.mutate({ appointmentId });
             }}
         >
@@ -62,7 +64,7 @@ export function VideoCallButton({ appointmentId, meetingUrl, compact = false }: 
             ) : (
                 <Video className={iconClass} />
             )}
-            Iniciar videochamada
+            {t("videoCall.start")}
         </Button>
     );
 }
