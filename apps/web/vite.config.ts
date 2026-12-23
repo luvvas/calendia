@@ -39,7 +39,7 @@ export default defineConfig({
                         },
                         {
                             name: "vendor-data",
-                            test: /[\\/]node_modules[\\/](@tanstack|@trpc|superjson|better-auth|@better-auth|@better-fetch|nanostores|@sentry|@sentry-internal)[\\/]/,
+                            test: /[\\/]node_modules[\\/](@tanstack|@trpc|superjson|better-auth|@better-auth|@better-fetch|nanostores)[\\/]/,
                             priority: 1,
                         },
                     ],

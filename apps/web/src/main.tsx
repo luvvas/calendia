@@ -1,36 +1,20 @@
-import * as Sentry from "@sentry/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { App } from "./app";
+import { ErrorBoundary } from "./components/error-boundary";
 import { applyLocale, i18n } from "./i18n";
 import { initialLocale } from "./i18n/locale";
+import { isSdkLoadFailure, startMonitoringWhenIdle } from "./lib/monitoring";
 import { applyTheme, loadCachedTheme } from "./lib/theme";
 
 applyTheme(loadCachedTheme());
 
-Sentry.init({
-  dsn: import.meta.env.VITE_SENTRY_DSN,
-  enabled: import.meta.env.PROD,
-  environment: import.meta.env.MODE,
-  integrations: [Sentry.browserTracingIntegration()],
-  tracesSampleRate: 0.1,
-  sendDefaultPii: false,
-  beforeSend(event) {
-    const headers = event.request?.headers;
-    if (headers) {
-      for (const key of Object.keys(headers)) {
-        if (/cookie|authorization|x-auth-token|password|token|auth/i.test(key)) {
-          delete headers[key];
-        }
-      }
-    }
-    return event;
-  },
-});
+startMonitoringWhenIdle();
 
 const LAST_RELOAD_KEY = "psy:chunk-reload-at";
 window.addEventListener("vite:preloadError", (event) => {
+  if (isSdkLoadFailure(event.payload)) return;
   try {
     const last = Number(sessionStorage.getItem(LAST_RELOAD_KEY) ?? 0);
     if (Date.now() - last < 60_000) return;
@@ -45,9 +29,9 @@ window.addEventListener("vite:preloadError", (event) => {
 function renderApp() {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <Sentry.ErrorBoundary fallback={() => <p>{i18n.t("errors.crash")}</p>}>
+      <ErrorBoundary fallback={() => <p>{i18n.t("errors.crash")}</p>}>
         <App />
-      </Sentry.ErrorBoundary>
+      </ErrorBoundary>
     </StrictMode>
   );
 }
