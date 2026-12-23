@@ -32,7 +32,7 @@ async function withGlobalFlag<T>(enabled: boolean, rolloutPercent: number, fn: (
     try {
         return await fn();
     } finally {
-        await db.execute(sql`update feature_flag set enabled = false, rollout_percent = 0 where key = 'pagamentos'`);
+        await db.execute(sql`update feature_flag set enabled = true, rollout_percent = 100 where key = 'pagamentos'`);
     }
 }
 
@@ -47,19 +47,29 @@ async function completedSession(user: TestUser, patientId: string, overrides: Re
 }
 
 describe("feature flags", () => {
-    it("pagamentos nasce desligada: lista false e a API recusa", async () => {
+    it("pagamentos vem ligada para todas pelas migrations", async () => {
         const ana = await signUp();
-        expect(await ana.caller.featureFlags.list()).toEqual({ pagamentos: false });
-        await expectTrpcError(ana.caller.billing.summary(), "FORBIDDEN");
+        expect(await ana.caller.featureFlags.list()).toEqual({ pagamentos: true });
+        await ana.caller.billing.summary();
+    });
+
+    it("flag desligada: lista false e a API recusa", async () => {
+        const ana = await signUp();
+        await withGlobalFlag(false, 0, async () => {
+            expect(await ana.caller.featureFlags.list()).toEqual({ pagamentos: false });
+            await expectTrpcError(ana.caller.billing.summary(), "FORBIDDEN");
+        });
     });
 
     it("override ligado libera só a própria psicóloga", async () => {
         const ana = await signUp();
         const bia = await signUp();
         await enablePayments(ana);
-        expect(await ana.caller.featureFlags.list()).toEqual({ pagamentos: true });
-        await ana.caller.billing.summary();
-        await expectTrpcError(bia.caller.billing.summary(), "FORBIDDEN");
+        await withGlobalFlag(false, 0, async () => {
+            expect(await ana.caller.featureFlags.list()).toEqual({ pagamentos: true });
+            await ana.caller.billing.summary();
+            await expectTrpcError(bia.caller.billing.summary(), "FORBIDDEN");
+        });
     });
 
     it("override desligado vence a flag ligada para todas", async () => {

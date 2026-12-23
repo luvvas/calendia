@@ -28,6 +28,8 @@ patients, clinics, finance, documents, and clinical records.
   filters, CSV import, and monthly CSV export.
 - Documentos: generic document/model library with PDF upload, viewing, download,
   metadata edits, and deletion.
+- Pagamentos: receivables per patient (A receber tab in Financeiro and Financeiro tab
+  in the patient page), on for everyone; see `ai/memory/current-state.md`.
 - Clinicas: clinic CRUD and linking/unlinking psychologists by email.
 - Perfil: psychologist profile editing from the app sidebar.
 
@@ -36,8 +38,6 @@ patients, clinics, finance, documents, and clinical records.
 - Exames: currently a coming-soon page.
 - Buscar Psicologos: currently a coming-soon page.
 - Configuracoes: currently a coming-soon page.
-- Pagamentos (contas a receber por paciente): implemented behind the
-  `pagamentos` feature flag, off by default; see `ai/memory/current-state.md`.
 
 ## Product Principles
 
