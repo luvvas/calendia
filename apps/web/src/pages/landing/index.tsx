@@ -66,7 +66,7 @@ export function LandingPage() {
                             <Link to="/login">Entrar</Link>
                         </Button>
                         <Button asChild size="sm">
-                            <Link to="/login?tab=register">Criar conta</Link>
+                            <Link to="/login?tab=register">Tenho convite</Link>
                         </Button>
                     </div>
                 </div>
