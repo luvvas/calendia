@@ -111,3 +111,46 @@ test("sessão expirada no servidor leva para o login na próxima consulta", asyn
     await page.getByRole("link", { name: "Financeiro" }).click();
     await expect(page).toHaveURL(/\/login/);
 });
+
+test("perfil: escolher um tema pronto, desligar ilustrações e voltar ao padrão", async ({ page, psychologist }) => {
+    const primary = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--primary").trim());
+    const openTheme = async () => {
+        await page.getByRole("button", { name: new RegExp(psychologist.name) }).click();
+        const dialog = page.getByRole("dialog", { name: "Meu Perfil" });
+        await dialog.getByRole("tab", { name: "Customização" }).click();
+        return dialog;
+    };
+    await page.goto("/inicio");
+    const original = await primary();
+
+    let perfil = await openTheme();
+    await expect(perfil.getByRole("radio", { name: /Calendia/ })).toBeChecked();
+    await perfil.getByText("Lavanda").click();
+    await expect.poll(primary).toBe("#7a6188");
+    await page.keyboard.press("Escape");
+    await expect.poll(primary).toBe(original);
+
+    perfil = await openTheme();
+    await perfil.getByText("Sálvia").click();
+    await perfil.getByRole("switch", { name: "Mostrar ilustrações" }).click();
+    await perfil.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Perfil atualizado com sucesso!")).toBeVisible();
+    await page.reload();
+    await expect.poll(primary).toBe("#5f7350");
+    await expect(page.locator("html")).toHaveAttribute("data-no-illustrations", "");
+
+    perfil = await openTheme();
+    await expect(perfil.getByRole("radio", { name: /Sálvia/ })).toBeChecked();
+    await expect(perfil.getByRole("switch", { name: "Mostrar ilustrações" })).not.toBeChecked();
+    await perfil.getByText("Personalizar cores").click();
+    await perfil.getByRole("textbox").last().fill("#123456");
+    await expect(perfil.getByText("Você está usando cores personalizadas.", { exact: false })).toBeVisible();
+    await perfil.getByRole("radio", { name: /Calendia/ }).check({ force: true });
+    await perfil.getByRole("switch", { name: "Mostrar ilustrações" }).click();
+    await perfil.getByRole("button", { name: "Salvar" }).click();
+    await expect(perfil).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole("button", { name: new RegExp(psychologist.name) })).toBeVisible();
+    await expect.poll(primary).toBe(original);
+    await expect(page.locator("html")).not.toHaveAttribute("data-no-illustrations", "");
+});

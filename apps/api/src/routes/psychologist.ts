@@ -32,6 +32,7 @@ export const psychologistRouter = router({
                     sidebar: z.string().optional(),
                     button: z.string().optional(),
                     tableHeader: z.string().optional(),
+                    illustrations: z.boolean().optional(),
                 }).optional().nullable(),
                 workSchedule: workScheduleSchema.optional().nullable(),
                 googleSyncDaysBack: z.number().int().min(0).max(365).optional(),

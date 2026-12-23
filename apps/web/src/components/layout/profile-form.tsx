@@ -146,9 +146,8 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
         []
     );
 
-    function handleColorChange(key: keyof ThemeConfig, hex: string) {
+    function handleThemeChange(next: ThemeConfig) {
         previewingRef.current = true;
-        const next = { ...themeConfig, [key]: hex };
         setThemeConfig(next);
         applyTheme(next);
     }
@@ -178,6 +177,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                 sidebar: validHex(themeConfig.sidebar),
                 button: validHex(themeConfig.button),
                 tableHeader: validHex(themeConfig.tableHeader),
+                illustrations: themeConfig.illustrations === false ? false : undefined,
             },
             workSchedule,
             reminderDefaultEnabled: data.reminderDefaultEnabled,
@@ -384,7 +384,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                 </TabsContent>
 
                 <TabsContent value="customizacao" className="flex-1 space-y-4 overflow-y-auto px-1 pt-4">
-                    <ProfileThemeFields value={themeConfig} onChange={handleColorChange} />
+                    <ProfileThemeFields value={themeConfig} onChange={handleThemeChange} />
                 </TabsContent>
 
                 <TabsContent value="seguranca" className="flex-1 space-y-4 overflow-y-auto px-1 pt-4">

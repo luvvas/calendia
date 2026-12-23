@@ -42,6 +42,13 @@ psychologist's Instagram, professional and never childish.
   terracotta icon (`text-sidebar-primary`), dark text. Text in the
   sidebar uses `text-sidebar-foreground/65`, never `text-muted-foreground` (users can
   pick a custom sidebar color in `lib/theme.ts`).
+- Personalization (profile, "Customização" tab): ready-made themes in
+  `lib/theme-presets.ts` fill the four colors of `themeConfig` (header, sidebar,
+  buttons, table header); there is no stored theme id, the selected one is recognized by
+  its colors and anything else is "personalizado". Calendia is the empty config. The
+  page background stays linen in every theme. `tests/theme.test.ts` checks contrast when
+  a theme is added. `themeConfig.illustrations = false` sets `data-no-illustrations` on
+  `<html>`; decorative objects inside the app must hide under it.
 - `DataTable` headers use `--table-header` / `--table-header-foreground` (white with
   muted text); the user's custom color (`--table-header-bg`) wins.
 - Landing hero: light background, and a bed of calendulas (`hero-meadow.tsx`: full
