@@ -1,6 +1,6 @@
 import { db } from "../db";
 import { clinicalRecord, patient } from "../db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { encryptField, decryptField } from "../lib/encryption";
 import { storageService } from "./storage.service";
@@ -25,6 +25,29 @@ export const clinicalRecordService = {
             title: decryptField(r.title) ?? r.title,
             textContent: decryptField(r.textContent),
         }));
+    },
+
+    async listSummaries(psychologistId: string, filters?: { patientId?: string }) {
+        const rows = await db
+            .select({
+                id: clinicalRecord.id,
+                title: clinicalRecord.title,
+                category: clinicalRecord.category,
+                patientId: clinicalRecord.patientId,
+                status: clinicalRecord.status,
+                dateOfService: clinicalRecord.dateOfService,
+                hasFile: sql<boolean>`(${clinicalRecord.storageKey} is not null or coalesce(${clinicalRecord.fileUrl}, '') <> '')`,
+            })
+            .from(clinicalRecord)
+            .where(
+                and(
+                    eq(clinicalRecord.psychologistId, psychologistId),
+                    filters?.patientId ? eq(clinicalRecord.patientId, filters.patientId) : undefined
+                )
+            )
+            .orderBy(desc(clinicalRecord.dateOfService));
+
+        return rows.map((r) => ({ ...r, title: decryptField(r.title) ?? r.title }));
     },
 
     async getById(psychologistId: string, id: string) {

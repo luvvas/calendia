@@ -259,6 +259,7 @@ const agendamento = {
         save_other: "Salvar {{count}} decisões",
     },
     toast: {
+        busy: "Aguarde a alteração anterior terminar.",
         createError: "Erro ao criar: {{message}}",
         updateError: "Erro ao atualizar: {{message}}",
         deleteError: "Erro ao excluir: {{message}}",

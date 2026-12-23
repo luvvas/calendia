@@ -162,9 +162,10 @@ test("perfil: escolher um tema pronto, desligar ilustrações e voltar ao padrã
 });
 
 test("início: não afirma que o dia está livre quando a agenda não carrega", async ({ page, psychologist }) => {
-    await page.route(/\/trpc\/[^?]*appointment\.list/, (route) => route.abort());
+    await page.route(/\/trpc\/[^?]*home\.summary/, (route) => route.abort());
     await page.goto("/inicio");
-    await expect(page.getByText("Nenhuma sessão marcada")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Não foi possível carregar os dados.")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Nenhuma sessão marcada")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Boas-vindas" })).toContainText(psychologist.name.split(" ")[0]);
     await expect(page.getByText("Você não tem sessões hoje.")).toHaveCount(0);
 });

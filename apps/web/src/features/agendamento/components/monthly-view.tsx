@@ -1,33 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import type { Appointment } from "../types";
-import { dayKey, isSameDay, isSameMonth, WEEKDAY_KEYS } from "../lib/dates";
+import { dayKey, getMonthGrid, isSameDay, isSameMonth, WEEKDAY_KEYS } from "../lib/dates";
 import { AppointmentCard } from "./appointment-card";
 
 interface MonthlyViewProps {
     appointments: Appointment[];
     selectedDate: Date;
     onDayClick: (date: Date) => void;
-}
-
-function getMonthGrid(date: Date): Date[] {
-    const year = date.getFullYear();
-    const month = date.getMonth();
-
-    const firstDay = new Date(year, month, 1);
-    const rawDow = firstDay.getDay();
-    const startDow = rawDow === 0 ? 6 : rawDow - 1;
-
-    const gridStart = new Date(firstDay);
-    gridStart.setDate(firstDay.getDate() - startDow);
-
-    const days: Date[] = [];
-    for (let i = 0; i < 42; i++) {
-        const d = new Date(gridStart);
-        d.setDate(gridStart.getDate() + i);
-        days.push(d);
-    }
-    return days;
 }
 
 export function MonthlyView({ appointments, selectedDate, onDayClick }: MonthlyViewProps) {

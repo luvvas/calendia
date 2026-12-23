@@ -48,7 +48,7 @@ export const clinicalRecordRouter = router({
             }).optional()
         )
         .query(async ({ ctx, input }) => {
-            return clinicalRecordService.list(ctx.session.user.id, input);
+            return clinicalRecordService.listSummaries(ctx.session.user.id, input);
         }),
 
     getById: protectedProcedure

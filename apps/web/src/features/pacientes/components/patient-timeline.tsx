@@ -80,7 +80,7 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
     }
 
     if (viewingDoc) {
-        const documentUrl = safeUrl(downloadData?.url || viewingDoc.fileUrl, { allowPdfDataUrl: true });
+        const documentUrl = safeUrl(downloadData?.url, { allowPdfDataUrl: true });
 
         return (
             <div className="flex flex-col h-full relative">
@@ -164,7 +164,7 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
                                             </div>
 
                                             <div className="flex items-center gap-2">
-                                                {(record.fileUrl || record.storageKey) && (
+                                                {record.hasFile && (
                                                     <Button variant="secondary" size="sm" className="gap-1.5" onClick={() => setViewingDoc(record)}>
                                                         <Eye className="w-4 h-4" /> {t("timeline.viewAttachment")}
                                                     </Button>

@@ -118,7 +118,7 @@ export function DocumentosPage() {
     const handleDownload = async (doc: GenericDocument) => {
         try {
             const data = await utils.document.getDownloadUrl.fetch({ id: doc.id });
-            const url = safeUrl(data?.url || doc.content, { allowPdfDataUrl: true });
+            const url = safeUrl(data?.url, { allowPdfDataUrl: true });
             if (!url) {
                 toast.error(t("toast.noFile"));
                 return;

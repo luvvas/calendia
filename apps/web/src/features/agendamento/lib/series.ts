@@ -32,7 +32,7 @@ export interface SeriesMember {
     isMine: boolean;
 }
 
-export function laterInSeries<T extends SeriesMember>(appointments: T[], current: T): T[] {
+export function laterInSeries<T extends SeriesMember>(appointments: T[], current: SeriesMember): T[] {
     if (!current.seriesId) return [];
     const from = startOfDay(current.date).getTime();
     return appointments
