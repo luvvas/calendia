@@ -38,7 +38,7 @@ export function LandingPage() {
     return (
         <div className="min-h-screen bg-background text-foreground">
             <header className="border-b bg-background/95 backdrop-blur sticky top-0 z-10">
-                <div className="px-6 sm:px-10 flex items-center justify-between gap-4">
+                <div className="mx-auto max-w-5xl px-6 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-4 overflow-x-auto">
                         <div className="flex items-center gap-2.5 py-4 shrink-0">
                             <CalendiaMark className="size-9" />
@@ -71,7 +71,7 @@ export function LandingPage() {
                         <Button asChild size="sm">
                             <Link to="/login?tab=register">{t("header.haveInvitation")}</Link>
                         </Button>
-                        <LocaleSelect className="max-sm:px-1 max-sm:[&>span]:sr-only max-sm:[&>svg:last-child]:hidden" />
+                        <LocaleSelect className="xl:absolute xl:right-10 max-sm:px-1 max-sm:[&>span]:sr-only max-sm:[&>svg:last-child]:hidden" />
                     </div>
                 </div>
             </header>
