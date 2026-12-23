@@ -1,6 +1,7 @@
 import { Pencil, Trash2, CheckCircle2, Clock, FileDown, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { CoinJar } from "@/components/brand/office-objects";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { formatCurrency } from "@/utils/format";
 import type { Transaction } from "../types";
@@ -132,7 +133,8 @@ export function TransactionsTable({ data, isLoading, type, onEdit, onDelete }: T
             emptyState={{
                 title: placeholders.title,
                 description: placeholders.desc,
-                icon: placeholders.icon
+                icon: placeholders.icon,
+                art: <CoinJar className="h-28" />,
             }}
         />
     );

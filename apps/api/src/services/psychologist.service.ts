@@ -12,7 +12,7 @@ import { billingService } from "./billing.service";
 import { decryptField, encryptField } from "../lib/encryption";
 
 export type Psychologist = typeof user.$inferSelect;
-export type ThemeConfig = { primary?: string; sidebar?: string; button?: string; tableHeader?: string };
+export type ThemeConfig = { primary?: string; sidebar?: string; button?: string; tableHeader?: string; illustrations?: boolean };
 type AddressField = "addressZip" | "addressStreet" | "addressNumber" | "addressComplement" | "addressDistrict" | "state";
 
 export type PsychologistUpdate = Partial<Pick<Psychologist, "name" | "phone" | "crp" | "city" | "image" | "cpf" | "googleSyncDaysBack" | "googleSyncDaysAhead" | "reminderDefaultEnabled" | "reminderDefaultMinutesBefore" | AddressField>> & {

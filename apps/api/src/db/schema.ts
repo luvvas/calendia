@@ -20,7 +20,7 @@ export const user = pgTable("user", {
     phone: text("phone"),
     crp: text("crp"),
     city: text("city"),
-    themeConfig: jsonb("theme_config").$type<{ primary?: string; sidebar?: string; button?: string; tableHeader?: string }>(),
+    themeConfig: jsonb("theme_config").$type<{ primary?: string; sidebar?: string; button?: string; tableHeader?: string; illustrations?: boolean }>(),
     workSchedule: jsonb("work_schedule").$type<WorkSchedule>(),
     googleSyncDaysBack: integer("google_sync_days_back").notNull().default(30),
     googleSyncDaysAhead: integer("google_sync_days_ahead").notNull().default(90),

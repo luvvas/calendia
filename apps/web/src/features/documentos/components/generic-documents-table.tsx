@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PaperFolder } from "@/components/brand/office-objects";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import type { RouterOutputs } from "@/lib/trpc";
 import { format } from "date-fns";
@@ -140,6 +141,7 @@ export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload
                 title: "Nenhum documento encontrado",
                 description: "Sua biblioteca está vazia ou nenhum item corresponde à busca.",
                 icon: FileText,
+                art: <PaperFolder className="h-28" />,
             }}
         />
     );

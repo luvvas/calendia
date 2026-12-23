@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
+import { CoinJar } from "@/components/brand/office-objects";
 import { HomePanel, MoreItems } from "./home-panel";
 import { formatCurrency } from "@/utils/format";
 
@@ -31,6 +32,7 @@ export function PendingPayments({ payments, hiddenCount, totalToReceive, isLoadi
             isEmpty={payments.length === 0}
             empty={{
                 icon: Wallet,
+                art: <CoinJar className="h-20" />,
                 title: "Nenhum pagamento pendente",
                 description: "Transações marcadas como pendentes no Financeiro aparecem aqui.",
             }}
