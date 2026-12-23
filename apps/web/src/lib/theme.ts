@@ -1,9 +1,16 @@
-export interface ThemeConfig {
+export interface ThemeColors {
     primary?: string;
     sidebar?: string;
     button?: string;
     tableHeader?: string;
 }
+
+export interface ThemeConfig extends ThemeColors {
+    illustrations?: boolean;
+}
+
+const INK = "#2a211c";
+const INK_MIN_CONTRAST = 7;
 
 function luminance(hex: string): number {
     const r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -13,7 +20,13 @@ function luminance(hex: string): number {
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
-function contrastHex(hex: string): string {
+export function contrastRatio(a: string, b: string): number {
+    const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (light + 0.05) / (dark + 0.05);
+}
+
+export function contrastHex(hex: string): string {
+    if (luminance(hex) > 0.179 && contrastRatio(hex, INK) >= INK_MIN_CONTRAST) return INK;
     return luminance(hex) > 0.179 ? "#0a0a0a" : "#fafafa";
 }
 
@@ -35,6 +48,10 @@ function pickValid(config: ThemeConfig | null | undefined): ThemeConfig | null {
             result[key] = value;
             found = true;
         }
+    }
+    if (config.illustrations === false) {
+        result.illustrations = false;
+        found = true;
     }
     return found ? result : null;
 }
@@ -60,6 +77,7 @@ export function loadCachedTheme(): ThemeConfig | null {
             const value = record[key];
             if (typeof value === "string") config[key] = value;
         }
+        if (record.illustrations === false) config.illustrations = false;
         return pickValid(config);
     } catch {
         return null;
@@ -76,6 +94,7 @@ export function applyTheme(input: ThemeConfig | null | undefined) {
 
     const config = pickValid(input);
     saveCachedTheme(config);
+    document.documentElement.toggleAttribute("data-no-illustrations", config?.illustrations === false);
     if (!config) return;
 
     const vars: string[] = [];
@@ -120,6 +139,8 @@ export function applyTheme(input: ThemeConfig | null | undefined) {
             `--table-header-fg: ${fg}`,
         );
     }
+
+    if (vars.length === 0) return;
 
     const style = document.createElement("style");
     style.id = STYLE_ID;
