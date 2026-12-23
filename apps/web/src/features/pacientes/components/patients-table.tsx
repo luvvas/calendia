@@ -2,6 +2,9 @@ import { Mail, Phone, CreditCard, Calendar, MapPin, Pencil, Trash2, Users, Clipb
 import { Button } from "@/components/ui/button";
 import { Armchair } from "@/components/brand/office-objects";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
+import { PlaceSelect } from "@/features/espacos/place-select";
+import { ShowAllButton } from "@/features/espacos/show-all-button";
+import { useWorkspace } from "@/features/espacos/use-workspace";
 import type { RouterOutputs } from "@/lib/trpc";
 
 export type Patient = RouterOutputs["patient"]["list"][number];
@@ -19,9 +22,33 @@ interface PatientsTableProps {
     onEdit: (patient: Patient) => void;
     onDelete: (id: string, name: string) => void;
     onViewProfile: (patient: Patient) => void;
+    onChangePlace: (patient: Patient, clinicId: string | null) => void;
+    changingPlaceId?: string;
 }
 
-export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewProfile }: PatientsTableProps) {
+export function PatientsTable({
+    patients,
+    isLoading,
+    onEdit,
+    onDelete,
+    onViewProfile,
+    onChangePlace,
+    changingPlaceId,
+}: PatientsTableProps) {
+    const { hasClinics, isFiltered, label } = useWorkspace();
+    const placeColumn: DataTableColumn<Patient> = {
+        header: "Local",
+        className: "w-[16%]",
+        render: (patient) => (
+            <PlaceSelect
+                aria-label={`Local de ${patient.nome}`}
+                clinicId={patient.clinicId}
+                onChange={(clinicId) => onChangePlace(patient, clinicId)}
+                disabled={changingPlaceId === patient.id}
+                className="h-8 max-w-48 text-xs"
+            />
+        ),
+    };
     const columns: DataTableColumn<Patient>[] = [
         {
             header: "Nome",
@@ -92,6 +119,7 @@ export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewPro
                 </span>
             ),
         },
+        ...(hasClinics && !isFiltered ? [placeColumn] : []),
         {
             header: "",
             className: "w-[12%] text-right",
@@ -153,8 +181,11 @@ export function PatientsTable({ patients, isLoading, onEdit, onDelete, onViewPro
                 );
             }}
             emptyState={{
-                title: "Nenhum paciente encontrado",
-                description: "Não encontramos pacientes cadastrados no banco de dados. Cadastre um novo para começar.",
+                title: isFiltered ? `Nenhum paciente em ${label}` : "Nenhum paciente encontrado",
+                description: isFiltered
+                    ? "Cadastre um paciente aqui ou mude o local de quem já está cadastrado."
+                    : "Não encontramos pacientes cadastrados no banco de dados. Cadastre um novo para começar.",
+                action: isFiltered && <ShowAllButton />,
                 icon: Users,
                 art: <Armchair className="h-28" />,
             }}

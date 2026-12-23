@@ -11,6 +11,8 @@ import { CsvColumnMapper } from "@/components/csv-import/csv-column-mapper";
 import { useCsvImport } from "@/components/csv-import/use-csv-import";
 import { AppSheet } from "@/components/layout/app-sheet";
 
+import { useWorkspace } from "@/features/espacos/use-workspace";
+import { spaceToClinicId } from "@/features/espacos/workspace";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
@@ -24,6 +26,8 @@ export function PacientesPage() {
     const navigate = useNavigate();
 
     const { data: dbPatients, isPending } = trpc.patient.list.useQuery();
+    const workspace = useWorkspace();
+    const patients = (dbPatients ?? []).filter((p) => workspace.includes(workspace.spaceOfPatient(p.clinicId)));
     const utils = trpc.useUtils();
     const invalidatePatientData = () => {
         utils.patient.invalidate();
@@ -46,6 +50,15 @@ export function PacientesPage() {
             invalidatePatientData();
         },
         onError: (err) => toast.error(`Erro ao atualizar: ${err.message}`),
+    });
+
+    const setClinicMutation = trpc.patient.setClinic.useMutation({
+        onSuccess: () => {
+            toast.success("Local atualizado.");
+            utils.patient.invalidate();
+            utils.appointment.invalidate();
+        },
+        onError: (err) => toast.error(`Erro ao mudar o local: ${err.message}`),
     });
 
     const deletePatientMutation = trpc.patient.delete.useMutation({
@@ -76,6 +89,7 @@ export function PacientesPage() {
             }
             setSheetOpen(false);
             setEditingPatient(null);
+            workspace.notifyIfHidden(workspace.spaceOfPatient(newPatient.clinicId));
         } catch (error) {
             logger.error("Erro ao salvar paciente", error);
         }
@@ -104,14 +118,18 @@ export function PacientesPage() {
 
     const handleConfirmImport = () => {
         if (!csv.csvData || !csv.isMappingComplete) return;
-        createManyMutation.mutate(mapCsvRowsToPatients(csv.csvData.rows, csv.mappings));
+        createManyMutation.mutate(mapCsvRowsToPatients(csv.csvData.rows, csv.mappings, spaceToClinicId(workspace.active)));
     };
 
     return (
         <>
             <AppHeader
                 title="Pacientes"
-                description="Gerencie os cadastros, contatos e dados clínicos de seus pacientes."
+                description={
+                    workspace.isFiltered
+                        ? workspace.label
+                        : "Gerencie os cadastros, contatos e dados clínicos de seus pacientes."
+                }
                 icon={Users}
                 actions={
                     <div className="flex items-center gap-2">
@@ -189,8 +207,10 @@ export function PacientesPage() {
 
                     <TabsContent value="lista" className="outline-none">
                         <PatientsTable
-                            patients={dbPatients ?? []}
-                            isLoading={isPending}
+                            patients={patients}
+                            isLoading={isPending || workspace.isLoading}
+                            onChangePlace={(patient, clinicId) => setClinicMutation.mutate({ id: patient.id, clinicId })}
+                            changingPlaceId={setClinicMutation.isPending ? setClinicMutation.variables.id : undefined}
                             onEdit={(patient) => {
                                 setEditingPatient(patient);
                                 setSheetOpen(true);

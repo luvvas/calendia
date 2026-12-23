@@ -7,5 +7,7 @@ export interface HomeSession {
     endTime: string;
     patientName: string;
     status: AppointmentStatus;
+    clinicId?: string | null;
+    patientClinicId?: string | null;
     sessionType?: "online" | "in_person";
 }

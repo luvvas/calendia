@@ -39,7 +39,8 @@ type PatientImportRow = RouterInputs["patient"]["createMany"][number];
 
 export function mapCsvRowsToPatients(
     rows: string[][],
-    mappings: CsvMappings<PatientCsvFieldId>
+    mappings: CsvMappings<PatientCsvFieldId>,
+    clinicId: string | null = null
 ): PatientImportRow[] {
     const columnOf: Partial<Record<PatientCsvFieldId, number>> = {};
     for (const [column, fieldId] of Object.entries(mappings)) {
@@ -86,5 +87,6 @@ export function mapCsvRowsToPatients(
             responsavelFinanceiroDetalhe: cell(row, "responsavelFinanceiroDetalhe"),
             origemContato: cell(row, "origemContato"),
             origemContatoDetalhe: cell(row, "origemContatoDetalhe"),
+            clinicId,
         }));
 }

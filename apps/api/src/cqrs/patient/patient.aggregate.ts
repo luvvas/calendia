@@ -33,6 +33,7 @@ export interface PatientState {
     responsavelFinanceiroDetalhe?: string | null;
     origemContato?: string | null;
     origemContatoDetalhe?: string | null;
+    clinicId: string | null;
 
     isDeleted: boolean;
     createdAt: Date | null;
@@ -74,6 +75,7 @@ export class PatientAggregate extends AggregateRoot<PatientState> {
             responsavelFinanceiroDetalhe: null,
             origemContato: null,
             origemContatoDetalhe: null,
+            clinicId: null,
             isDeleted: false,
             createdAt: null,
             updatedAt: null,
@@ -111,6 +113,7 @@ export class PatientAggregate extends AggregateRoot<PatientState> {
         responsavelFinanceiroDetalhe?: string | null;
         origemContato?: string | null;
         origemContatoDetalhe?: string | null;
+        clinicId?: string | null;
     }): void {
         if (this._version > 0) {
             throw new Error("Patient aggregate already initialized");
@@ -151,6 +154,7 @@ export class PatientAggregate extends AggregateRoot<PatientState> {
         responsavelFinanceiroDetalhe?: string | null;
         origemContato?: string | null;
         origemContatoDetalhe?: string | null;
+        clinicId?: string | null;
     }): void {
         if (this._state.isDeleted) {
             throw new Error("Cannot update a deleted patient");
@@ -158,6 +162,15 @@ export class PatientAggregate extends AggregateRoot<PatientState> {
         if (!data.nome) throw new Error("Patient name cannot be empty");
 
         this.raise("PATIENT_UPDATED", data);
+    }
+
+    public changeClinic(clinicId: string | null): void {
+        if (this._state.isDeleted) {
+            throw new Error("Cannot update a deleted patient");
+        }
+        if (this._state.clinicId === clinicId) return;
+
+        this.raise("PATIENT_CLINIC_CHANGED", { clinicId });
     }
 
     public delete(): void {
@@ -202,6 +215,7 @@ export class PatientAggregate extends AggregateRoot<PatientState> {
                     responsavelFinanceiroDetalhe: event.data.responsavelFinanceiroDetalhe,
                     origemContato: event.data.origemContato,
                     origemContatoDetalhe: event.data.origemContatoDetalhe,
+                    clinicId: event.data.clinicId ?? null,
                     isDeleted: false,
                     createdAt: event.createdAt ?? new Date(),
                     updatedAt: event.createdAt ?? new Date(),
@@ -238,6 +252,14 @@ export class PatientAggregate extends AggregateRoot<PatientState> {
                     responsavelFinanceiroDetalhe: event.data.responsavelFinanceiroDetalhe,
                     origemContato: event.data.origemContato,
                     origemContatoDetalhe: event.data.origemContatoDetalhe,
+                    clinicId: event.data.clinicId === undefined ? state.clinicId : event.data.clinicId,
+                    updatedAt: event.createdAt ?? new Date(),
+                };
+
+            case "PATIENT_CLINIC_CHANGED":
+                return {
+                    ...state,
+                    clinicId: event.data.clinicId ?? null,
                     updatedAt: event.createdAt ?? new Date(),
                 };
 

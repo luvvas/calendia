@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useWatch, type Control, type UseFormGetValues, type UseFormSetValue } from "react-hook-form";
+import { useWorkspace } from "@/features/espacos/use-workspace";
+import { suggestedClinicId } from "@/features/espacos/workspace";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { TIME_24H_REGEX } from "@/components/time-input";
 import { ANY_ROOM, NO_CLINIC, type AppointmentFormValues } from "../appointment-schema";
@@ -17,16 +19,18 @@ interface UseSlotAvailabilityOptions {
     getValues: UseFormGetValues<AppointmentFormValues>;
     appointmentId?: string;
     readOnly: boolean;
+    patientClinicId?: string | null;
 }
 
 const WATCHED_FIELDS = ["date", "startTime", "endTime", "status", "sessionType", "clinicId", "roomId"] as const;
 
-export function useSlotAvailability({ control, setValue, getValues, appointmentId, readOnly }: UseSlotAvailabilityOptions) {
+export function useSlotAvailability({ control, setValue, getValues, appointmentId, readOnly, patientClinicId }: UseSlotAvailabilityOptions) {
     const [watchedDate, startTime, endTime, status, sessionType, clinicId, roomId] = useWatch({
         control,
         name: WATCHED_FIELDS,
     });
     const isNew = !appointmentId;
+    const { active: activeSpace } = useWorkspace();
     const day = watchedDate ? startOfDay(watchedDate) : null;
 
     const { data: clinics } = trpc.clinic.list.useQuery(undefined, { enabled: !readOnly });
@@ -36,12 +40,18 @@ export function useSlotAvailability({ control, setValue, getValues, appointmentI
     const selectedRoomId = inClinic && roomId !== ANY_ROOM ? roomId : null;
 
     const clinicTouched = useRef(!isNew);
+    const suggestedClinic =
+        sessionType === "in_person"
+            ? suggestedClinicId({ activeSpace, patientClinicId, clinicIdsWithRooms: clinicsWithRooms.map((c) => c.id) })
+            : null;
     useEffect(() => {
-        if (clinicTouched.current || clinicsWithRooms.length !== 1) return;
-        const current = getValues("clinicId");
-        if (sessionType === "in_person" && current === NO_CLINIC) setValue("clinicId", clinicsWithRooms[0].id);
-        if (sessionType === "online" && current !== NO_CLINIC) setValue("clinicId", NO_CLINIC);
-    }, [clinicsWithRooms, sessionType, getValues, setValue]);
+        if (clinicTouched.current) return;
+        const next = suggestedClinic ?? NO_CLINIC;
+        if (getValues("clinicId") === next) return;
+        if (sessionType === "in_person" && getValues("roomId") !== ANY_ROOM) return;
+        setValue("clinicId", next);
+        setValue("roomId", ANY_ROOM);
+    }, [suggestedClinic, sessionType, getValues, setValue]);
 
     const roomScope = {
         clinicId: selectedClinic?.id ?? null,

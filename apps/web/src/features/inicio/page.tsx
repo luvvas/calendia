@@ -3,6 +3,8 @@ import { addDays, differenceInCalendarDays, endOfMonth, format, parseISO, startO
 import { Home } from "lucide-react";
 import { AppHeader } from "@/components/layout/app-header";
 import { trpc } from "@/lib/trpc";
+import { useWorkspace } from "@/features/espacos/use-workspace";
+import { OWN_SPACE } from "@/features/espacos/workspace";
 import { useSession } from "@/lib/auth-client";
 import { STATUS_FROM_API } from "@/features/agendamento/types";
 import { dayKey } from "@/features/agendamento/lib/dates";
@@ -39,7 +41,12 @@ export function InicioPage() {
     const transactionsQuery = trpc.financial.list.useQuery();
     const recordsQuery = trpc.clinicalRecord.list.useQuery();
     const dbAppointments = appointmentsQuery.data;
-    const dbPatients = patientsQuery.data;
+    const workspace = useWorkspace();
+    const allPatients = patientsQuery.data;
+    const dbPatients = useMemo(
+        () => allPatients?.filter((p) => workspace.includes(workspace.spaceOfPatient(p.clinicId))),
+        [allPatients, workspace]
+    );
     const dbAllTransactions = transactionsQuery.data;
     const dbRecords = recordsQuery.data;
 
@@ -55,9 +62,12 @@ export function InicioPage() {
                     endTime: app.endTime,
                     patientName: app.patient?.nome ?? "Consulta reservada",
                     status: STATUS_FROM_API[app.status] ?? "pendente",
+                    clinicId: app.clinicId,
+                    patientClinicId: app.patient?.clinicId,
                     sessionType: (app.sessionType as HomeSession["sessionType"]) ?? undefined,
-                })),
-        [dbAppointments, myId]
+                }))
+                .filter((s) => workspace.includes(workspace.spaceOfSession(s))),
+        [dbAppointments, myId, workspace]
     );
 
     const active = sessions.filter((s) => s.status !== "cancelado");
@@ -130,7 +140,7 @@ export function InicioPage() {
     const allUnsigned: HomeUnsignedRecord[] = useMemo(() => {
         const names = new Map((dbPatients ?? []).map((p) => [p.id, p.nome]));
         return (dbRecords ?? [])
-            .filter((r) => r.status !== "finalized")
+            .filter((r) => r.status !== "finalized" && (!workspace.isFiltered || names.has(r.patientId)))
             .map((r) => ({
                 id: r.id,
                 title: r.title,
@@ -140,32 +150,40 @@ export function InicioPage() {
                 dateOfService: new Date(r.dateOfService),
             }))
             .sort((a, b) => a.dateOfService.getTime() - b.dateOfService.getTime());
-    }, [dbRecords, dbPatients]);
+    }, [dbRecords, dbPatients, workspace.isFiltered]);
 
+    const placePhrase =
+        workspace.active === OWN_SPACE ? "no seu consultório" : workspace.isFiltered ? `em ${workspace.label}` : undefined;
     const firstName = session?.user?.name?.split(" ")[0];
 
     return (
         <>
             <AppHeader
                 title="Início"
-                description="Resumo do seu consultório"
+                description={workspace.isFiltered ? workspace.label : "Resumo do seu consultório"}
                 icon={Home}
             />
 
             <div className="flex flex-1 flex-col gap-4 p-4 lg:p-6">
-                <WelcomeBanner firstName={firstName} now={now} sessions={dbAppointments && myId ? sessions : undefined} />
+                <WelcomeBanner
+                    firstName={firstName}
+                    now={now}
+                    sessions={dbAppointments && myId && !workspace.isLoading ? sessions : undefined}
+                    place={placePhrase}
+                />
 
                 <StatsCards
                     sessionsToday={sessionsToday}
                     sessionsWeek={sessionsWeek}
                     patientCount={dbPatients?.length ?? 0}
                     monthIncome={monthIncome}
-                    isLoading={appointmentsQuery.isPending || patientsQuery.isPending || transactionsQuery.isPending}
+                    incomeLabel={workspace.isFiltered ? "Receitas, todos os espaços" : "Receitas do mês"}
+                    isLoading={workspace.isLoading || appointmentsQuery.isPending || patientsQuery.isPending || transactionsQuery.isPending}
                 />
 
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                     <div className="lg:col-span-2">
-                        <UpcomingSessions sessions={upcoming} todayKey={todayKey} isLoading={appointmentsQuery.isPending} />
+                        <UpcomingSessions sessions={upcoming} todayKey={todayKey} isLoading={appointmentsQuery.isPending || workspace.isLoading} />
                     </div>
                     <div className="lg:col-span-1">
                         <QuickLinks />
@@ -176,18 +194,19 @@ export function InicioPage() {
                     <Birthdays
                         birthdays={allBirthdays.slice(0, MAX_PER_PANEL)}
                         hiddenCount={allBirthdays.length - MAX_PER_PANEL}
-                        isLoading={patientsQuery.isPending}
+                        isLoading={patientsQuery.isPending || workspace.isLoading}
                     />
                     <PendingPayments
                         payments={allPending.slice(0, MAX_PER_PANEL)}
                         hiddenCount={allPending.length - MAX_PER_PANEL}
                         totalToReceive={totalToReceive}
+                        allSpaces={workspace.isFiltered}
                         isLoading={transactionsQuery.isPending}
                     />
                     <UnsignedRecords
                         records={allUnsigned.slice(0, MAX_PER_PANEL)}
                         hiddenCount={allUnsigned.length - MAX_PER_PANEL}
-                        isLoading={recordsQuery.isPending}
+                        isLoading={recordsQuery.isPending || patientsQuery.isPending || workspace.isLoading}
                     />
                 </div>
             </div>

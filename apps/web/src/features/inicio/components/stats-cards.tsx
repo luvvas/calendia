@@ -8,9 +8,10 @@ interface StatsCardsProps {
     sessionsWeek: number;
     patientCount: number;
     monthIncome: number;
+    incomeLabel: string;
 }
 
-export function StatsCards({ sessionsToday, sessionsWeek, patientCount, monthIncome, isLoading }: StatsCardsProps) {
+export function StatsCards({ sessionsToday, sessionsWeek, patientCount, monthIncome, incomeLabel, isLoading }: StatsCardsProps) {
     const stats = [
         {
             label: "Sessões hoje",
@@ -31,7 +32,7 @@ export function StatsCards({ sessionsToday, sessionsWeek, patientCount, monthInc
             color: "text-muted-foreground bg-secondary",
         },
         {
-            label: "Receitas do mês",
+            label: incomeLabel,
             value: formatCurrency(monthIncome),
             icon: TrendingUp,
             color: "text-highlight-foreground bg-highlight",

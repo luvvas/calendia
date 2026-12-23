@@ -69,6 +69,11 @@ Extended registration fields include:
   `formaPagamento`, `formaPagamentoDetalhe`, `responsavelFinanceiroTipo`,
   `responsavelFinanceiroDetalhe`, `origemContato`, `origemContatoDetalhe`
 
+- Place of care: `clinicId` (nullable; null = the psychologist's own practice).
+  Written by create/update (an update without the field keeps it) or alone by
+  `patient.setClinic` (`PATIENT_CLINIC_CHANGED`); every write checks active clinic
+  membership.
+
 Patient writes go through CQRS commands. Reads use patient projection queries.
 
 ## Appointment
@@ -145,6 +150,19 @@ psychologists. The web app supports:
 - Link psychologist by email.
 - Unlink psychologist.
 - Display linked professionals.
+
+## Workspace (Espaço)
+
+View filter chosen at the top of the sidebar: all, own practice or one clinic. It is
+**not** an access boundary: ownership is still `psychologistId`, and slot conflicts
+always consider every space. Rules in `apps/web/src/features/espacos/workspace.ts`:
+
+- patient: its `clinicId`; empty, or a clinic the psychologist left, = own practice;
+- session with a clinic room: that clinic; online without room: the patient's place;
+  in person without room: own practice.
+
+Início, Agendamento and Pacientes follow it. Financeiro does not yet, and the money
+blocks on Início say they cover all spaces. Documentos is the same everywhere.
 
 ## Financial Transaction
 

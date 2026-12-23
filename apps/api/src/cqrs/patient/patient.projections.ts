@@ -9,6 +9,7 @@ export const patientProjections = {
     init() {
         eventBus.subscribe("PATIENT_CREATED", this.handlePatientCreated);
         eventBus.subscribe("PATIENT_UPDATED", this.handlePatientUpdated);
+        eventBus.subscribe("PATIENT_CLINIC_CHANGED", this.handlePatientClinicChanged);
         eventBus.subscribe("PATIENT_DELETED", this.handlePatientDeleted);
         console.log("📈 Patient Projections subscribed to EventBus");
     },
@@ -19,7 +20,7 @@ export const patientProjections = {
             nomeSocial, rg, profissao, endereco, cep, uf, contatoEmergencia,
             respLegalNome, respLegalParentesco, respLegalCpf, respLegalTelefone, respLegalEmail,
             servicoContratadoTipo, dataInicioAcompanhamento, formaPagamento, formaPagamentoDetalhe,
-            responsavelFinanceiroTipo, responsavelFinanceiroDetalhe, origemContato, origemContatoDetalhe 
+            responsavelFinanceiroTipo, responsavelFinanceiroDetalhe, origemContato, origemContatoDetalhe, clinicId
         } = event.data;
         
         await db.insert(patient).values({
@@ -53,6 +54,7 @@ export const patientProjections = {
             responsavelFinanceiroDetalhe: encryptField(responsavelFinanceiroDetalhe),
             origemContato,
             origemContatoDetalhe,
+            clinicId: clinicId ?? null,
             createdAt: event.createdAt ?? new Date(),
             updatedAt: event.createdAt ?? new Date(),
         }).onConflictDoNothing();
@@ -66,7 +68,7 @@ export const patientProjections = {
             nomeSocial, rg, profissao, endereco, cep, uf, contatoEmergencia,
             respLegalNome, respLegalParentesco, respLegalCpf, respLegalTelefone, respLegalEmail,
             servicoContratadoTipo, dataInicioAcompanhamento, formaPagamento, formaPagamentoDetalhe,
-            responsavelFinanceiroTipo, responsavelFinanceiroDetalhe, origemContato, origemContatoDetalhe 
+            responsavelFinanceiroTipo, responsavelFinanceiroDetalhe, origemContato, origemContatoDetalhe, clinicId
         } = event.data;
         const id = event.aggregateId;
 
@@ -101,11 +103,23 @@ export const patientProjections = {
                 responsavelFinanceiroDetalhe: encryptField(responsavelFinanceiroDetalhe),
                 origemContato,
                 origemContatoDetalhe,
+                clinicId,
                 updatedAt: event.createdAt ?? new Date(),
             })
             .where(eq(patient.id, id));
 
         console.log(`📈 Read Model Projected: Patient Updated -> (${id})`);
+    },
+
+    async handlePatientClinicChanged(event: DomainEvent): Promise<void> {
+        const id = event.aggregateId;
+
+        await db
+            .update(patient)
+            .set({ clinicId: event.data.clinicId ?? null, updatedAt: event.createdAt ?? new Date() })
+            .where(eq(patient.id, id));
+
+        console.log(`📈 Read Model Projected: Patient Clinic Changed -> (${id})`);
     },
 
     async handlePatientDeleted(event: DomainEvent): Promise<void> {

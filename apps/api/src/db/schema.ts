@@ -8,6 +8,7 @@ import {
     numeric,
     uniqueIndex,
     index,
+    type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { WorkSchedule } from "../lib/work-schedule";
 
@@ -77,6 +78,7 @@ export const patient = pgTable("patient", {
     responsavelFinanceiroDetalhe: text("responsavel_financeiro_detalhe"),
     origemContato: text("origem_contato"),
     origemContatoDetalhe: text("origem_contato_detalhe"),
+    clinicId: text("clinic_id").references((): AnyPgColumn => clinic.id, { onDelete: "set null" }),
 
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

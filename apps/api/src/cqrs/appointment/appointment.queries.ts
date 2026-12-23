@@ -41,6 +41,7 @@ export const appointmentQueries = {
                     nome: patient.nome,
                     email: patient.email,
                     telefone: patient.telefone,
+                    clinicId: patient.clinicId,
                 },
                 psychologist: {
                     id: user.id,

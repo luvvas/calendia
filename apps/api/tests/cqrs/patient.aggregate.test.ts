@@ -135,3 +135,28 @@ describe("PatientAggregate", () => {
         expect(replayed.state.dataNascimento).toBeInstanceOf(Date);
     });
 });
+
+describe("PatientAggregate: local de atendimento", () => {
+    test("update sem clinicId mantém o local; com null, limpa", () => {
+        const agg = new PatientAggregate();
+        agg.create({ ...baseData(), clinicId: "clinic-1" });
+        agg.update({ nome: "Ana Costa" });
+        expect(agg.state.clinicId).toBe("clinic-1");
+        agg.update({ nome: "Ana Costa", clinicId: null });
+        expect(agg.state.clinicId).toBeNull();
+    });
+
+    test("changeClinic troca só o local e não grava evento quando nada muda", () => {
+        const agg = new PatientAggregate();
+        agg.create(baseData());
+        agg.clearUncommittedEvents();
+
+        agg.changeClinic(null);
+        expect(agg.uncommittedEvents).toHaveLength(0);
+
+        agg.changeClinic("clinic-1");
+        expect(agg.uncommittedEvents.map((e) => e.type)).toEqual(["PATIENT_CLINIC_CHANGED"]);
+        expect(agg.state.clinicId).toBe("clinic-1");
+        expect(agg.state.nome).toBe("Ana Silva");
+    });
+});

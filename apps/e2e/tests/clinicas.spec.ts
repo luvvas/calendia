@@ -70,3 +70,123 @@ test("clínica: cadastro, sala, convite aceito e agenda compartilhada sem dados 
     await ana.context.close();
     await bia.context.close();
 });
+
+test("espaços: conta sem clínica vê o próprio consultório e nenhum filtro", async ({ browser }) => {
+    const ana = await newSession(browser, "Ana Sozinha");
+    await ana.page.goto("/pacientes");
+    await ana.page.getByRole("button", { name: "Espaço de trabalho: Consultório de Ana" }).click();
+    await expect(ana.page.getByRole("menuitem", { name: "Cadastrar clínica" })).toBeVisible();
+    await expect(ana.page.getByRole("menuitemradio")).toHaveCount(0);
+    await ana.page.keyboard.press("Escape");
+    await ana.page.locator("#btn-new-patient").click();
+    await expect(ana.page.getByRole("dialog").getByLabel("Nome Completo *")).toBeVisible();
+    await expect(ana.page.getByLabel("Local de atendimento")).toHaveCount(0);
+    await ana.context.close();
+});
+
+test("espaços: trocar de espaço filtra as telas e o conflito de horário vale para todos", async ({ browser }) => {
+    const { page, context } = await newSession(browser, "Ana Dois Espacos");
+    const clinic = await trpc<{ id: string }>(page, "clinic.create", {
+        name: "Clínica Espaço E2E",
+        cnpj: "12345678000190",
+        phone: "4133333333",
+        email: "contato@espaco.dev",
+        address: "Rua Um, 10",
+        city: "Curitiba",
+    });
+    await trpc(page, "clinic.addRoom", { clinicId: clinic.id, name: "Sala Única" });
+    const own = await trpc<{ id: string }>(page, "patient.create", { nome: "Paciente Particular" });
+    await trpc(page, "patient.create", { nome: "Paciente da Clinica", clinicId: clinic.id });
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    await trpc(page, "appointment.create", {
+        patientId: own.id,
+        date: today.toISOString(),
+        startTime: "07:00",
+        endTime: "07:50",
+        status: "confirmed",
+        sessionType: "online",
+        type: "individual",
+        isRecurring: false,
+    });
+    const switchTo = async (name: string) => {
+        await page.getByRole("button", { name: /^Espaço de trabalho/ }).click();
+        await page.getByRole("menuitemradio", { name }).click();
+    };
+
+    await page.goto("/pacientes");
+    await expect(page.getByRole("cell", { name: "Paciente Particular" }).first()).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Paciente da Clinica" }).first()).toBeVisible();
+
+    await switchTo("Clínica Espaço E2E");
+    await expect(page.getByText("Paciente da Clinica")).toBeVisible();
+    await expect(page.getByText("Paciente Particular")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText("Paciente da Clinica")).toBeVisible();
+    await expect(page.getByText("Paciente Particular")).toHaveCount(0);
+
+    await page.locator("#btn-new-patient").click();
+    const form = page.getByRole("dialog");
+    await expect(form.getByLabel("Local de atendimento")).toHaveText("Clínica Espaço E2E");
+    await form.getByLabel("Nome Completo *").fill("Paciente Novo Aqui");
+    await form.getByRole("button", { name: /Salvar|Cadastrar/ }).click();
+    await expect(page.getByText("Paciente cadastrado com sucesso!")).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Paciente Novo Aqui" })).toBeVisible();
+
+    await page.goto("/inicio");
+    await expect(page.getByText("Você não tem sessões hoje em Clínica Espaço E2E.")).toBeVisible();
+
+    await page.goto("/agendamento");
+    await page.locator("#tab-day-view").click();
+    await expect(page.getByText("Nenhuma sessão em Clínica Espaço E2E neste dia.")).toBeVisible();
+    await page.locator("#btn-new-appointment").click();
+    const session = page.getByRole("dialog");
+    await session.getByLabel("Canal de Atendimento").click();
+    await page.getByRole("option", { name: "Presencial" }).click();
+    await expect(session.getByLabel("Local")).toHaveText("Clínica Espaço E2E");
+    await session.getByLabel("Sala").click();
+    await page.getByRole("option", { name: "Sala Única" }).click();
+    await session.getByLabel("Início").fill("07:10");
+    await expect(session.getByText(/Você já tem sessão .* com Paciente Particular/)).toBeVisible();
+    await session.getByRole("button", { name: "Cancelar" }).click();
+
+    await page.getByRole("button", { name: "Ver todos os espaços" }).click();
+    await expect(page.getByText("Paciente Particular")).toBeVisible();
+
+    await page.goto("/pacientes");
+    await page.getByLabel("Local de Paciente Particular").click();
+    await page.getByRole("option", { name: "Clínica Espaço E2E" }).click();
+    await expect(page.getByText("Local atualizado.")).toBeVisible();
+    await switchTo("Clínica Espaço E2E");
+    await expect(page.getByText("Paciente Particular")).toBeVisible();
+
+    await trpc(page, "clinic.delete", { id: clinic.id });
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Espaço de trabalho: Consultório de Ana" })).toBeVisible();
+    await expect(page.getByText("Paciente Particular")).toBeVisible();
+    await context.close();
+});
+
+test("espaços: a sala escolhida não se perde ao selecionar paciente de outro local", async ({ browser }) => {
+    const { page, context } = await newSession(browser, "Ana Sala Escolhida");
+    const input = { cnpj: "12345678000190", phone: "4133333333", email: "a@sala.dev", address: "Rua Um, 10", city: "Curitiba" };
+    const withRoom = await trpc<{ id: string }>(page, "clinic.create", { ...input, name: "Clínica Com Sala" });
+    const noRoom = await trpc<{ id: string }>(page, "clinic.create", { ...input, name: "Clínica Sem Sala" });
+    await trpc(page, "clinic.addRoom", { clinicId: withRoom.id, name: "Sala Única" });
+    await trpc(page, "patient.create", { nome: "Paciente Outro Local", clinicId: noRoom.id });
+
+    await page.goto("/agendamento");
+    await page.locator("#btn-new-appointment").click();
+    const session = page.getByRole("dialog");
+    await session.getByLabel("Canal de Atendimento").click();
+    await page.getByRole("option", { name: "Presencial" }).click();
+    await expect(session.getByLabel("Local")).toHaveText("Clínica Com Sala");
+    await session.getByLabel("Sala").click();
+    await page.getByRole("option", { name: "Sala Única" }).click();
+    await session.getByLabel("Paciente").click();
+    await page.getByRole("option", { name: "Paciente Outro Local" }).click();
+    await expect(session.getByLabel("Paciente")).toHaveText("Paciente Outro Local");
+    await expect(session.getByLabel("Local")).toHaveText("Clínica Com Sala");
+    await expect(session.getByLabel("Sala")).toHaveText("Sala Única");
+    await context.close();
+});

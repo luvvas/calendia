@@ -4,11 +4,13 @@ import { describe, expect, it } from "bun:test";
 import { sql } from "drizzle-orm";
 import { patientCommands } from "../src/cqrs/patient/patient.commands";
 import {
+    CLINIC_INPUT,
     createAppointment,
     createPatient,
     db,
     expectRejects,
     expectTrpcError,
+    sharedClinic,
     signUp,
 } from "./setup/helpers";
 
@@ -148,5 +150,70 @@ describe("paciente via CQRS no banco real", () => {
                 and not exists (select 1 from patient p where p.id = e.aggregate_id)`
         );
         expect(orphan.count).toBeGreaterThanOrEqual(1);
+    });
+});
+
+describe("local de atendimento do paciente", () => {
+    it("recusa clínica alheia ou com convite pendente em toda escrita", async () => {
+        const ana = await signUp();
+        const bia = await signUp();
+        const clinic = await ana.caller.clinic.create(CLINIC_INPUT);
+        const id = await createPatient(bia);
+        const attempts = [
+            () => bia.caller.patient.create({ nome: "Intruso", clinicId: clinic.id }),
+            () => bia.caller.patient.update({ id, nome: "Intruso", clinicId: clinic.id }),
+            () => bia.caller.patient.createMany([{ nome: "Intruso" }, { nome: "Intruso", clinicId: clinic.id }]),
+            () => bia.caller.patient.setClinic({ id, clinicId: clinic.id }),
+        ];
+        for (const attempt of attempts) await expectTrpcError(attempt(), "FORBIDDEN");
+
+        await ana.caller.clinic.linkPsychologist({ clinicId: clinic.id, psychologistEmail: bia.email });
+        for (const attempt of attempts) await expectTrpcError(attempt(), "FORBIDDEN");
+
+        const patients = await bia.caller.patient.list();
+        expect(patients.map((p) => [p.nome, p.clinicId])).toEqual([["Paciente Teste", null]]);
+    });
+
+    it("setClinic recusa paciente de outra psicóloga da mesma clínica", async () => {
+        const ana = await signUp();
+        const bia = await signUp();
+        const { clinicId } = await sharedClinic(ana, bia);
+        const id = await createPatient(ana);
+        await expectTrpcError(bia.caller.patient.setClinic({ id, clinicId }), "NOT_FOUND");
+        expect((await ana.caller.patient.getById({ id })).clinicId).toBeNull();
+    });
+
+    it("update sem clinicId mantém o local; setClinic troca e limpa", async () => {
+        const ana = await signUp();
+        const clinic = await ana.caller.clinic.create(CLINIC_INPUT);
+        const id = await createPatient(ana, { clinicId: clinic.id });
+        await ana.caller.patient.update({ id, nome: "Outro Nome" });
+        expect(await ana.caller.patient.getById({ id })).toMatchObject({ nome: "Outro Nome", clinicId: clinic.id });
+        await ana.caller.patient.setClinic({ id, clinicId: null });
+        expect(await ana.caller.patient.getById({ id })).toMatchObject({ nome: "Outro Nome", clinicId: null });
+        await ana.caller.patient.setClinic({ id, clinicId: clinic.id });
+        expect((await ana.caller.patient.getById({ id })).clinicId).toBe(clinic.id);
+    });
+
+    it("excluir a clínica mantém o paciente, que continua editável", async () => {
+        const ana = await signUp();
+        const clinic = await ana.caller.clinic.create(CLINIC_INPUT);
+        const id = await createPatient(ana, { clinicId: clinic.id });
+        await ana.caller.clinic.delete({ id: clinic.id });
+        expect((await ana.caller.patient.getById({ id })).clinicId).toBeNull();
+        await ana.caller.patient.update({ id, nome: "Ainda Aqui" });
+        expect(await ana.caller.patient.getById({ id })).toMatchObject({ nome: "Ainda Aqui", clinicId: null });
+    });
+
+    it("a agenda leva o local do paciente só para a dona da sessão", async () => {
+        const ana = await signUp();
+        const bia = await signUp();
+        const { clinicId, roomId } = await sharedClinic(ana, bia);
+        const patientId = await createPatient(ana, { clinicId });
+        const id = await createAppointment(ana, patientId, { roomId });
+        const own = (await ana.caller.appointment.list()).find((a) => a.id === id);
+        const shared = (await bia.caller.appointment.list()).find((a) => a.id === id);
+        expect(own?.patient?.clinicId).toBe(clinicId);
+        expect(shared?.patient).toBeNull();
     });
 });

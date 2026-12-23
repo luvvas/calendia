@@ -4,8 +4,9 @@ import { AppHeader } from "@/components/layout/app-header";
 import { AppSheet } from "@/components/layout/app-sheet";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { useWorkspace } from "@/features/espacos/use-workspace";
 import { useSession } from "@/lib/auth-client";
-import type { AppointmentFormValues } from "./appointment-schema";
+import { ANY_ROOM, type AppointmentFormValues } from "./appointment-schema";
 import type { Appointment } from "./types";
 import { toAppointment, toFormInitialData } from "./mappers";
 import { StatsCards } from "./components/stats-cards";
@@ -36,15 +37,22 @@ export function AgendamentoPage() {
 
     const { data: session } = useSession();
     const myId = session?.user?.id;
+    const workspace = useWorkspace();
     const { data: dbAppointments, isPending: isLoadingAppointments } = trpc.appointment.list.useQuery();
     const appointments = useMemo(
         () => (dbAppointments ?? []).map((row) => toAppointment(row, myId)),
         [dbAppointments, myId]
     );
+    const utils = trpc.useUtils();
     const actions = useAppointmentActions(appointments);
     const myAppointments = useMemo(() => appointments.filter((a) => a.isMine), [appointments]);
-    const hasOthersAppointments = myAppointments.length < appointments.length;
-    const calendarAppointments = onlyMine && myId ? myAppointments : appointments;
+    const spaceAppointments = useMemo(
+        () => appointments.filter((a) => workspace.includes(workspace.spaceOfSession(a))),
+        [appointments, workspace]
+    );
+    const mySpaceAppointments = useMemo(() => spaceAppointments.filter((a) => a.isMine), [spaceAppointments]);
+    const hasOthersAppointments = mySpaceAppointments.length < spaceAppointments.length;
+    const calendarAppointments = onlyMine && myId ? mySpaceAppointments : spaceAppointments;
     const isReadOnly = !!editingAppointment && !!myId && !editingAppointment.isMine;
 
     const closeSheet = () => {
@@ -63,6 +71,14 @@ export function AgendamentoPage() {
         if (await actions.save(values, editingAppointment)) {
             setSheetOpen(false);
             setEditingAppointment(null);
+            const patient = utils.patient.list.getData()?.find((p) => p.id === values.patientId);
+            workspace.notifyIfHidden(
+                workspace.spaceOfSession({
+                    clinicId: values.roomId && values.roomId !== ANY_ROOM ? values.clinicId : null,
+                    sessionType: values.sessionType,
+                    patientClinicId: patient?.clinicId,
+                })
+            );
         }
     };
 
@@ -111,7 +127,7 @@ export function AgendamentoPage() {
         <>
             <AppHeader
                 title="Agendamento"
-                description="Gerencie suas sessões e horários"
+                description={workspace.isFiltered ? workspace.label : "Gerencie suas sessões e horários"}
                 icon={CalendarDays}
                 actions={
                     <>
@@ -133,9 +149,9 @@ export function AgendamentoPage() {
                 <SeriesEndingNotice appointments={myAppointments} onExtend={actions.extendSeries} />
 
                 <StatsCards
-                    appointments={myAppointments}
+                    appointments={mySpaceAppointments}
                     selectedDate={calendar.selectedDate}
-                    isLoading={isLoadingAppointments}
+                    isLoading={isLoadingAppointments || workspace.isLoading}
                 />
 
                 <CalendarDashboard
@@ -146,7 +162,7 @@ export function AgendamentoPage() {
                     dateLabel={calendar.dateLabel}
                     onNavigate={calendar.navigate}
                     onGoToToday={calendar.goToToday}
-                    appointments={calendarAppointments}
+                    appointments={workspace.isLoading ? [] : calendarAppointments}
                     onDayClick={handleDayClick}
                     onMove={handleMove}
                     showOwnershipFilter={hasOthersAppointments || onlyMine}

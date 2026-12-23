@@ -32,6 +32,7 @@ interface DataTableProps<T> {
         description: string;
         icon?: LucideIcon;
         art?: React.ReactNode;
+        action?: React.ReactNode;
     };
 }
 
@@ -76,6 +77,7 @@ export function DataTable<T extends { id: string | number }>({
                         <p className="text-sm text-muted-foreground mt-1 max-w-sm">
                             {emptyState?.description || "Não encontramos nenhum item correspondente aos filtros atuais."}
                         </p>
+                        {isEmpty && emptyState?.action}
                     </div>
                 ) : (
                     <Table>

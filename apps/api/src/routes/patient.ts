@@ -3,6 +3,7 @@ import { router, protectedProcedure } from "../trpc/index";
 import { patientCommands } from "../cqrs/patient/patient.commands";
 import { patientQueries } from "../cqrs/patient/patient.queries";
 import { TRPCError } from "@trpc/server";
+import { assertClinicMembership } from "../lib/ownership";
 
 const optionalText = z
     .string()
@@ -28,6 +29,14 @@ const optionalDate = z
     .nullable()
     .transform((v) => (v ? new Date(v) : null))
     .refine((d) => d === null || !Number.isNaN(d.getTime()), "Data inválida");
+
+const clinicField = z.string().min(1).optional().nullable();
+
+async function assertClinics(psychologistId: string, clinicIds: (string | null | undefined)[]) {
+    for (const clinicId of new Set(clinicIds)) {
+        if (clinicId) await assertClinicMembership(clinicId, psychologistId);
+    }
+}
 
 export const patientRouter = router({
     list: protectedProcedure.query(async ({ ctx }) => {
@@ -78,9 +87,11 @@ export const patientRouter = router({
                 responsavelFinanceiroDetalhe: z.string().optional().nullable(),
                 origemContato: z.string().optional().nullable(),
                 origemContatoDetalhe: z.string().optional().nullable(),
+                clinicId: clinicField,
             })
         )
         .mutation(async ({ ctx, input }) => {
+            await assertClinics(ctx.session.user.id, [input.clinicId]);
             const patientId = await patientCommands.create({
                 ...input,
                 psychologistId: ctx.session.user.id,
@@ -120,10 +131,23 @@ export const patientRouter = router({
                 responsavelFinanceiroDetalhe: z.string().optional().nullable(),
                 origemContato: z.string().optional().nullable(),
                 origemContatoDetalhe: z.string().optional().nullable(),
+                clinicId: clinicField,
             })
         )
         .mutation(async ({ ctx, input }) => {
+            await assertClinics(ctx.session.user.id, [input.clinicId]);
             await patientCommands.update({
+                ...input,
+                psychologistId: ctx.session.user.id,
+            });
+            return { success: true };
+        }),
+
+    setClinic: protectedProcedure
+        .input(z.object({ id: z.string().min(1), clinicId: z.string().min(1).nullable() }))
+        .mutation(async ({ ctx, input }) => {
+            await assertClinics(ctx.session.user.id, [input.clinicId]);
+            await patientCommands.changeClinic({
                 ...input,
                 psychologistId: ctx.session.user.id,
             });
@@ -176,10 +200,12 @@ export const patientRouter = router({
                     responsavelFinanceiroDetalhe: z.string().optional().nullable(),
                     origemContato: z.string().optional().nullable(),
                     origemContatoDetalhe: z.string().optional().nullable(),
+                    clinicId: clinicField,
                 })
             )
         )
         .mutation(async ({ ctx, input }) => {
+            await assertClinics(ctx.session.user.id, input.map((patient) => patient.clinicId));
             await Promise.all(
                 input.map((patient) =>
                     patientCommands.create({

@@ -10,6 +10,9 @@ import { Loader2, User, MapPin, Users, FileSignature } from "lucide-react";
 import { formatCPF, formatPhone, formatCEP, formatRG } from "@/utils/format";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PlaceSelect } from "@/features/espacos/place-select";
+import { useWorkspace } from "@/features/espacos/use-workspace";
+import { spaceToClinicId } from "@/features/espacos/workspace";
 import { DatePicker } from "@/components/date-picker";
 import {
     Select,
@@ -60,6 +63,7 @@ const patientSchema = z.object({
     responsavelFinanceiroDetalhe: z.string().optional().nullable(),
     origemContato: z.string().optional().nullable(),
     origemContatoDetalhe: z.string().optional().nullable(),
+    clinicId: z.string().optional().nullable(),
 });
 
 export type PatientFormValues = z.infer<typeof patientSchema>;
@@ -72,6 +76,11 @@ interface NewPatientFormProps {
 
 export function NewPatientForm({ onSave, onCancel, initialData }: NewPatientFormProps) {
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const workspace = useWorkspace();
+    const placeOf = (chosen: string | null | undefined) => {
+        if (chosen !== undefined) return chosen;
+        return spaceToClinicId(initialData ? workspace.spaceOfPatient(initialData.clinicId) : workspace.active);
+    };
 
     const {
         register,
@@ -146,6 +155,7 @@ export function NewPatientForm({ onSave, onCancel, initialData }: NewPatientForm
             const submissionData = {
                 ...data,
                 valorSessao: data.valorSessao === "" ? null : data.valorSessao,
+                clinicId: workspace.hasClinics ? placeOf(data.clinicId) : undefined,
             };
             await onSave(submissionData);
         } catch (error) {
@@ -184,6 +194,27 @@ export function NewPatientForm({ onSave, onCancel, initialData }: NewPatientForm
                         <Label htmlFor="nomeSocial">Nome Social (se houver)</Label>
                         <Input id="nomeSocial" disabled={isSubmitting} placeholder="Como prefere ser chamado" {...register("nomeSocial")} />
                     </div>
+
+                    {workspace.hasClinics && (
+                        <div className="space-y-1.5">
+                            <Label htmlFor="clinicId">Local de atendimento</Label>
+                            <Controller
+                                name="clinicId"
+                                control={control}
+                                render={({ field }) => (
+                                    <PlaceSelect
+                                        id="clinicId"
+                                        clinicId={placeOf(field.value)}
+                                        onChange={field.onChange}
+                                        disabled={isSubmitting}
+                                    />
+                                )}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Define em qual espaço o paciente e as sessões online dele aparecem.
+                            </p>
+                        </div>
+                    )}
 
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">

@@ -49,6 +49,11 @@ psychologist's Instagram, professional and never childish.
   page background stays linen in every theme. `tests/theme.test.ts` checks contrast when
   a theme is added. `themeConfig.illustrations = false` sets `data-no-illustrations` on
   `<html>`; decorative objects inside the app must hide under it.
+- The top of the sidebar is the workspace switcher (`features/espacos/`), with only the
+  flower as brand. Screens read `useWorkspace()`: filter with `includes`, treat
+  `isLoading` as loading, show `label` as the header description and offer
+  `ShowAllButton` in empty states when `isFiltered`. Place controls (`PlaceSelect`)
+  appear only when `hasClinics`.
 - Scenery inside the app reuses the landing objects, only where nobody is working:
   the welcome banner on Início (`welcome-banner.tsx`, the lamp lights up from 18h to
   6h), truly empty lists (`EmptyArt`, or `emptyState.art` in `DataTable`; a search with

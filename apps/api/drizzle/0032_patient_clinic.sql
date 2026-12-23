@@ -1,0 +1,2 @@
+ALTER TABLE "patient" ADD COLUMN "clinic_id" text;--> statement-breakpoint
+ALTER TABLE "patient" ADD CONSTRAINT "patient_clinic_id_clinic_id_fk" FOREIGN KEY ("clinic_id") REFERENCES "public"."clinic"("id") ON DELETE set null ON UPDATE no action;

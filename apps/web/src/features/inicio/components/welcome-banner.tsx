@@ -6,9 +6,10 @@ interface WelcomeBannerProps {
     firstName?: string;
     now: Date;
     sessions?: HomeSession[];
+    place?: string;
 }
 
-export function WelcomeBanner({ firstName, now, sessions }: WelcomeBannerProps) {
+export function WelcomeBanner({ firstName, now, sessions, place }: WelcomeBannerProps) {
     return (
         <section
             aria-label="Boas-vindas"
@@ -19,7 +20,7 @@ export function WelcomeBanner({ firstName, now, sessions }: WelcomeBannerProps) 
                     {greeting(now)}
                     {firstName ? `, ${firstName}` : ""}
                 </h2>
-                <p className="mt-1 min-h-5 text-sm">{sessions && daySummary(sessions, now)}</p>
+                <p className="mt-1 min-h-5 text-sm">{sessions && daySummary(sessions, now, place)}</p>
             </div>
             <div aria-hidden="true" data-slot="illustration" className="shrink-0 pt-4 in-data-[no-illustrations]:hidden">
                 <div className="flex items-end gap-3 lg:gap-5">

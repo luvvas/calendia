@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { BooksAndTea } from "@/components/brand/office-objects";
+import { ShowAllButton } from "@/features/espacos/show-all-button";
+import { useWorkspace } from "@/features/espacos/use-workspace";
 import { Separator } from "@/components/ui/separator";
 import type { Appointment } from "../types";
 import { FULL_DAY_LABEL_FORMAT, isSameDay } from "../lib/dates";
@@ -14,6 +16,7 @@ export function DailyView({
     appointments,
     selectedDate,
 }: DailyListViewProps) {
+    const { isFiltered, label } = useWorkspace();
     const dayAppointments = useMemo(() => {
         return appointments
             .filter((a) => isSameDay(new Date(a.date), selectedDate))
@@ -49,11 +52,14 @@ export function DailyView({
                             <BooksAndTea className="h-24" />
                         </div>
                         <p className="text-sm text-muted-foreground">
-                            Nenhuma sessão agendada para este dia.
+                            {isFiltered
+                                ? `Nenhuma sessão em ${label} neste dia.`
+                                : "Nenhuma sessão agendada para este dia."}
                         </p>
                         <p className="text-xs text-muted-foreground/70 mt-1">
                             Clique em "Novo Agendamento" para adicionar.
                         </p>
+                        {isFiltered && <ShowAllButton />}
                     </div>
                 )}
             </div>

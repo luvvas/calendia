@@ -51,6 +51,7 @@ export interface Appointment {
     seriesId?: string | null;
     sessionType?: "online" | "in_person";
     clinicId?: string | null;
+    patientClinicId?: string | null;
     roomId?: string | null;
     roomName?: string | null;
     reminderEnabled?: boolean;

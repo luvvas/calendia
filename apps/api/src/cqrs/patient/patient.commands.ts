@@ -34,6 +34,7 @@ export interface CreatePatientCommand {
     responsavelFinanceiroDetalhe?: string | null;
     origemContato?: string | null;
     origemContatoDetalhe?: string | null;
+    clinicId?: string | null;
 }
 
 export interface UpdatePatientCommand {
@@ -67,6 +68,13 @@ export interface UpdatePatientCommand {
     responsavelFinanceiroDetalhe?: string | null;
     origemContato?: string | null;
     origemContatoDetalhe?: string | null;
+    clinicId?: string | null;
+}
+
+export interface ChangePatientClinicCommand {
+    id: string;
+    psychologistId: string;
+    clinicId: string | null;
 }
 
 export interface DeletePatientCommand {
@@ -117,6 +125,29 @@ export const patientCommands = {
 
         await eventBus.publishAll(aggregate.uncommittedEvents);
 
+        aggregate.clearUncommittedEvents();
+    },
+
+    async changeClinic(command: ChangePatientClinicCommand): Promise<void> {
+        const history = await cqrsEventStore.getEvents(command.id);
+        if (history.length === 0) {
+            throw notFound();
+        }
+
+        const aggregate = new PatientAggregate();
+        aggregate.loadFromHistory(history);
+
+        if (aggregate.state.isDeleted || aggregate.state.psychologistId !== command.psychologistId) {
+            throw notFound();
+        }
+
+        const expectedVersion = aggregate.version;
+
+        aggregate.changeClinic(command.clinicId);
+        if (aggregate.uncommittedEvents.length === 0) return;
+
+        await cqrsEventStore.saveEvents(command.id, expectedVersion, aggregate.uncommittedEvents);
+        await eventBus.publishAll(aggregate.uncommittedEvents);
         aggregate.clearUncommittedEvents();
     },
 

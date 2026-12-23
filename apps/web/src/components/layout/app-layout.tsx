@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "./app-sidebar";
+import { WorkspaceProvider } from "@/features/espacos/workspace-provider";
 import { trpc } from "@/lib/trpc";
 import { applyTheme, type ThemeConfig } from "@/lib/theme";
 
@@ -16,11 +17,13 @@ export function AppLayout() {
     }, [loaded, themeConfig]);
 
     return (
-        <SidebarProvider>
-            <AppSidebar />
-            <SidebarInset className="h-svh overflow-x-hidden overflow-y-auto">
-                <Outlet />
-            </SidebarInset>
-        </SidebarProvider>
+        <WorkspaceProvider>
+            <SidebarProvider>
+                <AppSidebar />
+                <SidebarInset className="h-svh overflow-x-hidden overflow-y-auto">
+                    <Outlet />
+                </SidebarInset>
+            </SidebarProvider>
+        </WorkspaceProvider>
     );
 }

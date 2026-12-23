@@ -43,6 +43,7 @@ export function toAppointment(row: AppointmentRow, currentUserId: string | undef
         seriesId: row.seriesId ?? null,
         sessionType: row.sessionType,
         clinicId: row.clinicId ?? null,
+        patientClinicId: row.patient?.clinicId ?? null,
         roomId: row.roomId ?? null,
         roomName: row.roomName ?? null,
         reminderEnabled: row.reminderEnabled ?? false,

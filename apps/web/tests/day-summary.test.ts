@@ -24,6 +24,13 @@ describe("resumo do dia", () => {
         );
     });
 
+    it("diz o espaço quando a tela está filtrada", () => {
+        expect(daySummary([], at(11), "em Clínica Harmonia")).toBe("Você não tem sessões hoje em Clínica Harmonia.");
+        expect(daySummary([session("15:00")], at(11), "em Clínica Harmonia")).toBe(
+            "Você tem 1 sessão hoje em Clínica Harmonia. A próxima é às 15:00, com Elisa."
+        );
+    });
+
     it("distingue a última em andamento do dia encerrado", () => {
         expect(daySummary([session("15:00")], at(15, 10))).toBe("Você tem 1 sessão hoje. A última já começou.");
         expect(daySummary([session("15:00")], at(19))).toBe("Suas sessões de hoje já terminaram.");

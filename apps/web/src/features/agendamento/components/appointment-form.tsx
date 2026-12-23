@@ -120,10 +120,17 @@ function AppointmentFormFields({
         control,
         name: ["reminderEnabled", "reminderMinutesBefore", "patientId"],
     });
-    const patientWithoutEmail =
-        !!patientId && !!patients && !patients.find((p) => p.id === patientId)?.email;
+    const selectedPatient = patients?.find((p) => p.id === patientId);
+    const patientWithoutEmail = !!patientId && !!patients && !selectedPatient?.email;
 
-    const slot = useSlotAvailability({ control, setValue, getValues, appointmentId: initialData?.id, readOnly });
+    const slot = useSlotAvailability({
+        control,
+        setValue,
+        getValues,
+        appointmentId: initialData?.id,
+        readOnly,
+        patientClinicId: selectedPatient?.clinicId,
+    });
     const { startTime, endTime, status, sessionType, activeCheck, hasWarning, roomBlocked, needsRoom, slotKey } = slot;
 
     const [confirmedFor, setConfirmedFor] = useState<string | null>(null);

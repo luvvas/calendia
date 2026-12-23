@@ -1,4 +1,3 @@
-import { CalendiaMark, CalendiaWordmark } from "@/components/brand/calendia-mark";
 import { Meadow } from "@/components/brand/meadow";
 import { AppSheet } from "@/components/layout/app-sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -16,6 +15,7 @@ import {
     SidebarSeparator,
     SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { WorkspaceSwitcher } from "@/features/espacos/workspace-switcher";
 import { useSession } from "@/lib/auth-client";
 import { signOutAndReset } from "@/lib/session";
 import {
@@ -98,19 +98,8 @@ export function AppSidebar() {
         <>
             <Sidebar collapsible="icon" variant="sidebar">
                 <SidebarHeader>
-                    <div className="flex items-center justify-between px-1 group-data-[collapsible=icon]:justify-center">
-                        <SidebarMenu className="group-data-[collapsible=icon]:hidden">
-                            <SidebarMenuItem>
-                                <SidebarMenuButton size="lg" asChild tooltip="Calendia">
-                                    <Link to="/">
-                                        <CalendiaMark className="size-8!" />
-                                        <div className="grid flex-1 text-left leading-tight">
-                                            <CalendiaWordmark className="truncate text-lg" />
-                                        </div>
-                                    </Link>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                        </SidebarMenu>
+                    <div className="flex items-center justify-between gap-1 px-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
+                        <WorkspaceSwitcher />
                         <SidebarTrigger className="group-data-[collapsible=icon]:size-8" />
                     </div>
                 </SidebarHeader>

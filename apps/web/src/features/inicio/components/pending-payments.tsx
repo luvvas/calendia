@@ -20,14 +20,15 @@ interface PendingPaymentsProps {
     payments: HomePendingPayment[];
     hiddenCount: number;
     totalToReceive: number;
+    allSpaces: boolean;
 }
 
-export function PendingPayments({ payments, hiddenCount, totalToReceive, isLoading }: PendingPaymentsProps) {
+export function PendingPayments({ payments, hiddenCount, totalToReceive, allSpaces, isLoading }: PendingPaymentsProps) {
     return (
         <HomePanel
             isLoading={isLoading}
             title="Pagamentos pendentes"
-            description={`${formatCurrency(totalToReceive)} a receber no total.`}
+            description={`${formatCurrency(totalToReceive)} ${allSpaces ? "em todos os espaços" : "a receber no total"}.`}
             action={{ label: "Ver todos", to: "/financeiro" }}
             isEmpty={payments.length === 0}
             empty={{
