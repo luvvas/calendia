@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { BETA_FORM_URL } from "@/lib/beta";
 import {
     ArrowRight,
     BarChart3,
@@ -194,10 +195,10 @@ export function TabInicio() {
                         </p>
                         <div className="flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
                             <Button asChild size="lg" className="gap-2">
-                                <Link to="/login?tab=register">
-                                    Começar gratuitamente
+                                <a href={BETA_FORM_URL} target="_blank" rel="noopener noreferrer">
+                                    Quero participar do beta
                                     <ArrowRight className="size-4" />
-                                </Link>
+                                </a>
                             </Button>
                             <Button asChild size="lg" variant="outline">
                                 <Link to="/login">Já tenho uma conta</Link>

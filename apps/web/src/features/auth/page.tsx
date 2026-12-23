@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { BETA_FORM_URL } from "@/lib/beta";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuthShell } from "./components/auth-shell";
 import { LoginForm } from "./components/login-form";
@@ -66,6 +67,17 @@ export function AuthPage() {
                     <LoginForm onForgotPassword={() => setView("forgot")} />
                 </TabsContent>
                 <TabsContent value="register" className="mt-0">
+                    <p className="mb-6 text-center text-sm text-muted-foreground">
+                        Ainda não tem convite?{" "}
+                        <a
+                            href={BETA_FORM_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-primary underline-offset-4 hover:underline"
+                        >
+                            Peça o seu
+                        </a>
+                    </p>
                     <RegisterForm />
                 </TabsContent>
             </Tabs>

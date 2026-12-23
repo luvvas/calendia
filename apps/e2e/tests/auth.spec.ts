@@ -1,6 +1,17 @@
 import { PASSWORD, expect, test, uniqueEmail } from "./fixtures";
 
 test.describe("cadastro e login", () => {
+    test("página inicial leva ao formulário do beta e ao cadastro de quem tem convite", async ({ page }) => {
+        await page.goto("/");
+        const formLink = page.getByRole("link", { name: "Quero participar do beta" });
+        await expect(formLink).toHaveAttribute("href", /^https:\/\/forms\.gle\//);
+        await expect(formLink).toHaveAttribute("target", "_blank");
+
+        await page.getByRole("link", { name: "Tenho convite" }).click();
+        await expect(page).toHaveURL(/\/login\?tab=register$/);
+        await expect(page.getByRole("link", { name: "Peça o seu" })).toHaveAttribute("href", /^https:\/\/forms\.gle\//);
+    });
+
     test("cadastro valida os campos e leva para o início", async ({ page }) => {
         await page.goto("/login?tab=register");
 

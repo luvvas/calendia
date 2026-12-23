@@ -58,6 +58,10 @@ NOME DO APP  (decisão de produto)
 - [x] Perguntas de triagem (CRP, tempo de atuação, modalidade, abordagem, volume de
       pacientes, sozinho ou em clínica)
 
+- [x] Página inicial aponta para o formulário ("Quero participar do beta") e separa quem
+      já tem convite ("Tenho convite"); a tela de cadastro também tem o link. O endereço
+      fica em `apps/web/src/lib/beta.ts`. Ao abrir o cadastro (Fase 2), desfazer.
+
 ### 4a. Liberação do beta por convite
 - [x] Cadastro só para e-mails na tabela `beta_invite` (`BETA_INVITE_ONLY`, ligado por
       padrão em produção). Convidar: `bun src/db/beta-invite.ts add <email>` no
