@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { CalendiaMark, CalendiaWordmark } from "@/components/brand/calendia-mark";
+import { ScreenScenery } from "@/components/brand/screen-scenery";
 
 export function AuthShell({
     title,
@@ -27,6 +28,7 @@ export function AuthShell({
                 </div>
                 {children}
             </main>
+            <ScreenScenery />
         </div>
     );
 }

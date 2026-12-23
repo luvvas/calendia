@@ -21,7 +21,7 @@ import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { HeroCarousel } from "./hero-carousel";
-import { HeroMeadow } from "./hero-meadow";
+import { Meadow } from "@/components/brand/meadow";
 import {
     Armchair,
     BooksAndTea,
@@ -33,7 +33,7 @@ import {
     PottedPlant,
     SideTable,
     WallClock,
-} from "./landing-objects";
+} from "@/components/brand/office-objects";
 import { LandingSection, SectionHeading } from "./landing-section";
 
 const features = [
@@ -235,7 +235,7 @@ export function TabInicio() {
                     </div>
 
                     <div className="relative mx-auto w-full max-w-md">
-                        <HeroMeadow className="block h-auto w-full" />
+                        <Meadow className="block h-auto w-full" />
                         <HeroCarousel />
                     </div>
                 </div>

@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { addDays, differenceInCalendarDays, endOfMonth, format, startOfDay, startOfMonth, startOfWeek } from "date-fns";
+import { useEffect, useMemo, useState } from "react";
+import { addDays, differenceInCalendarDays, endOfMonth, format, parseISO, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import { Home } from "lucide-react";
 import { AppHeader } from "@/components/layout/app-header";
 import { trpc } from "@/lib/trpc";
@@ -7,6 +7,7 @@ import { useSession } from "@/lib/auth-client";
 import { STATUS_FROM_API } from "@/features/agendamento/types";
 import { dayKey } from "@/features/agendamento/lib/dates";
 import { StatsCards } from "./components/stats-cards";
+import { WelcomeBanner } from "./components/welcome-banner";
 import { UpcomingSessions } from "./components/upcoming-sessions";
 import { QuickLinks } from "./components/quick-links";
 import { Birthdays, type HomeBirthday } from "./components/birthdays";
@@ -18,17 +19,19 @@ const MAX_UPCOMING = 8;
 const MAX_PER_PANEL = 5;
 const BIRTHDAY_WINDOW_DAYS = 30;
 
-function greeting(date: Date) {
-    const hour = date.getHours();
-    if (hour < 12) return "Bom dia";
-    if (hour < 18) return "Boa tarde";
-    return "Boa noite";
+function useCurrentMinute() {
+    const [now, setNow] = useState(() => new Date());
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(new Date()), 60_000);
+        return () => window.clearInterval(timer);
+    }, []);
+    return now;
 }
 
 export function InicioPage() {
     const { data: session } = useSession();
 
-    const now = useMemo(() => new Date(), []);
+    const now = useCurrentMinute();
     const todayKey = format(now, "yyyy-MM-dd");
 
     const appointmentsQuery = trpc.appointment.list.useQuery();
@@ -77,7 +80,7 @@ export function InicioPage() {
         if (t.type === "income" && t.date >= monthStart && t.date <= monthEnd) monthIncome += Number(t.amount);
     }
 
-    const today = useMemo(() => startOfDay(now), [now]);
+    const today = useMemo(() => parseISO(todayKey), [todayKey]);
 
     const allBirthdays: HomeBirthday[] = useMemo(() => {
         const list: HomeBirthday[] = [];
@@ -145,11 +148,13 @@ export function InicioPage() {
         <>
             <AppHeader
                 title="Início"
-                description={`${greeting(now)}${firstName ? `, ${firstName}` : ""}. Este é o resumo do seu consultório.`}
+                description="Resumo do seu consultório"
                 icon={Home}
             />
 
             <div className="flex flex-1 flex-col gap-4 p-4 lg:p-6">
+                <WelcomeBanner firstName={firstName} now={now} sessions={dbAppointments && myId ? sessions : undefined} />
+
                 <StatsCards
                     sessionsToday={sessionsToday}
                     sessionsWeek={sessionsWeek}

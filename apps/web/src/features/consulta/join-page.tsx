@@ -58,7 +58,7 @@ export function JoinPage() {
             "Este link é inválido ou expirou. Solicite um novo link ao seu psicólogo.";
 
         return (
-            <BrandScreen>
+            <BrandScreen scenery>
                 <AlertCircle className="size-12 text-destructive" />
                 <h1 className="text-xl font-semibold">Link inválido</h1>
                 <p className="text-muted-foreground max-w-sm">{msg}</p>
@@ -88,7 +88,7 @@ export function JoinPage() {
     }
 
     return (
-        <BrandScreen>
+        <BrandScreen scenery>
             <div className="flex flex-col items-center gap-3">
                 <div className="flex size-16 items-center justify-center rounded-full bg-primary/10">
                     <Video className="size-8 text-primary" />

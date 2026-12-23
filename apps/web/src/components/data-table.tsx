@@ -1,5 +1,6 @@
 import { useDeferredValue, useState } from "react";
 import { Search, type LucideIcon } from "lucide-react";
+import { EmptyArt } from "@/components/brand/empty-art";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -30,6 +31,7 @@ interface DataTableProps<T> {
         title: string;
         description: string;
         icon?: LucideIcon;
+        art?: React.ReactNode;
     };
 }
 
@@ -48,7 +50,7 @@ export function DataTable<T extends { id: string | number }>({
 
     const filteredData = data.filter((item) => searchFilter(item, deferredQuery));
 
-    const EmptyIcon = emptyState?.icon || Search;
+    const isEmpty = data.length === 0;
 
     return (
         <div className="space-y-4">
@@ -65,7 +67,11 @@ export function DataTable<T extends { id: string | number }>({
             <div className={`rounded-lg border bg-card overflow-hidden transition-opacity ${isStale ? "opacity-70" : ""}`}>
                 {!isLoading && filteredData.length === 0 ? (
                     <div className="flex flex-col items-center justify-center p-12 text-center">
-                        <EmptyIcon className="size-12 text-muted-foreground/50 mb-3" />
+                        <EmptyArt
+                            icon={(isEmpty && emptyState?.icon) || Search}
+                            iconClassName="size-12 text-muted-foreground/50 mb-3"
+                            art={isEmpty ? emptyState?.art : undefined}
+                        />
                         <h3 className="font-semibold text-lg">{emptyState?.title || "Nenhum resultado encontrado"}</h3>
                         <p className="text-sm text-muted-foreground mt-1 max-w-sm">
                             {emptyState?.description || "Não encontramos nenhum item correspondente aos filtros atuais."}

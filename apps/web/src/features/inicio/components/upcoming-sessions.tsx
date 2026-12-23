@@ -3,6 +3,7 @@ import { ptBR } from "date-fns/locale";
 import { CalendarCheck, MapPin, Video } from "lucide-react";
 import { StatusBadge } from "@/features/agendamento/components/status-badge";
 import type { HomeSession } from "../types";
+import { BooksAndTea } from "@/components/brand/office-objects";
 import { HomePanel } from "./home-panel";
 
 interface UpcomingSessionsProps {
@@ -26,6 +27,7 @@ export function UpcomingSessions({ sessions, todayKey, isLoading }: UpcomingSess
             isEmpty={sessions.length === 0}
             empty={{
                 icon: CalendarCheck,
+                art: <BooksAndTea className="h-20" />,
                 title: "Nenhuma sessão marcada",
                 description: "Quando você agendar sessões, as próximas aparecem aqui.",
             }}

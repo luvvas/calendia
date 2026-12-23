@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { BooksAndTea } from "@/components/brand/office-objects";
 import { Separator } from "@/components/ui/separator";
 import type { Appointment } from "../types";
 import { FULL_DAY_LABEL_FORMAT, isSameDay } from "../lib/dates";
@@ -44,6 +45,9 @@ export function DailyView({
                     </div>
                 ) : (
                     <div className="flex flex-col items-center justify-center py-12 text-center">
+                        <div data-slot="illustration" className="mb-4 in-data-[no-illustrations]:hidden">
+                            <BooksAndTea className="h-24" />
+                        </div>
                         <p className="text-sm text-muted-foreground">
                             Nenhuma sessão agendada para este dia.
                         </p>

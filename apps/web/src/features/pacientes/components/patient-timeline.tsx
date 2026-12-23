@@ -1,3 +1,5 @@
+import { EmptyArt } from "@/components/brand/empty-art";
+import { PaperFolder } from "@/components/brand/office-objects";
 import { useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -112,7 +114,11 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
             <div className="flex-1 overflow-y-auto pr-4 pb-12 pt-1">
                 {!records || records.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-12 text-center border rounded-lg border-dashed bg-muted/10">
-                        <ClipboardCopy className="w-12 h-12 text-muted-foreground opacity-20 mb-4" />
+                        <EmptyArt
+                            icon={ClipboardCopy}
+                            iconClassName="w-12 h-12 text-muted-foreground opacity-20 mb-4"
+                            art={<PaperFolder className="h-28" />}
+                        />
                         <h4 className="font-medium">Nenhum registro encontrado</h4>
                         <p className="text-sm text-muted-foreground mt-1 max-w-sm">
                             O prontuário deste paciente está vazio. Comece adicionando a anamnese ou primeira evolução.

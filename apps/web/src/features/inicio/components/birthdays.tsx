@@ -1,4 +1,5 @@
 import { Cake, Phone } from "lucide-react";
+import { CalendulaVase } from "@/components/brand/office-objects";
 import { HomePanel, MoreItems } from "./home-panel";
 
 export interface HomeBirthday {
@@ -31,6 +32,7 @@ export function Birthdays({ birthdays, hiddenCount, isLoading }: BirthdaysProps)
             isEmpty={birthdays.length === 0}
             empty={{
                 icon: Cake,
+                art: <CalendulaVase className="h-20" />,
                 title: "Nenhum aniversário por perto",
                 description: "Pacientes com data de nascimento cadastrada aparecem aqui.",
             }}

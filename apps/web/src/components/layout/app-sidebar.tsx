@@ -1,4 +1,5 @@
 import { CalendiaMark, CalendiaWordmark } from "@/components/brand/calendia-mark";
+import { Meadow } from "@/components/brand/meadow";
 import { AppSheet } from "@/components/layout/app-sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -148,9 +149,16 @@ export function AppSidebar() {
                             </SidebarMenu>
                         </SidebarGroupContent>
                     </SidebarGroup>
+                    <div
+                        aria-hidden="true"
+                        data-slot="illustration"
+                        className="mt-auto overflow-hidden px-3 pt-6 opacity-70 group-data-[collapsible=icon]:hidden in-data-[no-illustrations]:hidden [@media(max-height:719px)]:hidden"
+                    >
+                        <Meadow still className="mx-auto block h-auto w-full max-w-60" />
+                    </div>
                 </SidebarContent>
 
-                <SidebarSeparator />
+                <SidebarSeparator className="mt-0" />
 
                 <SidebarFooter>
                     <SidebarMenu>

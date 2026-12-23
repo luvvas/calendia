@@ -1,5 +1,6 @@
 import { Building2, DoorOpen, LogOut, Mail, Phone, MapPin, Pencil, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OfficeDoor } from "@/components/brand/office-objects";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { useSession } from "@/lib/auth-client";
 import type { RouterOutputs } from "@/lib/trpc";
@@ -156,6 +157,7 @@ export function ClinicsTable({ clinics, isLoading, onEdit, onDelete, onLeave }: 
                 title: "Nenhuma clínica encontrada",
                 description: "Você ainda não possui clínicas cadastradas. Cadastre uma nova clínica para começar.",
                 icon: Building2,
+                art: <OfficeDoor className="h-32" />,
             }}
         />
     );
