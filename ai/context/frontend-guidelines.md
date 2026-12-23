@@ -48,7 +48,8 @@ psychologist's Instagram, professional and never childish.
   petal geometry, a few buds, no grass) sitting right on top of the carousel card,
   stems growing from behind its top edge. No closing CTA section; the FAQ is the
   last block. Landing screenshots live in `apps/web/src/assets/screenshots/` (WebP,
-  1920×909, captured from the seeded dev account); retake them when the UI changes. The login/register/reset screens (`AuthShell`) are
+  1920×909, captured from seeded, fictional data; the call uses illustrated video, never a
+  real person); retake them when the UI changes. The login/register/reset screens (`AuthShell`) are
   just the form centered on the light background, with the logo at the top left. A key phrase of each headline is in
   `text-primary`. No gradients, glows or full-bleed colored bands.
 - Watermarks use `CalendiaWatermark` (the logo's outer contour plus a soft fill and a

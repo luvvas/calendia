@@ -9,16 +9,27 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import agendamentoImg from "@/assets/screenshots/agendamento.webp";
+import clinicasImg from "@/assets/screenshots/clinicas.webp";
+import cobrancasImg from "@/assets/screenshots/cobrancas.webp";
 import consultaImg from "@/assets/screenshots/consulta.webp";
 import documentosImg from "@/assets/screenshots/documentos.webp";
 import financeiroImg from "@/assets/screenshots/financeiro.webp";
+import inicioImg from "@/assets/screenshots/inicio.webp";
+import lembreteImg from "@/assets/screenshots/lembrete.webp";
 import pacientesImg from "@/assets/screenshots/pacientes.webp";
 import prontuarioImg from "@/assets/screenshots/prontuario.webp";
 import {
     BarChart3,
+    BellRing,
+    Building2,
     Calendar,
+    CalendarSync,
+    Download,
+    FileSpreadsheet,
     FileText,
     FolderOpen,
+    HandCoins,
+    House,
     Users,
     Video,
 } from "lucide-react";
@@ -33,23 +44,44 @@ interface Screenshot {
 interface FeatureSlide {
     icon: ElementType;
     title: string;
+    address: string;
     subtitle: string;
     description: string;
-    image?: Screenshot;
+    image: Screenshot;
 }
 
 const featureSlides: FeatureSlide[] = [
     {
         icon: Calendar,
         title: "Agendamento",
-        subtitle: "Calendário visual com múltiplas visões",
+        address: "calendia.app.br/agendamento",
+        subtitle: "Sua semana organizada em poucos cliques",
         description:
-            "Visualize sua agenda no formato diário, semanal ou mensal. Crie, edite e cancele consultas diretamente no calendário, com sincronização ao Google Agenda.",
+            "Crie a série semanal de uma vez, arraste a sessão para remarcar e veja os horários livres do dia. Se houver conflito, a Calendia avisa antes de salvar.",
         image: { src: agendamentoImg, width: 1920, height: 909 },
+    },
+    {
+        icon: BellRing,
+        title: "Lembrete por e-mail",
+        address: "E-mail recebido pelo paciente",
+        subtitle: "Menos faltas, sem você precisar lembrar",
+        description:
+            "O paciente recebe um e-mail antes da sessão, com data, horário e o link da teleconsulta. Você escolhe a antecedência.",
+        image: { src: lembreteImg, width: 1920, height: 909 },
+    },
+    {
+        icon: Video,
+        title: "Consulta Online",
+        address: "calendia.app.br/consulta",
+        subtitle: "Videochamada pensada para a sessão",
+        description:
+            "O paciente entra por um link, sem instalar nada. Durante a sessão, use o chat, desenhe no quadro e compartilhe a tela. As mensagens do chat não ficam salvas.",
+        image: { src: consultaImg, width: 1920, height: 909 },
     },
     {
         icon: Users,
         title: "Pacientes",
+        address: "calendia.app.br/pacientes",
         subtitle: "Cadastro e histórico completos",
         description:
             "Gerencie todos os seus pacientes em um só lugar. Acesse informações de contato, histórico de atendimentos e linha do tempo clínica com rapidez.",
@@ -58,34 +90,75 @@ const featureSlides: FeatureSlide[] = [
     {
         icon: FileText,
         title: "Prontuário",
+        address: "calendia.app.br/pacientes",
         subtitle: "Registros clínicos organizados por sessão",
         description:
             "Escreva prontuários com status de rascunho ou finalizado. Anexe PDFs, organize por data e mantenha o histórico clínico seguro e acessível.",
         image: { src: prontuarioImg, width: 1920, height: 909 },
     },
     {
+        icon: HandCoins,
+        title: "Cobranças",
+        address: "calendia.app.br/financeiro",
+        subtitle: "Saiba quem pagou e quem falta pagar",
+        description:
+            "A sessão concluída vira cobrança no valor combinado com o paciente. Registre o pagamento, abra a cobrança no WhatsApp com o Pix copia e cola e imprima o recibo.",
+        image: { src: cobrancasImg, width: 1920, height: 909 },
+    },
+    {
         icon: BarChart3,
         title: "Financeiro",
-        subtitle: "Fluxo de caixa e receitas em tempo real",
+        address: "calendia.app.br/financeiro",
+        subtitle: "Receitas e despesas do consultório",
         description:
             "Acompanhe receitas e despesas, visualize gráficos de fluxo de caixa e importe lançamentos via CSV para manter suas finanças organizadas.",
         image: { src: financeiroImg, width: 1920, height: 909 },
     },
     {
+        icon: Building2,
+        title: "Clínicas",
+        address: "calendia.app.br/clinicas",
+        subtitle: "Salas compartilhadas sem choque de horário",
+        description:
+            "Cadastre as salas da clínica e convide as colegas. A mesma sala não é reservada duas vezes no mesmo horário, e ninguém vê os dados dos pacientes das outras.",
+        image: { src: clinicasImg, width: 1920, height: 909 },
+    },
+    {
         icon: FolderOpen,
         title: "Documentos",
+        address: "calendia.app.br/documentos",
         subtitle: "Biblioteca de modelos e arquivos PDF",
         description:
             "Armazene contratos, modelos de anamnese e outros documentos PDF. Visualize, baixe e edite metadados diretamente na plataforma.",
         image: { src: documentosImg, width: 1920, height: 909 },
     },
     {
-        icon: Video,
-        title: "Consulta Online",
-        subtitle: "Sessões de vídeo integradas",
+        icon: House,
+        title: "Início",
+        address: "calendia.app.br/inicio",
+        subtitle: "O dia do consultório em uma tela",
         description:
-            "Realize atendimentos online diretamente pela plataforma. Envie um link de convite ao paciente e conduza a sessão sem sair da Calendia.",
-        image: { src: consultaImg, width: 1918, height: 907 },
+            "Ao entrar, você vê as próximas sessões, os pagamentos pendentes, os aniversariantes e os prontuários que ainda faltam finalizar.",
+        image: { src: inicioImg, width: 1920, height: 909 },
+    },
+];
+
+const extraFeatures: { icon: ElementType; title: string; description: string }[] = [
+    {
+        icon: CalendarSync,
+        title: "Eventos do Google Agenda",
+        description:
+            "Conecte sua conta e revise os eventos antes de importar. A Calendia só lê a sua agenda do Google, nunca altera.",
+    },
+    {
+        icon: FileSpreadsheet,
+        title: "Financeiro no Excel",
+        description: "Exporte as transações do mês em CSV, com os totais prontos para abrir no Excel ou no LibreOffice.",
+    },
+    {
+        icon: Download,
+        title: "Seus dados são seus",
+        description: "Baixe tudo em um arquivo .zip quando quiser, com os PDFs de documentos e prontuários.",
     },
 ];
 
@@ -148,40 +221,26 @@ export function TabFuncionalidades() {
                                                 <span className="size-3 rounded-full bg-muted-foreground/20" />
                                                 <span className="size-3 rounded-full bg-muted-foreground/20" />
                                                 <div className="ml-3 flex-1 rounded bg-muted h-5 max-w-xs text-[14px] text-muted-foreground/50 flex items-center px-2">
-                                                    calendia.app.br/{slide.title.toLowerCase()}
+                                                    {slide.address}
                                                 </div>
                                             </div>
 
-                                            {slide.image ? (
-                                                <button
-                                                    type="button"
-                                                    aria-label={`Ampliar tela do módulo ${slide.title}`}
-                                                    className="w-full cursor-zoom-in"
-                                                    onClick={() => setLightbox(slide)}
-                                                >
-                                                    <img
-                                                        src={slide.image.src}
-                                                        width={slide.image.width}
-                                                        height={slide.image.height}
-                                                        alt={`Tela do módulo ${slide.title}`}
-                                                        loading={index === 0 ? "eager" : "lazy"}
-                                                        decoding="async"
-                                                        className="h-auto w-full object-cover object-top"
-                                                    />
-                                                </button>
-                                            ) : (
-                                                <div
-                                                    className="w-full flex flex-col items-center justify-center gap-4 bg-muted/20"
-                                                    style={{ aspectRatio: "16/9" }}
-                                                >
-                                                    <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                                                        <Icon className="size-8" />
-                                                    </div>
-                                                    <p className="text-sm text-muted-foreground">
-                                                        Screenshot em breve
-                                                    </p>
-                                                </div>
-                                            )}
+                                            <button
+                                                type="button"
+                                                aria-label={`Ampliar tela do módulo ${slide.title}`}
+                                                className="w-full cursor-zoom-in"
+                                                onClick={() => setLightbox(slide)}
+                                            >
+                                                <img
+                                                    src={slide.image.src}
+                                                    width={slide.image.width}
+                                                    height={slide.image.height}
+                                                    alt={`Tela do módulo ${slide.title}`}
+                                                    loading={index === 0 ? "eager" : "lazy"}
+                                                    decoding="async"
+                                                    className="h-auto w-full object-cover object-top"
+                                                />
+                                            </button>
                                         </div>
 
                                         <div className="text-center space-y-2 pb-2">
@@ -201,10 +260,24 @@ export function TabFuncionalidades() {
                             );
                         })}
                     </CarouselContent>
-                    <CarouselPrevious />
-                    <CarouselNext />
+                    <CarouselPrevious className="max-[1079px]:hidden" />
+                    <CarouselNext className="max-[1079px]:hidden" />
                 </Carousel>
             </div>
+
+            <ul className="mt-16 grid gap-6 sm:grid-cols-3">
+                {extraFeatures.map(({ icon: Icon, title, description }) => (
+                    <li key={title} className="space-y-3 rounded-xl border bg-card p-6">
+                        <div className="flex items-center gap-3">
+                            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                <Icon className="size-5" aria-hidden="true" />
+                            </div>
+                            <h3 className="font-semibold">{title}</h3>
+                        </div>
+                        <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
+                    </li>
+                ))}
+            </ul>
         </div>
 
         <Dialog open={lightbox !== null} onOpenChange={(open) => { if (!open) setLightbox(null); }}>
@@ -212,7 +285,7 @@ export function TabFuncionalidades() {
                 <DialogTitle className="sr-only">
                     {lightbox ? `Tela do módulo ${lightbox.title}` : "Tela ampliada"}
                 </DialogTitle>
-                {lightbox?.image && (
+                {lightbox && (
                     <img
                         src={lightbox.image.src}
                         width={lightbox.image.width}

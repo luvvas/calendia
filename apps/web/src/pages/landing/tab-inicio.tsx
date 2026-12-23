@@ -28,7 +28,7 @@ const features = [
         icon: Calendar,
         title: "Agendamento",
         description:
-            "Calendário com visão diária, semanal e mensal. Sincronize com o Google Agenda e importe eventos automaticamente.",
+            "Calendário com visão diária, semanal e mensal. Traga os eventos do Google Agenda e revise antes de importar.",
     },
     {
         icon: Users,
@@ -147,7 +147,7 @@ const faqItems = [
     {
         question: "Existe integração com o Google Agenda?",
         answer:
-            "Sim. No módulo de Agendamento você pode conectar sua conta Google e importar eventos existentes. Os agendamentos criados na Calendia também podem ser sincronizados.",
+            "Sim, para trazer eventos do Google para a Calendia. No módulo de Agendamento você conecta sua conta Google e revisa os eventos antes de importar. A Calendia só lê a sua agenda do Google: os agendamentos criados aqui não são enviados para lá.",
     },
 ];
 
