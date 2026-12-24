@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { mapCsvRowsToPatients } from "../src/features/pacientes/csv-import";
 import { mapCsvRowsToTransactions } from "../src/features/financeiro/csv-import";
-import { parseDate } from "../src/utils/csv";
+import { decodeCsv, parseDate } from "../src/utils/csv";
 
 describe("parseDate", () => {
     test("lê dd/mm/aaaa, dd-mm-aa e aaaa-mm-dd como o dia escrito (horário local)", () => {
@@ -66,5 +66,12 @@ describe("mapCsvRowsToPatients", () => {
             dataNascimento: new Date(1990, 2, 5),
             cpf: null,
         });
+    });
+});
+
+describe("decodeCsv", () => {
+    test("lê UTF-8 com BOM e o CSV comum do Excel no Windows", () => {
+        expect(decodeCsv(new TextEncoder().encode("\ufeffJosé").buffer)).toBe("José");
+        expect(decodeCsv(new Uint8Array([0x4a, 0x6f, 0x73, 0xe9]).buffer)).toBe("José");
     });
 });

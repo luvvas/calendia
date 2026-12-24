@@ -1,6 +1,6 @@
 import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { useMemo, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Repeat } from "lucide-react";
@@ -31,6 +31,8 @@ import { FieldError, FormSelectField } from "./form-select-field";
 import { LocationFields } from "./location-fields";
 import { FreeSlotsPicker } from "./free-slots-picker";
 import { RoomWarning, ScheduleWarning } from "./slot-warnings";
+import { useMarkSheetChanged } from "@/components/layout/app-sheet-context";
+import { PatientPicker } from "./patient-picker";
 import { RepeatFields } from "./repeat-fields";
 import { VideoCallButton } from "./video-call-button";
 
@@ -98,6 +100,7 @@ function AppointmentFormFields({
 }: NewAppointmentFormProps & { reminderDefaults?: ReminderDefaults }) {
     const { t } = useTranslation(["agendamento", "common"]);
     const schema = useMemo(() => createAppointmentSchema(t), [t]);
+    const markSheetChanged = useMarkSheetChanged();
     const videoAppointmentId = videoCallAppointmentId(initialData);
 
     const { data: patients } = trpc.patient.list.useQuery();
@@ -165,16 +168,23 @@ function AppointmentFormFields({
     return (
         <form onSubmit={handleSubmit(onSubmitForm)} className="flex flex-col h-full space-y-4">
             <div className="flex-1 space-y-4">
-                <FormSelectField
-                    control={control}
-                    name="patientId"
-                    label={t("form.patient")}
-                    placeholder={t("form.patientPlaceholder")}
-                    options={patientOptions}
-                    disabled={disabled}
-                    emptyLabel={t("form.noPatients")}
-                    error={errors.patientId?.message}
-                />
+                <div className="grid gap-2">
+                    <Label htmlFor="patientId">{t("form.patient")}</Label>
+                    <Controller
+                        control={control}
+                        name="patientId"
+                        render={({ field }) => (
+                            <PatientPicker
+                                id="patientId"
+                                value={field.value}
+                                options={patientOptions}
+                                disabled={disabled}
+                                onChange={field.onChange}
+                            />
+                        )}
+                    />
+                    <FieldError message={errors.patientId?.message} />
+                </div>
 
                 <div className="grid grid-cols-2 gap-3">
                     <FormSelectField
@@ -223,7 +233,10 @@ function AppointmentFormFields({
                             startTime={startTime}
                             endTime={endTime}
                             disabled={isSubmitting}
-                            onPick={slot.pickSlot}
+                            onPick={(picked) => {
+                                markSheetChanged();
+                                slot.pickSlot(picked);
+                            }}
                         />
                     )}
 
@@ -234,7 +247,10 @@ function AppointmentFormFields({
                             roomBlocked={roomBlocked}
                             showError={roomError}
                             disabled={isSubmitting}
-                            onPickRoom={(roomId) => setValue("roomId", roomId)}
+                            onPickRoom={(roomId) => {
+                                markSheetChanged();
+                                setValue("roomId", roomId);
+                            }}
                         />
                     )}
 

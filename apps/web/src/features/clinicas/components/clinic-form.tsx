@@ -115,7 +115,7 @@ export function NewClinicForm({
                 </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="salas" className="flex-1 pt-1">
+            <TabsContent value="salas" data-autosave className="flex-1 pt-1">
                 {initialData?.id && <ClinicRooms clinicId={initialData.id} rooms={initialData.rooms ?? []} />}
             </TabsContent>
 
@@ -228,7 +228,7 @@ export function NewClinicForm({
                 </form>
             </TabsContent>
 
-            <TabsContent value="psicologos" className="flex-1 flex flex-col space-y-4 pt-1">
+            <TabsContent value="psicologos" data-autosave className="flex-1 flex flex-col space-y-4 pt-1">
                 {initialData?.id && onLinkPsychologist && onUnlinkPsychologist && (
                     <div className="space-y-4">
                         <div className="flex gap-2">

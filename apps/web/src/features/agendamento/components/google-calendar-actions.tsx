@@ -74,7 +74,8 @@ export function GoogleCalendarActions() {
                         id="btn-sync-google"
                     >
                         <RefreshCw className={cn("size-4", isSyncing && "animate-spin")} />
-                        {isSyncing ? t("google.syncing") : t("google.sync")}
+                        <span className="hidden sm:inline">{isSyncing ? t("google.syncing") : t("google.sync")}</span>
+                        <span className="sm:hidden">{t("google.short")}</span>
                     </Button>
                     <DropdownMenu
                         onOpenChange={(open) => {
@@ -92,7 +93,7 @@ export function GoogleCalendarActions() {
                                 <ChevronDown className="size-4" />
                             </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="min-w-0" style={{ width: menuWidth }}>
+                        <DropdownMenuContent align="end" className="min-w-56" style={{ width: menuWidth }}>
                             {review && review.pending.length > 0 && (
                                 <DropdownMenuItem onSelect={() => setReviewOpen(true)}>
                                     <ListChecks />
@@ -140,7 +141,8 @@ export function GoogleCalendarActions() {
                 id="btn-connect-google"
             >
                 <RefreshCw className={cn("size-4", isConnecting && "animate-spin")} />
-                {t("google.connect")}
+                <span className="hidden sm:inline">{t("google.connect")}</span>
+                <span className="sm:hidden">{t("google.connectShort")}</span>
             </Button>
         );
     }

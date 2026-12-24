@@ -2,18 +2,13 @@ import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
+import { decodeCsv } from "@/utils/csv";
 import { getErrorMessage } from "@/utils/format";
 import type { CsvData, CsvField, CsvMappings } from "./types";
 
 async function readCsv(file: File): Promise<string[][]> {
     const { default: Papa } = await import("papaparse");
-    return new Promise((resolve, reject) => {
-        Papa.parse<string[]>(file, {
-            complete: (result) => resolve(result.data),
-            error: (error) => reject(error),
-            skipEmptyLines: true,
-        });
-    });
+    return Papa.parse<string[]>(decodeCsv(await file.arrayBuffer()), { skipEmptyLines: true }).data;
 }
 
 export function useCsvImport<Id extends string>(fields: readonly CsvField<Id>[]) {

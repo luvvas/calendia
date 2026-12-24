@@ -12,6 +12,7 @@ import { Loader2, User, MapPin, Users, FileSignature } from "lucide-react";
 import { formatCPF, formatPhone, formatCEP, formatRG } from "@/utils/format";
 import { useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { tabWithError, type PatientFormTab } from "../patient-form-tabs";
 import { DatePicker } from "@/components/date-picker";
 import {
     Select,
@@ -77,6 +78,7 @@ export function NewPatientForm({ onSave, onCancel, initialData }: NewPatientForm
     const { t } = useTranslation("pacientes");
     const schema = useMemo(() => createPatientSchema(t), [t]);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [activeTab, setActiveTab] = useState<PatientFormTab>("identidade");
 
     const {
         register,
@@ -161,8 +163,8 @@ export function NewPatientForm({ onSave, onCancel, initialData }: NewPatientForm
     };
 
     return (
-        <form onSubmit={handleSubmit(onSubmitForm)} className="flex flex-col h-full">
-            <Tabs defaultValue="identidade" className="flex-1 flex flex-col w-full space-y-4">
+        <form onSubmit={handleSubmit(onSubmitForm, (invalid) => setActiveTab((current) => tabWithError(invalid, current)))} className="flex flex-col h-full">
+            <Tabs value={activeTab} onValueChange={(tab) => setActiveTab(tab as PatientFormTab)} className="flex-1 flex flex-col w-full space-y-4">
                 <TabsList className="grid w-full grid-cols-4 h-auto p-1 bg-muted/50">
                     <TabsTrigger value="identidade" className="flex-col gap-1 py-2 text-[10px] xs:text-xs">
                         <User className="h-4 w-4" /> {t("form.tabIdentity")}
