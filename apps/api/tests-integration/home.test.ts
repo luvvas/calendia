@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 
 import { describe, expect, it } from "bun:test";
-import { createAppointment, createPatient, localDate, signUp, type TestUser } from "./setup/helpers";
+import { sql } from "drizzle-orm";
+import { createAppointment, createPatient, db, localDate, signUp, type TestUser } from "./setup/helpers";
 
 const dayKey = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -66,6 +67,59 @@ describe("resumo da tela de início", () => {
         expect((await summaryOf(ana)).monthIncome).toBe(100);
     });
 
+    it("junta as cobranças em aberto por paciente e tira as pagas", async () => {
+        const ana = await signUp("Ana Cobranças");
+        const bia = await signUp("Bia Cobranças");
+        const joana = await createPatient(ana, { nome: "Joana Lima", valorSessao: "150", modeloCobranca: "sessao_avulsa" });
+        const session = { status: "completed", allowScheduleConflicts: true };
+        await createAppointment(ana, joana, { ...session, date: localDate(-7) });
+        await createAppointment(ana, joana, { ...session, date: localDate(-3) });
+        await ana.caller.financial.create({ type: "income", description: "Laudo", amount: 50, date: localDate(-5), status: "pending" });
+
+        const { pendingPayments } = await summaryOf(ana);
+        expect(pendingPayments).toMatchObject({
+            total: 2,
+            chargeCount: 1,
+            toReceive: 350,
+            items: [
+                { source: "charge", patientNome: "Joana Lima", openCount: 2, amount: 300, overdueTotal: 300 },
+                { source: "transaction", description: "Laudo", amount: 50 },
+            ],
+        });
+        expect((await summaryOf(bia)).pendingPayments.total).toBe(0);
+
+        const { charges } = await ana.caller.billing.patientStatement({ patientId: joana });
+        await ana.caller.billing.registerPayment({
+            patientId: joana,
+            chargeIds: charges.map((c) => c.id),
+            paidAt: new Date(),
+            method: "pix",
+        });
+        expect((await summaryOf(ana)).pendingPayments).toMatchObject({ total: 1, toReceive: 50 });
+    });
+
+    it("separa o valor vencido do saldo do paciente mensal", async () => {
+        const ana = await signUp("Ana Mensal");
+        const joana = await createPatient(ana, { valorSessao: "150", modeloCobranca: "mensal" });
+        const session = { status: "completed", allowScheduleConflicts: true };
+        await createAppointment(ana, joana, { ...session, date: localDate(-70) });
+        await createAppointment(ana, joana, { ...session, date: localDate(0) });
+        expect((await summaryOf(ana)).pendingPayments.items).toMatchObject([
+            { source: "charge", openCount: 2, amount: 300, overdueTotal: 150 },
+        ]);
+    });
+
+    it("ignora as cobranças quando pagamentos está desligado para a psicóloga", async () => {
+        const ana = await signUp("Ana Sem Pagamentos");
+        const patientId = await createPatient(ana, { valorSessao: "150" });
+        await createAppointment(ana, patientId, { status: "completed", date: localDate(-3), allowScheduleConflicts: true });
+        await db.execute(
+            sql`insert into feature_flag_override (id, flag_key, psychologist_id, enabled)
+                values (${crypto.randomUUID()}, 'pagamentos', ${ana.id}, false)`
+        );
+        expect((await summaryOf(ana)).pendingPayments).toEqual({ total: 0, chargeCount: 0, toReceive: 0, items: [] });
+    });
+
     it("não mostra nada de outra psicóloga", async () => {
         const ana = await signUp("Ana Dona");
         const bia = await signUp("Bia Outra");
@@ -81,7 +135,7 @@ describe("resumo da tela de início", () => {
             patientCount: 0,
             monthIncome: 0,
             birthdays: empty,
-            pendingPayments: { ...empty, toReceive: 0 },
+            pendingPayments: { ...empty, chargeCount: 0, toReceive: 0 },
             unsignedRecords: empty,
         });
     });

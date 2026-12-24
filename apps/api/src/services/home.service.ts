@@ -3,6 +3,8 @@ import { db } from "../db";
 import { appointment, clinicalRecord, financialTransaction, patient } from "../db/schema";
 import { upcomingBirthday } from "../lib/birthdays";
 import { decryptField } from "../lib/encryption";
+import { billingService } from "./billing.service";
+import { featureFlagService } from "./feature-flag.service";
 
 const MAX_UPCOMING = 8;
 const MAX_PER_PANEL = 5;
@@ -57,9 +59,14 @@ async function birthdays(psychologistId: string, today: string) {
     };
 }
 
+async function openCharges(psychologistId: string) {
+    if (!(await featureFlagService.isEnabled("pagamentos", psychologistId))) return [];
+    return billingService.receivables(psychologistId);
+}
+
 async function pendingPayments(psychologistId: string) {
     const isPending = and(eq(financialTransaction.psychologistId, psychologistId), eq(financialTransaction.status, "pending"));
-    const [items, [totals]] = await Promise.all([
+    const [transactions, [totals], charges] = await Promise.all([
         db
             .select({
                 id: financialTransaction.id,
@@ -84,15 +91,32 @@ async function pendingPayments(psychologistId: string) {
             })
             .from(financialTransaction)
             .where(isPending),
+        openCharges(psychologistId),
     ]);
-    return {
-        total: totals.total,
-        toReceive: Number(totals.toReceive),
-        items: items.map((row) => ({
+    const items = [
+        ...transactions.map((row) => ({
             ...withPatientName(row),
+            source: "transaction" as const,
             description: decryptField(row.description) ?? row.description,
             amount: Number(row.amount),
         })),
+        ...charges.map((row) => ({
+            id: row.patientId,
+            source: "charge" as const,
+            type: "income" as const,
+            patientNome: row.nome,
+            amount: row.total,
+            date: row.oldestDueDate,
+            openCount: row.openCount,
+            overdueTotal: row.overdueTotal,
+        })),
+    ].sort((a, b) => a.date.getTime() - b.date.getTime());
+
+    return {
+        total: totals.total + charges.length,
+        chargeCount: charges.length,
+        toReceive: Number(totals.toReceive) + charges.reduce((total, row) => total + row.total, 0),
+        items: items.slice(0, MAX_PER_PANEL),
     };
 }
 

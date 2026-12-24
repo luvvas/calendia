@@ -101,8 +101,12 @@ export function InicioPage() {
                                 isLoading={isPending}
                             />
                             <PendingPayments
-                                payments={(summary?.pendingPayments.items ?? []).map((p) => ({ ...p, isOverdue: startOfDay(p.date) < today }))}
-                                hiddenCount={hiddenCount(summary?.pendingPayments)}
+                                payments={(summary?.pendingPayments.items ?? []).map((p) => ({
+                                    ...p,
+                                    isOverdue: p.source === "charge" ? p.overdueTotal > 0 : startOfDay(p.date) < today,
+                                }))}
+                                total={summary?.pendingPayments.total ?? 0}
+                                chargeCount={summary?.pendingPayments.chargeCount ?? 0}
                                 totalToReceive={summary?.pendingPayments.toReceive ?? 0}
                                 isLoading={isPending}
                             />
