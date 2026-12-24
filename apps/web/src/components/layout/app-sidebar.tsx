@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/sidebar";
 import { loadWith } from "@/i18n";
 import { useSession } from "@/lib/auth-client";
+import { useFeatureFlag, type FeatureFlagKey } from "@/lib/feature-flags";
 import { signOutAndReset } from "@/lib/session";
 import {
     Building2,
@@ -26,6 +27,7 @@ import {
     Home,
     DollarSign,
     FileText,
+    ListChecks,
     LogOut,
     MessageSquareDot,
     Users,
@@ -66,6 +68,13 @@ const NAV_ITEMS = [
         ready: true,
     },
     {
+        labelKey: "nav.forms",
+        url: "/formularios",
+        icon: ListChecks,
+        ready: true,
+        flag: "formularios",
+    },
+    {
         labelKey: "nav.patients",
         url: "/pacientes",
         icon: Users,
@@ -77,13 +86,15 @@ const NAV_ITEMS = [
         icon: Building2,
         ready: true,
     },
-] as const satisfies { labelKey: string; url: string; icon: LucideIcon; ready: boolean }[];
+] as const satisfies { labelKey: string; url: string; icon: LucideIcon; ready: boolean; flag?: FeatureFlagKey }[];
 
 export function AppSidebar() {
     const { t } = useTranslation();
     const location = useLocation();
     const navigate = useNavigate();
     const { data: session } = useSession();
+    const formsEnabled = useFeatureFlag("formularios");
+    const navItems = NAV_ITEMS.filter((item) => !("flag" in item) || formsEnabled);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
 
     const handleLogout = async () => {
@@ -126,7 +137,7 @@ export function AppSidebar() {
                         <SidebarGroupLabel>{t("nav.modules")}</SidebarGroupLabel>
                         <SidebarGroupContent>
                             <SidebarMenu>
-                                {NAV_ITEMS.map((item) => (
+                                {navItems.map((item) => (
                                     <SidebarMenuItem key={item.url}>
                                         <SidebarMenuButton
                                             asChild

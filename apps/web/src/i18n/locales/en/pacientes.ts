@@ -140,6 +140,7 @@ const pacientes: Catalog<Resources["pacientes"]> = {
         description: "Patient's clinical record",
         newRecord: "New record",
         tabRecords: "Clinical record",
+        tabForms: "Forms",
         tabFinances: "Finances",
         notFoundTitle: "Patient not found",
         notFoundDescription: "The patient you are looking for does not exist or has been removed.",

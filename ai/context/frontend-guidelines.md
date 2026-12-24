@@ -181,6 +181,8 @@ See the `react-best-practices` skill.
 - `PatientDetailsPage`: overview, clinical timeline, new clinical record.
 - `FinanceiroPage`: stats, charts, transaction CRUD, CSV import, monthly CSV export (`csv-export.ts`).
 - `DocumentosPage`: generic PDF library, view/download/edit/delete.
+- `FormulariosPage`: forms sent to the patient (flag `formularios`): list, archive, question editor. Sending and
+  reading answers live in the patient page tab (`patient-forms.tsx`); the patient answers in `PublicFormPage` (`/formulario/:token`).
 - `ClinicasPage`: clinic CRUD and professional linking.
 - `AuthPage`: login/register.
 

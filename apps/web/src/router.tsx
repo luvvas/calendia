@@ -30,6 +30,10 @@ const appRoutes = [
         lazy: pages.join,
     },
     {
+        path: "/formulario/:token",
+        lazy: pages.formularioPublico,
+    },
+    {
         path: "/",
         element: <AuthGuard />,
         children: [
@@ -76,6 +80,10 @@ const appRoutes = [
                     {
                         path: "documentos/:id",
                         lazy: pages.documentoDetalhes,
+                    },
+                    {
+                        path: "formularios",
+                        lazy: pages.formularios,
                     },
                     {
                         path: "pagamentos",

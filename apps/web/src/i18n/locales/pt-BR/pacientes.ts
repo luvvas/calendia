@@ -138,6 +138,7 @@ const pacientes = {
         description: "Prontuário do paciente",
         newRecord: "Novo Registro",
         tabRecords: "Prontuário",
+        tabForms: "Formulários",
         tabFinances: "Financeiro",
         notFoundTitle: "Paciente não encontrado",
         notFoundDescription: "O paciente que você está procurando não existe ou foi removido.",

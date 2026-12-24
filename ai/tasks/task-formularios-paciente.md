@@ -1,7 +1,7 @@
 # Task: Formulários enviados ao paciente
 
-Status: in progress — revisada e liberada pelo mantenedor em 24/12/2026. Entrega 1 (backend)
-em revisão; falta a entrega 2 (web). Substitui `task-instrumentos-recorrentes.md`.
+Status: review — revisada e liberada pelo mantenedor em 24/12/2026. Entrega 1 (backend): PR #119.
+Entrega 2 (web) em revisão. A flag segue desligada até a demonstração às psicólogas. Substitui `task-instrumentos-recorrentes.md`.
 
 ## Goal
 

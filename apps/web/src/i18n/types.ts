@@ -5,6 +5,7 @@ import type common from "./locales/pt-BR/common";
 import type consulta from "./locales/pt-BR/consulta";
 import type documentos from "./locales/pt-BR/documentos";
 import type financeiro from "./locales/pt-BR/financeiro";
+import type formularios from "./locales/pt-BR/formularios";
 import type inicio from "./locales/pt-BR/inicio";
 import type landing from "./locales/pt-BR/landing";
 import type pacientes from "./locales/pt-BR/pacientes";
@@ -23,6 +24,7 @@ export interface Resources {
     pacientes: typeof pacientes;
     documentos: typeof documentos;
     financeiro: typeof financeiro;
+    formularios: typeof formularios;
     clinicas: typeof clinicas;
     consulta: typeof consulta;
     landing: typeof landing;
