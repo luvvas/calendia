@@ -165,6 +165,16 @@ const pacientes: Catalog<Resources["pacientes"]> = {
         patientRequired: "El paciente es obligatorio",
         pdfRequired: "Debes seleccionar un archivo PDF.",
     },
+    accessLog: {
+        title: "Registro de accesos",
+        description: "Cuándo se abrieron la historia clínica y los documentos de este paciente en tu cuenta. El mismo elemento cuenta una vez cada 30 minutos, y volver a una pestaña que quedó abierta cuenta de nuevo. No incluye la exportación de tus datos ni documentos sin paciente vinculado.",
+        empty: "Ningún acceso registrado hasta ahora.",
+        loadError: "No se pudieron cargar los accesos.",
+        loadMore: "Cargar más",
+        deletedItem: "Elemento eliminado o movido",
+        record: "Historia clínica",
+        document: "Documento",
+    },
     timeline: {
         loading: "Cargando historia clínica...",
         datePattern: "d 'de' MMMM 'de' yyyy",

@@ -3,11 +3,12 @@ import { AppHeader } from "@/components/layout/app-header";
 import { AppSheet } from "@/components/layout/app-sheet";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AccessLog } from "./components/access-log";
 import { ClinicalRecordForm, type ClinicalRecordFormValues } from "./components/clinical-record-form";
 import { PatientTimeline } from "./components/patient-timeline";
 import { trpc } from "@/lib/trpc";
 import { uploadFileToTarget } from "@/utils/upload";
-import { ArrowLeft, ClipboardList, Plus } from "lucide-react";
+import { ArrowLeft, ClipboardList, History, Plus } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -26,6 +27,7 @@ export function PatientDetailsPage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const [isSheetOpen, setSheetOpen] = useState(false);
+    const [isAccessLogOpen, setAccessLogOpen] = useState(false);
     const [searchParams] = useSearchParams();
     const [activeTab, setActiveTab] = useState(() =>
         searchParams.get("aba") === "financeiro" ? "financeiro" : "prontuario"
@@ -108,14 +110,33 @@ export function PatientDetailsPage() {
                 icon={ClipboardList}
                 actions={
                     <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" onClick={() => navigate("/pacientes")} className="gap-2">
-                            <ArrowLeft className="w-4 h-4" /> {t("actions.back")}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate("/pacientes")}
+                            className="gap-2"
+                            aria-label={t("actions.back")}
+                        >
+                            <ArrowLeft className="w-4 h-4" />
+                            <span className="hidden sm:inline">{t("actions.back")}</span>
                         </Button>
                         {currentTab === "prontuario" ? (
-                            <Button size="sm" onClick={() => setSheetOpen(true)} className="gap-1.5">
-                                <Plus className="size-4" />
-                                {t("details.newRecord")}
-                            </Button>
+                            <>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setAccessLogOpen(true)}
+                                    className="gap-1.5"
+                                    aria-label={t("accessLog.title")}
+                                >
+                                    <History className="size-4" />
+                                    <span className="hidden sm:inline">{t("accessLog.title")}</span>
+                                </Button>
+                                <Button size="sm" onClick={() => setSheetOpen(true)} className="gap-1.5">
+                                    <Plus className="size-4" />
+                                    {t("details.newRecord")}
+                                </Button>
+                            </>
                         ) : (
                             <Suspense fallback={null}>
                                 <PatientBillingActions patientId={patient.id} onRegister={() => setIsPaying(true)} />
@@ -165,6 +186,15 @@ export function PatientDetailsPage() {
                         patientId: id!,
                     }}
                 />
+            </AppSheet>
+
+            <AppSheet
+                open={isAccessLogOpen}
+                onOpenChange={setAccessLogOpen}
+                title={t("accessLog.title")}
+                description={t("accessLog.description")}
+            >
+                <AccessLog patientId={patient.id} />
             </AppSheet>
         </div>
     );

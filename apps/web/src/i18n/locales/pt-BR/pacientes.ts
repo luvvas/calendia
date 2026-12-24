@@ -163,6 +163,16 @@ const pacientes = {
         patientRequired: "Paciente é obrigatório",
         pdfRequired: "Você precisa selecionar um arquivo PDF.",
     },
+    accessLog: {
+        title: "Registro de acessos",
+        description: "Quando o prontuário e os documentos deste paciente foram abertos na sua conta. O mesmo item conta uma vez a cada 30 minutos, e voltar a uma aba deixada aberta conta de novo. Não inclui a exportação dos seus dados nem documentos sem paciente vinculado.",
+        empty: "Nenhum acesso registrado até agora.",
+        loadError: "Não foi possível carregar os acessos.",
+        loadMore: "Carregar mais",
+        deletedItem: "Item excluído ou movido",
+        record: "Prontuário",
+        document: "Documento",
+    },
     timeline: {
         loading: "Carregando prontuário...",
         datePattern: "dd 'de' MMMM, yyyy",

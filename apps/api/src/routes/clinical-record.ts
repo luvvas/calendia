@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { router, protectedProcedure } from "../trpc/index";
+import type { Context } from "../trpc/context";
 import { clinicalRecordService } from "../services/clinical-record.service";
 import { TRPCError } from "@trpc/server";
+import { clinicalAccessLogService } from "../services/clinical-access-log.service";
 import { storageService } from "../services/storage.service";
 import { isOwnStorageKey } from "../utils/storage.utils";
 import { isSafeDocumentUrl, optionalHttpUrl } from "../utils/url.utils";
@@ -12,6 +14,16 @@ function assertStorageKeyOwnership(psychologistId: string, storageKey: string | 
     if (storageKey && !isOwnStorageKey(psychologistId, storageKey)) {
         throw new TRPCError({ code: "FORBIDDEN", message: t("notFound.file") });
     }
+}
+
+function recordOpen(session: NonNullable<Context["session"]>, record: { id: string; patientId: string }) {
+    return clinicalAccessLogService.recordOpen({
+        sessionId: session.session.id,
+        psychologistId: session.user.id,
+        patientId: record.patientId,
+        resourceType: "prontuario",
+        resourceId: record.id,
+    });
 }
 
 export const clinicalRecordRouter = router({
@@ -35,10 +47,16 @@ export const clinicalRecordRouter = router({
 
             if (record.storageKey) {
                 assertStorageKeyOwnership(ctx.session.user.id, record.storageKey);
-                return { url: await storageService.createReadUrl(record.storageKey, ctx.session.user.id) };
+                const url = await storageService.createReadUrl(record.storageKey, ctx.session.user.id);
+                await recordOpen(ctx.session, record);
+                return { url };
             }
 
-            return { url: record.fileUrl && isSafeDocumentUrl(record.fileUrl) ? record.fileUrl : null };
+            const url = record.fileUrl && isSafeDocumentUrl(record.fileUrl) ? record.fileUrl : null;
+            if (url) {
+                await recordOpen(ctx.session, record);
+            }
+            return { url };
         }),
 
     list: protectedProcedure
@@ -54,7 +72,10 @@ export const clinicalRecordRouter = router({
     getById: protectedProcedure
         .input(z.object({ id: z.string().min(1) }))
         .query(async ({ ctx, input }) => {
-            return clinicalRecordService.getById(ctx.session.user.id, input.id);
+            const record = await clinicalRecordService.getById(ctx.session.user.id, input.id);
+            if (!record) return null;
+            await recordOpen(ctx.session, record);
+            return record;
         }),
 
     create: protectedProcedure

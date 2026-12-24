@@ -31,6 +31,12 @@ test("registro de prontuário: rascunho, anexo em PDF e assinatura", async ({ pa
     expect(pdf.headers()["content-type"]).toBe("application/pdf");
     await page.getByRole("button", { name: "Voltar à Linha do Tempo" }).click();
 
+    await page.getByRole("button", { name: "Registro de acessos" }).click();
+    const accessLog = page.getByRole("dialog", { name: "Registro de acessos" });
+    await expect(accessLog.getByRole("listitem")).toHaveCount(1);
+    await expect(accessLog.getByRole("listitem")).toContainText("Evolução sessão 1");
+    await accessLog.getByRole("button", { name: "Fechar" }).click();
+
     await card.getByRole("button", { name: "Assinar" }).click();
     await expect(page.getByText("Registro finalizado e assinado!")).toBeVisible();
     await expect(card.getByText("Assinado")).toBeVisible();
