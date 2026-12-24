@@ -1,7 +1,7 @@
 import { DEFAULT_LOCALE, matchLocale, type Locale } from "./config";
 
 const STORAGE_KEY = "psy:locale:v1";
-const PATIENT_PATH = /^\/consulta\/entrar(\/|$)/;
+const PATIENT_PATH = /^\/(consulta\/entrar|formulario)(\/|$)/;
 
 interface LocaleSources {
     pathname: string;

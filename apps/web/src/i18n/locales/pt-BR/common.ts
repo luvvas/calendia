@@ -19,6 +19,7 @@ const common = {
         appointments: "Agendamento",
         financial: "Financeiro",
         documents: "Documentos",
+        forms: "Formulários",
         patients: "Pacientes",
         clinics: "Clínicas",
         comingSoon: "Em breve",

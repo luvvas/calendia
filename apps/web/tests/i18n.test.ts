@@ -60,6 +60,8 @@ describe("resolveLocale", () => {
 
     it("mantém a entrada do paciente sempre em português", () => {
         expect(resolveLocale({ pathname: "/consulta/entrar/abc", stored: "es", browser: ["en"] })).toBe("pt-BR");
+        expect(resolveLocale({ pathname: "/formulario/abc", stored: "es", browser: ["en"] })).toBe("pt-BR");
+        expect(resolveLocale({ pathname: "/formularios", stored: "en" })).toBe("en");
         expect(resolveLocale({ pathname: "/consulta/123", stored: "en" })).toBe("en");
     });
 });

@@ -47,6 +47,8 @@ export default defineConfig([
     files: TRANSLATED_FILES,
     ignores: [
       'src/features/consulta/join-page.tsx',
+      'src/features/formularios/public-page.tsx',
+      'src/features/formularios/components/public-question.tsx',
       'src/pages/legal/{privacy-policy,terms-of-use}.*.tsx',
     ],
     rules: {

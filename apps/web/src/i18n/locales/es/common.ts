@@ -21,6 +21,7 @@ const common: Catalog<Resources["common"]> = {
         appointments: "Agenda",
         financial: "Finanzas",
         documents: "Documentos",
+        forms: "Formularios",
         patients: "Pacientes",
         clinics: "Clínicas",
         comingSoon: "Próximamente",
