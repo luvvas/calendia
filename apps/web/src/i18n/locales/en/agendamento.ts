@@ -148,6 +148,7 @@ const agendamento: Catalog<Resources["agendamento"]> = {
         seriesTooLong: "A series can have at most {{max}} weeks",
     },
     reminder: {
+        withLink: "The email includes the video call link.",
         title: "Email reminder",
         description: "The patient gets an email before the session",
         noEmail: "This patient has no email on file. The reminder will not be sent.",

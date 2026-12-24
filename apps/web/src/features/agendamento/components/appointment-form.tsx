@@ -335,6 +335,9 @@ function AppointmentFormFields({
                             onMinutesBeforeChange={(v) => setValue("reminderMinutesBefore", v, { shouldDirty: true })}
                             disabled={disabled}
                         >
+                            {reminderEnabled && sessionType === "online" && !patientWithoutEmail && !initialData?.reminderSentAt && (
+                                <p className="text-xs text-muted-foreground">{t("reminder.withLink")}</p>
+                            )}
                             {showsMore && reminderEnabled && patientWithoutEmail && (
                                 <p className="text-xs text-amber-600">
                                     {t("reminder.noEmail")}

@@ -123,12 +123,12 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
         this.raise("APPOINTMENT_STATUS_CHANGED", { status: data.status, billable });
     }
 
-    public markReminderSent(data: { sentAt: Date; date: Date; startTime: string }): void {
-        this.assertReminderSendable(data);
-        this.raise("APPOINTMENT_REMINDER_SENT", data);
+    public markReminderSent({ sentAt, ...slot }: { sentAt: Date; patientId: string; date: Date; startTime: string }): void {
+        this.assertReminderSendable(slot);
+        this.raise("APPOINTMENT_REMINDER_SENT", { sentAt, date: slot.date, startTime: slot.startTime });
     }
 
-    public assertReminderSendable(data: { date: Date; startTime: string }): void {
+    public assertReminderSendable(data: { patientId: string; date: Date; startTime: string }): void {
         if (this._state.isDeleted || ["cancelled", "missed"].includes(this._state.status)) {
             throw new Error("Cannot send a reminder for a deleted, cancelled or missed appointment");
         }
@@ -140,6 +140,9 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
         }
         if (!this.isSameSlot(data.date, data.startTime)) {
             throw new Error("Appointment was rescheduled after the reminder was picked");
+        }
+        if (data.patientId !== this._state.patientId) {
+            throw new Error("Appointment patient changed after the reminder was picked");
         }
     }
 

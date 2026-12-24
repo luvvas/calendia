@@ -47,7 +47,11 @@ async function insertSession(executor: Executor, { psychologistId, appointmentId
     return { id, patientToken };
 }
 
-async function forAppointment(psychologistId: string, appointmentId: string, reopen: boolean) {
+async function forAppointment(
+    psychologistId: string,
+    appointmentId: string,
+    { reopen, onlyPatientId }: { reopen: boolean; onlyPatientId?: string }
+) {
     return db.transaction(async (tx) => {
         const [booked] = await tx
             .select({ patientId: appointment.patientId })
@@ -55,6 +59,7 @@ async function forAppointment(psychologistId: string, appointmentId: string, reo
             .where(and(eq(appointment.id, appointmentId), eq(appointment.psychologistId, psychologistId)))
             .for("update");
         const patientId = booked?.patientId ?? null;
+        if (onlyPatientId && patientId !== onlyPatientId) throw new Error("Appointment patient changed");
         const sessions = await tx
             .select({ id: videoSession.id, patientToken: videoSession.patientToken })
             .from(videoSession)
@@ -113,11 +118,11 @@ async function findByToken(patientToken: string) {
 export const videoSessionService = {
     async open(psychologistId: string, appointmentId?: string) {
         if (!appointmentId) return insertSession(db, { psychologistId, appointmentId: null, patientId: null });
-        return forAppointment(psychologistId, appointmentId, true);
+        return forAppointment(psychologistId, appointmentId, { reopen: true });
     },
 
-    async link(psychologistId: string, appointmentId: string) {
-        return forAppointment(psychologistId, appointmentId, false);
+    async link(psychologistId: string, appointmentId: string, onlyPatientId?: string) {
+        return forAppointment(psychologistId, appointmentId, { reopen: false, onlyPatientId });
     },
 
     async getById(psychologistId: string, id: string) {

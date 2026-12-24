@@ -148,6 +148,7 @@ const agendamento: Catalog<Resources["agendamento"]> = {
         seriesTooLong: "La serie puede tener como máximo {{max}} semanas",
     },
     reminder: {
+        withLink: "El correo incluye el enlace de la videollamada.",
         title: "Recordatorio por correo",
         description: "El paciente recibe un correo antes de la sesión",
         noEmail: "Este paciente no tiene correo registrado. El recordatorio no se enviará.",
