@@ -5,7 +5,6 @@ import { db } from "./index";
 import {
     user,
     financialTransaction,
-    document,
     clinic,
     clinicRoom,
     psychologistClinic,
@@ -14,12 +13,15 @@ import {
     charge,
     featureFlagOverride,
 } from "./schema";
-import { printDemoAnswers, seedDemoAnswers, seedForms } from "./seed-forms";
+import { attendanceStatement, contractFor, INTAKE_NOTES, PROGRESS_NOTES, SESSION_NOTES, TEMPLATES } from "./demo-clinical";
+import { insertDemoDocuments } from "./demo-documents";
+import { ensureDemoPatient, printDemoAnswers, seedDemoAnswers, seedForms } from "./seed-forms";
 import { encryptField } from "../lib/encryption";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { billingService } from "../services/billing.service";
 import { auth } from "../lib/auth";
 import { patientCommands } from "../cqrs/patient/patient.commands";
+import { patientQueries } from "../cqrs/patient/patient.queries";
 import { patientProjections } from "../cqrs/patient/patient.projections";
 import { appointmentCommands } from "../cqrs/appointment/appointment.commands";
 import { appointmentProjections } from "../cqrs/appointment/appointment.projections";
@@ -29,10 +31,10 @@ const PATIENTS_COUNT = 50;
 const COLLEAGUE_PATIENTS_COUNT = 12;
 const TRANSACTIONS_COUNT = 200;
 const COLLEAGUE_TRANSACTIONS_COUNT = 40;
-const DOCUMENTS_COUNT = 30;
-const CLINICAL_RECORDS_PER_PATIENT = 3;
+const PATIENTS_WITH_DOCUMENTS = 12;
+const PATIENTS_WITH_RECORDS = 20;
 const APPOINTMENT_DAYS_BACK = 14;
-const APPOINTMENT_DAYS_FORWARD = 14;
+const APPOINTMENT_DAYS_FORWARD = 30;
 const SESSION_MINUTES = 50;
 const APPOINTMENT_TYPES = ["individual", "individual", "individual", "casal", "infantil", "avaliacao"];
 
@@ -45,10 +47,8 @@ const PAYMENT_FORMS = ["pix", "cartao", "transferencia", "dinheiro"];
 const BILLING_MODELS = ["sessao_avulsa", "sessao_avulsa", "mensal"];
 const SESSION_TYPES = ["presencial", "online"];
 const ORIGEM_CONTATO = ["indicacao", "redes", "encaminhamento", "outro"];
-const DOC_TYPES = ["contrato", "atestado", "laudo", "outro"];
 const TX_INCOME_CATEGORIES = ["Sessão", "Avaliação", "Consultoria", "Supervisão"];
 const TX_EXPENSE_CATEGORIES = ["Aluguel", "Software", "Supervisão", "Material", "Marketing", "Impostos", "Outros"];
-const RECORD_CATEGORIES = ["evolucao", "anamnese", "outro"];
 
 const shift = (start: string, end: string) => ({ start, end });
 const week = (byDay: Partial<Record<number, { start: string; end: string }[]>>): WorkSchedule["days"] =>
@@ -131,6 +131,8 @@ function addMinutes(time: string, minutes: number): string {
 function generateCpf(): string {
     return faker.string.numeric(11);
 }
+
+const daysBefore = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - days);
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
@@ -350,7 +352,7 @@ async function ensureClinic(opts: {
 
 const PAID_AFTER_DAYS = 7;
 
-async function seedBilling(psychologistIds: string[], emailsById: Record<string, string>, now: Date) {
+async function seedBilling(psychologistIds: string[], emailsById: Record<string, string>, now: Date, demoPatientId: string) {
     for (const id of psychologistIds) {
         await db
             .insert(featureFlagOverride)
@@ -420,7 +422,7 @@ async function seedBilling(psychologistIds: string[], emailsById: Record<string,
     const [toWaive] = await db
         .select({ id: charge.id, psychologistId: charge.psychologistId })
         .from(charge)
-        .where(and(eq(charge.psychologistId, psychologistIds[0]), eq(charge.status, "open")))
+        .where(and(eq(charge.psychologistId, psychologistIds[0]), eq(charge.status, "open"), ne(charge.patientId, demoPatientId)))
         .limit(1);
     if (toWaive) await billingService.waiveCharge(toWaive.psychologistId, toWaive.id);
 
@@ -512,6 +514,14 @@ async function seed() {
         busyPsy.add(psyKey(psychologistId, scenarioDay, "14:00"));
     }
 
+    console.log("Creating the demo patient...");
+    const demoPatientId = await ensureDemoPatient(psychologistId, now);
+    const demoSessions = await db
+        .select({ date: appointment.date, startTime: appointment.startTime })
+        .from(appointment)
+        .where(eq(appointment.patientId, demoPatientId));
+    for (const { date, startTime } of demoSessions) busyPsy.add(psyKey(psychologistId, date, startTime));
+
     console.log(`Creating appointments from ${APPOINTMENT_DAYS_BACK} days ago to ${APPOINTMENT_DAYS_FORWARD} days ahead...`);
     const people = [
         { id: psychologistId, schedule: mainSchedule, perDay: { min: 3, max: 6 }, clinics: [shared] },
@@ -542,7 +552,7 @@ async function seed() {
                     startTime,
                     status: randomStatus(date, startTime, now),
                     room,
-                    notes: faker.datatype.boolean({ probability: 0.3 }) ? faker.lorem.sentence() : undefined,
+                    notes: faker.datatype.boolean({ probability: 0.3 }) ? faker.helpers.arrayElement(SESSION_NOTES) : undefined,
                 });
                 appointmentCount++;
                 if (room) inRoomCount++;
@@ -558,7 +568,7 @@ async function seed() {
     await seedForms([psychologistId, ...COLLEAGUES.map((c) => colleagueIds[c.key])]);
     printDemoAnswers(await seedDemoAnswers(psychologistId, now));
 
-    const billing = await seedBilling([psychologistId, ...COLLEAGUES.map((c) => colleagueIds[c.key])], emailsById, now);
+    const billing = await seedBilling([psychologistId, ...COLLEAGUES.map((c) => colleagueIds[c.key])], emailsById, now, demoPatientId);
     console.log(
         `  ✓ ${billing.backfilled} completed sessions charged, ${billing.payments} payments registered, ${billing.waived} charge waived`
     );
@@ -570,52 +580,45 @@ async function seed() {
     }
     console.log(`  ✓ main: ${mainTx.incomeCount} receitas, ${mainTx.expenseCount} despesas; ${COLLEAGUE_TRANSACTIONS_COUNT} per colleague`);
 
-    console.log(`Creating ${DOCUMENTS_COUNT} documents...`);
-    const docValues = Array.from({ length: DOCUMENTS_COUNT }, () => ({
-        id: randomUUID(),
-        psychologistId,
-        title: encryptField(faker.helpers.arrayElement([
-            "Contrato de Prestação de Serviços",
-            "Termo de Consentimento Informado",
-            "Laudo Psicológico",
-            "Atestado de Frequência",
-            "Modelo de Anamnese",
-            "Declaração de Comparecimento",
-            "Relatório de Acompanhamento",
-            "Termo de Sigilo",
-            "Contrato de Pacote",
-            "Guia de Orientação ao Paciente",
-        ])) ?? "Documento",
-        content: encryptField(""),
-        type: faker.helpers.arrayElement(DOC_TYPES),
-        isTemplate: faker.datatype.boolean({ probability: 0.4 }),
-    }));
-
-    await db.insert(document).values(docValues);
-    console.log(`  ✓ ${DOCUMENTS_COUNT} documents created`);
-
     const mainPatients = patientsByPsy[psychologistId];
-    const totalRecords = Math.min(mainPatients.length, 20) * CLINICAL_RECORDS_PER_PATIENT;
-    console.log(`Creating ~${totalRecords} clinical records (${CLINICAL_RECORDS_PER_PATIENT} per patient, first 20 patients)...`);
+    const nameOf = new Map((await patientQueries.list(psychologistId)).map(({ id, nome }) => [id, nome]));
 
-    const recordValues = mainPatients.slice(0, 20).flatMap((patientId) =>
-        Array.from({ length: CLINICAL_RECORDS_PER_PATIENT }, () => ({
-            id: randomUUID(),
-            psychologistId,
-            patientId,
-            title: encryptField(
-                faker.helpers.arrayElement(["Evolução de sessão", "Anamnese inicial", "Avaliação psicológica", "Registro de sessão"])
-            ) ?? "Registro",
-            category: faker.helpers.arrayElement(RECORD_CATEGORIES),
-            textContent: encryptField(faker.lorem.paragraphs(2)),
-            dateOfService: randomPastDate(12),
-            status: faker.helpers.weightedArrayElement([
-                { value: "finalized", weight: 6 },
-                { value: "draft", weight: 4 },
-            ]) as "finalized" | "draft",
-        }))
-    );
+    console.log("Creating documents...");
+    const documents = [
+        ...TEMPLATES.map((demo) => ({ demo, createdAt: daysBefore(now, 200), isTemplate: true })),
+        ...mainPatients.slice(0, PATIENTS_WITH_DOCUMENTS).flatMap((patientId, index) => {
+            const name = nameOf.get(patientId) ?? "";
+            const contract = { demo: contractFor(name), patientId, createdAt: daysBefore(now, 30 + index * 9) };
+            const statement = { demo: attendanceStatement(name), patientId, createdAt: daysBefore(now, 2 + index * 3) };
+            return index % 2 === 0 ? [contract, statement] : [contract];
+        }),
+    ];
+    await insertDemoDocuments(psychologistId, documents);
+    console.log(`  ✓ ${documents.length} documents created`);
 
+    console.log("Creating clinical records...");
+    const recordValues = mainPatients.slice(0, PATIENTS_WITH_RECORDS).flatMap((patientId, index) => {
+        const notes = [
+            INTAKE_NOTES[index % INTAKE_NOTES.length],
+            PROGRESS_NOTES[index % PROGRESS_NOTES.length],
+            PROGRESS_NOTES[(index + 1) % PROGRESS_NOTES.length],
+        ];
+        return notes.map(({ title, text }, step) => {
+            const dateOfService = daysBefore(now, 3 + index + (notes.length - 1 - step) * 7);
+            const isDraft = step === notes.length - 1 && index % 3 === 0;
+            return {
+                id: randomUUID(),
+                psychologistId,
+                patientId,
+                title: encryptField(title) ?? title,
+                category: "evolucao",
+                textContent: encryptField(text),
+                dateOfService,
+                status: isDraft ? "draft" : "finalized",
+                lockedAt: isDraft ? null : dateOfService,
+            };
+        });
+    });
     await db.insert(clinicalRecord).values(recordValues);
     console.log(`  ✓ ${recordValues.length} clinical records created`);
 
