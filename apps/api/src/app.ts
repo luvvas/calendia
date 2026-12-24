@@ -12,6 +12,7 @@ import { patientProjections } from "./cqrs/patient/patient.projections";
 import { appointmentProjections } from "./cqrs/appointment/appointment.projections";
 import { storageService } from "./services/storage.service";
 import { accountExportService } from "./services/account-export.service";
+import { recordIssueInput, recordIssueService } from "./services/record-issue.service";
 import { eventBus } from "./lib/cqrs";
 import { runWithLocale, t } from "./i18n";
 import { toLocale } from "./i18n/config";
@@ -73,6 +74,23 @@ export function createApp() {
             headers: {
                 "Content-Type": "application/zip",
                 "Content-Disposition": `attachment; filename="${fileName}"`,
+                "Cache-Control": "no-store",
+            },
+        });
+    });
+
+    app.post("/api/patients/:id/record-issue", async (c) => {
+        const session = await auth.api.getSession({ headers: c.req.raw.headers });
+        if (!session) return c.json({ code: "UNAUTHORIZED", message: t("auth.required") }, 401);
+        const input = recordIssueInput.safeParse(await c.req.json().catch(() => null));
+        if (!input.success) return c.json({ code: "BAD_REQUEST", message: t("recordIssue.invalid") }, 400);
+        const result = await recordIssueService.issue(session.user.id, c.req.param("id"), input.data);
+        if (result.status === "not_found") return c.json({ code: "NOT_FOUND", message: t("notFound.patient") }, 404);
+        if (result.status === "empty") return c.json({ code: "EMPTY", message: t("recordIssue.empty") }, 422);
+        return new Response(result.stream, {
+            headers: {
+                "Content-Type": "application/zip",
+                "Content-Disposition": `attachment; filename="${result.fileName}"`,
                 "Cache-Control": "no-store",
             },
         });

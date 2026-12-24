@@ -111,6 +111,7 @@ export function ClinicalRecordForm({ onSave, onCancel, patients, initialData }: 
                                     <SelectItem value="atestado">{t("recordForm.certificate")}</SelectItem>
                                     <SelectItem value="laudo">{t("recordForm.report")}</SelectItem>
                                     <SelectItem value="documento_externo">{t("recordForm.externalDocument")}</SelectItem>
+                                    <SelectItem value="teste_psicologico">{t("recordForm.testMaterial")}</SelectItem>
                                     <SelectItem value="outro">{t("recordForm.other")}</SelectItem>
                                 </SelectContent>
                             </Select>

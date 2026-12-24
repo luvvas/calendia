@@ -1,17 +1,12 @@
-import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from "fflate";
+import { strToU8 } from "fflate";
 import { documentService } from "./document.service";
 import { psychologistService } from "./psychologist.service";
 import { storageService } from "./storage.service";
 import { currentLocale, translatorFor } from "../i18n";
+import { decodePdfDataUrl, isPdfDataUrl, zipStream, type ZipFile } from "../lib/zip-stream";
 import type { Translate } from "../i18n/types";
 
-const PDF_DATA_URL_PREFIX = "data:application/pdf;base64,";
-
-type FileEntry = {
-    path: string;
-    load: () => Promise<Uint8Array | null>;
-    label: string;
-};
+type FileEntry = ZipFile & { label: string };
 
 export function slugify(value: string | null | undefined, fallback: string): string {
     const slug = (value ?? "")
@@ -29,14 +24,6 @@ function day(value: Date | string | null | undefined): string {
     if (!value) return "sem-data";
     const date = value instanceof Date ? value : new Date(value);
     return Number.isNaN(date.getTime()) ? "sem-data" : date.toISOString().slice(0, 10);
-}
-
-function decodePdfDataUrl(content: string): Uint8Array | null {
-    try {
-        return new Uint8Array(Buffer.from(content.slice(PDF_DATA_URL_PREFIX.length), "base64"));
-    } catch {
-        return null;
-    }
 }
 
 function isHttpUrl(value: string): boolean {
@@ -83,7 +70,7 @@ export const accountExportService = {
                 files.push({ path: `${dir}/${name}`, label, load: () => storageService.readObject(storageKey, psychologistId) });
                 return { ...doc, arquivo: `${dir}/${name}` };
             }
-            if (content?.startsWith(PDF_DATA_URL_PREFIX)) {
+            if (content && isPdfDataUrl(content)) {
                 files.push({ path: `${dir}/${name}`, label, load: async () => decodePdfDataUrl(content) });
                 return { ...doc, arquivo: `${dir}/${name}` };
             }
@@ -109,80 +96,31 @@ export const accountExportService = {
 
         const fileName = `calendia-export-${data.exportedAt.slice(0, 10)}.zip`;
 
-        let pullWaiter: (() => void) | null = null;
-        const waitForPull = () => new Promise<void>((resolve) => (pullWaiter = resolve));
-
-        const stream = new ReadableStream<Uint8Array>(
-            {
-                start(controller) {
-                    const zip = new Zip((err, chunk, final) => {
-                        if (err) {
-                            controller.error(err);
-                            return;
-                        }
-                        controller.enqueue(chunk);
-                        if (final) controller.close();
-                    });
-
-                    const addText = (path: string, text: string) => {
-                        const entry = new ZipDeflate(path, { level: 6 });
-                        zip.add(entry);
-                        entry.push(strToU8(text), true);
-                    };
-
-                    void (async () => {
-                        try {
-                            const missing: string[] = [];
-                            const missingPaths = new Set<string>();
-                            for (const file of files) {
-                                while ((controller.desiredSize ?? 1) <= 0) await waitForPull();
-                                const bytes = await file.load();
-                                if (!bytes) {
-                                    missing.push(file.label);
-                                    missingPaths.add(file.path);
-                                    continue;
-                                }
-                                const entry = new ZipPassThrough(file.path);
-                                zip.add(entry);
-                                entry.push(bytes, true);
-                            }
-
-                            const markMissing = <T extends object>(item: T) => {
-                                const path = (item as { arquivo?: string }).arquivo;
-                                return path && missingPaths.has(path)
-                                    ? { ...item, arquivo: undefined, arquivoIndisponivel: true }
-                                    : item;
-                            };
-
-                            addText(
-                                "dados.json",
-                                JSON.stringify(
-                                    {
-                                        ...data,
-                                        clinicalRecords: exportedRecords.map(markMissing),
-                                        documents: exportedDocuments.map(markMissing),
-                                    },
-                                    null,
-                                    2,
-                                ),
-                            );
-                            addText("LEIA-ME.txt", readme(translate, data.exportedAt, missing));
-                            zip.end();
-                        } catch (err) {
-                            console.error(
-                                `[export] Falha ao montar a exportação: ${err instanceof Error ? err.message : String(err)}`,
-                            );
-                            controller.error(err);
-                        }
-                    })();
-                },
-                pull() {
-                    const resolve = pullWaiter;
-                    pullWaiter = null;
-                    resolve?.();
-                },
+        const stream = zipStream(
+            files,
+            (missingPaths) => {
+                const markMissing = <T extends object>(item: T) => {
+                    const path = (item as { arquivo?: string }).arquivo;
+                    return path && missingPaths.has(path)
+                        ? { ...item, arquivo: undefined, arquivoIndisponivel: true }
+                        : item;
+                };
+                const missing = files.filter((file) => missingPaths.has(file.path)).map((file) => file.label);
+                const json = JSON.stringify(
+                    {
+                        ...data,
+                        clinicalRecords: exportedRecords.map(markMissing),
+                        documents: exportedDocuments.map(markMissing),
+                    },
+                    null,
+                    2,
+                );
+                return [
+                    { path: "dados.json", data: strToU8(json) },
+                    { path: "LEIA-ME.txt", data: strToU8(readme(translate, data.exportedAt, missing)) },
+                ];
             },
-            { highWaterMark: 4 },
+            "export",
         );
 
         return { stream, fileName };

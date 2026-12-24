@@ -40,6 +40,7 @@ export const documentService = {
                 category: document.category,
                 isTemplate: document.isTemplate,
                 patientId: document.patientId,
+                createdAt: document.createdAt,
                 updatedAt: document.updatedAt,
                 hasFile: sql<boolean>`(${document.storageKey} is not null or coalesce(${document.content}, '') <> '')`,
             })

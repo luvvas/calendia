@@ -282,7 +282,8 @@ Civil art. 5º, VIII, and art. 15), not the clinical-record read log planned in
 
 Table `clinical_access_log`, insert-only: `psychologist_id`, `patient_id` (both cascade),
 `resource_type` (`prontuario`, `documento`), `resource_id` (**no FK**, so the row outlives
-a deleted draft or document), `action` (`abriu`), `created_at`. It is shown to the
+a deleted draft or document), `action` (`abriu`, `emitiu`, `emissao_falhou`),
+`requester`, `requested_on`, `period_from`, `period_to` (only for issues), `created_at`. It is shown to the
 psychologist on the patient page ("Registro de acessos"); do not confuse it with
 `app_access_log`, which no procedure reads.
 
@@ -299,6 +300,25 @@ psychologist on the patient page ("Registro de acessos"); do not confuse it with
 - Stores no title or clinical content; titles are joined at read time, only while the
   item still belongs to that patient.
 - "Exportar meus dados" reads every item and is **not** recorded here; the screen says so.
+
+## Clinical Record Issue
+
+`POST /api/patients/:id/record-issue` (`record-issue.service.ts`) streams a ZIP with
+`capa-e-indice.pdf` (`lib/record-cover.ts`, pdfkit) and the original PDFs, for the patient,
+the legal guardian or a court order.
+
+- Goes in: finalized records and non-template documents of the patient, optionally limited
+  to a period (São Paulo day). Stays out: drafts and `teste_psicologico` (CFP Resolution
+  01/2009, art. 2º, V), plus items the psychologist unticks as test material (records signed
+  before the category existed cannot be recategorized). The cover says so, only for the
+  period issued.
+- The issue is written to `clinical_access_log` **before** the file is sent. Unlike an
+  opening, a failure to write it blocks the issue. If the download breaks or is cancelled,
+  an `emissao_falhou` row is added.
+- A file missing from storage is flagged on the cover instead of failing the ZIP.
+- The cover is always Portuguese. It embeds DejaVu Sans; characters without a glyph
+  (emoji) print as `[?]` and the cover says so.
+- `lib/zip-stream.ts` is shared with "Exportar meus dados".
 
 ## Event Store
 

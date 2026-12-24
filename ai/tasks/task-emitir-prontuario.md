@@ -1,7 +1,6 @@
 # Task: Emitir o prontuário completo do paciente
 
-Status: draft — validar as decisões abaixo com as psicólogas e conferir o texto oficial das
-resoluções antes de virar `ready`.
+Status: review — implementada com as recomendações abaixo; resoluções conferidas em 24/12/2026.
 
 ## Goal
 
@@ -12,19 +11,17 @@ quem emitiu e quando.
 ## Context
 
 - Pedido que chegou de fora (17/12/2026), com o artigo de uma concorrente:
-  https://hotina.app/blog/prontuario-psicologico-acesso-pacientes/. Pontos que o artigo
-  atribui às resoluções do CFP (não conferidos no texto oficial):
-  - Res. CFP 01/2009, art. 5º, II: acesso **integral** do usuário ou do representante
-    legal ao que está registrado no prontuário.
-  - Art. 4º: guarda por no mínimo 5 anos, pela psicóloga ou pela instituição.
-  - Art. 2º: material de aplicação de testes fica em pasta exclusiva da psicóloga; o
-    paciente tem direito ao resultado, não ao material.
-  - Sem prazo nem formato definidos; pedido por escrito recomendado; entrega mediada é
-    boa prática, não condição.
-  - Código de Ética (Res. CFP 10/2005), art. 1º, alíneas f e h.
-  - Textos oficiais:
-    https://site.cfp.org.br/wp-content/uploads/2009/04/resolucao2009_01.pdf e
-    https://site.cfp.org.br/wp-content/uploads/2005/07/resolucao2005_10.pdf
+  https://hotina.app/blog/prontuario-psicologico-acesso-pacientes/.
+- Conferido no texto oficial da Res. CFP 01/2009
+  (https://site.cfp.org.br/wp-content/uploads/2009/04/resolucao2009_01.pdf):
+  - Art. 5º, II: acesso **integral** do usuário ou representante legal às informações
+    registradas no prontuário.
+  - Art. 2º, V: documentos resultantes de instrumentos de avaliação psicológica ficam em
+    pasta de acesso exclusivo do psicólogo.
+  - Art. 4º, § 1º: guarda por no mínimo 5 anos.
+  - Não fixa prazo nem formato de entrega.
+- Não conferido: Código de Ética (Res. CFP 10/2005), art. 1º, alíneas f e h; o PDF oficial
+  não tem o texto extraível.
 - Hoje: cada registro de prontuário (`clinical_record`: texto ou PDF enviado, categoria,
   data do atendimento, rascunho/finalizado, versões por `parentRecordId`) e cada documento
   podem ser abertos e baixados um por um (`patient-timeline.tsx`,
@@ -32,21 +29,24 @@ quem emitiu e quando.
 - Leitura de prontuário deve entrar no log de `task-log-de-acesso-prontuario.md`; a emissão é
   um evento desse log.
 
-## Decisões em aberto (recomendação entre parênteses)
+## Decisões (24/12/2026, padrão até as psicólogas usarem)
 
-1. **Formato:** um PDF único ou um ZIP? (Recomendado: ZIP com um PDF de capa e índice
-   gerado pela Calendia mais os PDFs originais enviados, porque juntar PDFs de terceiros
-   num só é frágil.)
-2. **O que entra:** identificação do paciente, registros finalizados em ordem de data,
-   documentos emitidos. Rascunhos e versões anteriores entram? (Recomendado: só
-   finalizados, com a versão vigente; versões anteriores listadas no índice.)
-3. **Material de testes:** como marcar o que não entra (categoria própria ou marcação por
-   registro)? (Recomendado: categoria "material de teste", excluída por padrão.)
-4. **Período:** tudo ou um intervalo de datas? (Recomendado: tudo, com filtro opcional.)
-5. **Quem pediu:** registrar paciente, representante legal ou ordem judicial, e a data do
-   pedido? (Recomendado: sim, no registro da emissão, sem anexar o pedido.)
+1. **Formato:** ZIP com `capa-e-indice.pdf` e os PDFs originais.
+2. **O que entra:** identificação, registros finalizados e documentos ligados ao paciente.
+   Rascunhos ficam fora e a tela avisa quantos são. Não há versões anteriores: nada grava
+   `parentRecordId`.
+3. **Material de testes:** categoria `teste_psicologico`, sempre fora. Registro assinado antes de
+   a categoria existir pode ser desmarcado na hora de emitir. A capa diz que existe.
+4. **Período:** tudo, com filtro opcional.
+5. **Quem pediu:** paciente, representante legal ou ordem judicial, e a data do pedido.
 
-## Requirements (a confirmar)
+## Follow-ups
+
+- O formulário de Documentos não deixa escolher o paciente, então hoje quase nenhum
+  documento entra na emissão; só os registros de prontuário.
+- O formulário de registro não pergunta a data do atendimento: vale a data do cadastro.
+
+## Requirements
 
 - Botão "Emitir prontuário" na página do paciente, só para a psicóloga dona.
 - Geração no servidor, sem dado de outro paciente nem de colega de clínica.

@@ -1,6 +1,6 @@
 import { and, desc, eq, lt, or } from "drizzle-orm";
 import { db } from "../db";
-import { clinicalAccessLog, clinicalRecord, document, type ClinicalResourceType } from "../db/schema";
+import { clinicalAccessLog, clinicalRecord, document, type ClinicalResourceType, type RecordRequester } from "../db/schema";
 import { AccessThrottle } from "../lib/access-log";
 import { decryptField } from "../lib/encryption";
 
@@ -15,6 +15,17 @@ export interface OpenedResource {
     resourceType: ClinicalResourceType;
     resourceId: string;
     now?: Date;
+}
+
+export interface IssuedRecord {
+    psychologistId: string;
+    patientId: string;
+    requester: RecordRequester;
+    requestedOn: string;
+    periodFrom: string | null;
+    periodTo: string | null;
+    action: "emitiu" | "emissao_falhou";
+    now: Date;
 }
 
 export interface AccessLogCursor {
@@ -51,12 +62,26 @@ export const clinicalAccessLogService = {
         }
     },
 
+    async recordIssue({ now, ...issue }: IssuedRecord) {
+        await clinicalAccessLogService.write({
+            ...issue,
+            id: crypto.randomUUID(),
+            resourceType: "prontuario",
+            resourceId: issue.patientId,
+            createdAt: now,
+        });
+    },
+
     async list(psychologistId: string, patientId: string, cursor?: AccessLogCursor | null) {
         const rows = await db
             .select({
                 id: clinicalAccessLog.id,
                 resourceType: clinicalAccessLog.resourceType,
                 action: clinicalAccessLog.action,
+                requester: clinicalAccessLog.requester,
+                requestedOn: clinicalAccessLog.requestedOn,
+                periodFrom: clinicalAccessLog.periodFrom,
+                periodTo: clinicalAccessLog.periodTo,
                 createdAt: clinicalAccessLog.createdAt,
                 recordTitle: clinicalRecord.title,
                 documentTitle: document.title,
