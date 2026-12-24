@@ -106,7 +106,7 @@ export async function buildRecordCover(input: CoverInput): Promise<Uint8Array> {
     }
 
     heading("Índice");
-    paragraph("Registros finalizados e documentos ligados ao paciente até a data da emissão. As datas são as de registro no sistema.");
+    paragraph("Registros finalizados e documentos ligados ao paciente até a data da emissão. As datas dos registros são as do prontuário; as dos documentos, as de inclusão no sistema. Registros feitos até dezembro de 2026 podem trazer a data em que foram cadastrados, e não a do atendimento.");
     const hasUnsupported = input.items.some((item) =>
         [item.title, item.text ?? ""].some((text) => printable(text).split(UNSUPPORTED_MARK).length > text.split(UNSUPPORTED_MARK).length)
     );

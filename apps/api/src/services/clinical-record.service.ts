@@ -18,7 +18,7 @@ export const clinicalRecordService = {
             .select()
             .from(clinicalRecord)
             .where(conditions)
-            .orderBy(desc(clinicalRecord.dateOfService));
+            .orderBy(desc(clinicalRecord.dateOfService), desc(clinicalRecord.createdAt));
 
         return rows.map((r) => ({
             ...r,
@@ -45,7 +45,7 @@ export const clinicalRecordService = {
                     filters?.patientId ? eq(clinicalRecord.patientId, filters.patientId) : undefined
                 )
             )
-            .orderBy(desc(clinicalRecord.dateOfService));
+            .orderBy(desc(clinicalRecord.dateOfService), desc(clinicalRecord.createdAt));
 
         return rows.map((r) => ({ ...r, title: decryptField(r.title) ?? r.title }));
     },

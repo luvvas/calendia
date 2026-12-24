@@ -36,7 +36,7 @@ describe("document API", () => {
         });
         await expect(caller().document.update({ id: "document-1", patientId: null })).resolves.toMatchObject({
             id: "document-1",
-            patientId: undefined,
+            patientId: null,
         });
         await expect(caller().document.delete({ id: "document-1" })).resolves.toEqual({ success: true });
     });

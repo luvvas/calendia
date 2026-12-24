@@ -15,7 +15,7 @@ const pacientes = {
         tabList: "Lista",
         tabImport: "Importação",
         importCount: "Importar {{mapped}}/{{required}}",
-        deleteConfirm: 'Deseja realmente excluir o paciente "{{name}}"?',
+        deleteConfirm: 'Deseja realmente excluir o paciente "{{name}}"? O prontuário, os documentos e os arquivos dele serão apagados e não poderão ser recuperados por aqui.',
     },
     toast: {
         created: "Paciente cadastrado com sucesso!",
@@ -162,6 +162,9 @@ const pacientes = {
         patient: "Paciente Associado",
         patientPlaceholder: "Selecione um paciente",
         patientRequired: "Paciente é obrigatório",
+        date: "Data do atendimento ou do documento",
+        dateRequired: "Informe a data",
+        dateFuture: "A data não pode ser no futuro",
         pdfRequired: "Você precisa selecionar um arquivo PDF.",
     },
     issue: {
@@ -174,7 +177,7 @@ const pacientes = {
         requestedOn: "Data do pedido",
         from: "De (opcional)",
         to: "Até (opcional)",
-        periodHint: "Sem datas, entra tudo. Vale a data mostrada em cada item, que é a de registro no sistema.",
+        periodHint: "Sem datas, entra tudo. Vale a data mostrada em cada item. Registros criados antes de existir o campo de data têm o dia do cadastro.",
         itemsHint: "Desmarque só o que for material de teste psicológico. A capa avisa que ele existe.",
         periodInvalid: "A data inicial precisa ser anterior à final.",
         dateInvalid: "Informe a data do pedido, até hoje.",

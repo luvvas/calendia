@@ -1,16 +1,12 @@
 /// <reference types="bun" />
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
+import { existsSync } from "fs";
 import { sql } from "drizzle-orm";
 import { patientCommands } from "../src/cqrs/patient/patient.commands";
-import {
-    createAppointment,
-    createPatient,
-    db,
-    expectRejects,
-    expectTrpcError,
-    signUp,
-} from "./setup/helpers";
+import { eventBus } from "../src/lib/cqrs";
+import { toLocalFilePath } from "../src/utils/storage.utils";
+import { createAppointment, createPatient, db, expectRejects, expectTrpcError, signUp, uploadPdf } from "./setup/helpers";
 
 async function rows<T = Record<string, any>>(query: ReturnType<typeof sql>) {
     return (await db.execute(query)) as unknown as T[];
@@ -120,6 +116,36 @@ describe("paciente via CQRS no banco real", () => {
             sql`select count(*)::int as count from event_store where aggregate_id = ${appointmentId}`
         );
         expect(orphanEvents.count).toBeGreaterThan(0);
+    });
+
+    it("excluir paciente apaga os PDFs dele do armazenamento e mantém os dos outros", async () => {
+        const ana = await signUp();
+        const id = await createPatient(ana);
+        const other = await createPatient(ana);
+        const docFile = (await uploadPdf(ana)).target.storageKey;
+        const recordFile = (await uploadPdf(ana, "clinicalRecord")).target.storageKey;
+        const otherFile = (await uploadPdf(ana)).target.storageKey;
+        await ana.caller.document.create({ title: "Contrato", patientId: id, storageKey: docFile });
+        await ana.caller.clinicalRecord.create({ title: "Sessão", patientId: id, storageKey: recordFile });
+        await ana.caller.document.create({ title: "Do outro", patientId: other, storageKey: otherFile });
+
+        await ana.caller.patient.delete({ id });
+
+        expect([docFile, recordFile, otherFile].map((key) => existsSync(toLocalFilePath(key)))).toEqual([false, false, true]);
+    });
+
+    it("se a exclusão não chegar ao banco de leitura, os arquivos ficam", async () => {
+        const ana = await signUp();
+        const id = await createPatient(ana);
+        const key = (await uploadPdf(ana)).target.storageKey;
+        await ana.caller.document.create({ title: "Contrato", patientId: id, storageKey: key });
+        const publish = spyOn(eventBus, "publishAll").mockResolvedValueOnce(undefined);
+        try {
+            await ana.caller.patient.delete({ id });
+        } finally {
+            publish.mockRestore();
+        }
+        expect(existsSync(toLocalFilePath(key))).toBe(true);
     });
 
     it("createMany grava todos os pacientes do lote", async () => {

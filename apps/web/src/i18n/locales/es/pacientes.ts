@@ -17,7 +17,7 @@ const pacientes: Catalog<Resources["pacientes"]> = {
         tabList: "Lista",
         tabImport: "Importación",
         importCount: "Importar {{mapped}}/{{required}}",
-        deleteConfirm: '¿Seguro que quieres eliminar al paciente "{{name}}"?',
+        deleteConfirm: '¿Seguro que quieres eliminar al paciente "{{name}}"? Su historia clínica, documentos y archivos se borrarán y no se podrán recuperar desde aquí.',
     },
     toast: {
         created: "¡Paciente registrado!",
@@ -164,6 +164,9 @@ const pacientes: Catalog<Resources["pacientes"]> = {
         patient: "Paciente asociado",
         patientPlaceholder: "Selecciona un paciente",
         patientRequired: "El paciente es obligatorio",
+        date: "Fecha de la sesión o del documento",
+        dateRequired: "Indica la fecha",
+        dateFuture: "La fecha no puede ser futura",
         pdfRequired: "Debes seleccionar un archivo PDF.",
     },
     issue: {
@@ -176,7 +179,7 @@ const pacientes: Catalog<Resources["pacientes"]> = {
         requestedOn: "Fecha de la solicitud",
         from: "Desde (opcional)",
         to: "Hasta (opcional)",
-        periodHint: "Sin fechas, entra todo. Se usa la fecha que aparece en cada elemento, que es la de registro en el sistema.",
+        periodHint: "Sin fechas, entra todo. Se usa la fecha que aparece en cada elemento. Los registros creados antes de que existiera el campo de fecha tienen el día en que se cargaron.",
         itemsHint: "Desmarca solo el material de pruebas psicológicas. La portada avisa que existe.",
         periodInvalid: "La fecha inicial debe ser anterior a la final.",
         dateInvalid: "Indica la fecha de la solicitud, hasta hoy.",

@@ -147,7 +147,7 @@ export const documentService = {
             type?: string;
             category?: string;
             isTemplate?: boolean;
-            patientId?: string;
+            patientId?: string | null;
         }
     ) {
         const encryptedData = {
