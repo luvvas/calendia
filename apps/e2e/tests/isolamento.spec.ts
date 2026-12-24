@@ -6,7 +6,7 @@ test("outra psicóloga não vê pacientes nem prontuário pela interface", async
 
     const { id } = await trpc<{ id: string }>(ana.page, "patient.create", { nome: "Paciente Sigiloso" });
     await ana.page.goto("/pacientes");
-    await expect(ana.page.getByRole("cell", { name: /Paciente Sigiloso/ })).toBeVisible();
+    await expect(ana.page.getByRole("link", { name: "Paciente Sigiloso" })).toBeVisible();
 
     await bia.page.goto("/pacientes");
     await expect(bia.page.getByText("Nenhum paciente encontrado")).toBeVisible();

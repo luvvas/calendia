@@ -183,7 +183,7 @@ const landing = {
             },
             googleCalendar: {
                 question: "Existe integração com o Google Agenda?",
-                answer: "Sim, para trazer eventos do Google para a Calendia. No módulo de Agendamento você conecta sua conta Google e revisa os eventos antes de importar. A Calendia só lê a sua agenda do Google: os agendamentos criados aqui não são enviados para lá.",
+                answer: "Sim, para trazer eventos do Google para a Calendia. Na Agenda, você conecta sua conta Google e revisa os eventos antes de importar. A Calendia só lê a sua agenda do Google: os agendamentos criados aqui não são enviados para lá.",
             },
         },
     },

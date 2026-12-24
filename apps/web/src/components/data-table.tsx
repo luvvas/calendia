@@ -28,6 +28,7 @@ interface DataTableProps<T> {
     searchPlaceholder?: string;
     searchFilter: (item: T, query: string) => boolean;
     getRowKey?: (item: T) => string | number;
+    onRowClick?: (item: T) => void;
     emptyState?: {
         title: string;
         description: string;
@@ -43,6 +44,7 @@ export function DataTable<T extends { id: string | number }>({
     searchPlaceholder,
     searchFilter,
     getRowKey,
+    onRowClick,
     emptyState,
 }: DataTableProps<T>) {
     const { t } = useTranslation();
@@ -53,6 +55,13 @@ export function DataTable<T extends { id: string | number }>({
     const filteredData = data.filter((item) => searchFilter(item, deferredQuery));
 
     const isEmpty = data.length === 0;
+
+    const handleRowClick = (event: React.MouseEvent<HTMLElement>, item: T) => {
+        const target = event.target as HTMLElement;
+        if (!event.currentTarget.contains(target) || target.closest("a, button")) return;
+        if (window.getSelection()?.toString()) return;
+        onRowClick?.(item);
+    };
 
     return (
         <div className="space-y-4">
@@ -109,7 +118,11 @@ export function DataTable<T extends { id: string | number }>({
                                       </TableRow>
                                   ))
                                 : filteredData.map((item) => (
-                                      <TableRow key={getRowKey ? getRowKey(item) : item.id}>
+                                      <TableRow
+                                          key={getRowKey ? getRowKey(item) : item.id}
+                                          className={onRowClick && "cursor-pointer"}
+                                          onClick={onRowClick && ((event) => handleRowClick(event, item))}
+                                      >
                                           {columns.map((col, colIndex) => (
                                               <TableCell key={colIndex} className={col.className}>
                                                   {col.render(item)}

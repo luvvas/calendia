@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Loader2, Plus, Trash2 } from "lucide-react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { AppSheetFooter } from "@/components/layout/app-sheet";
+import { useMarkSheetChanged } from "@/components/layout/app-sheet-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,6 +32,12 @@ export function FormEditor({ initialData, isSaving, onSave, onCancel }: FormEdit
     } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: toFormValues(initialData) });
     const { fields, append, remove, move } = useFieldArray({ control, name: "questions", keyName: "key" });
     const questions = useWatch({ control, name: "questions" });
+    const markSheetChanged = useMarkSheetChanged();
+
+    const moveQuestion = (from: number, to: number) => {
+        markSheetChanged();
+        move(from, to);
+    };
 
     return (
         <form onSubmit={handleSubmit((values) => onSave(toFormInput(values)))} className="flex flex-col gap-5">
@@ -62,7 +69,7 @@ export function FormEditor({ initialData, isSaving, onSave, onCancel }: FormEdit
                                         className="size-8"
                                         title={t("editor.moveUp", { number })}
                                         disabled={index === 0}
-                                        onClick={() => move(index, index - 1)}
+                                        onClick={() => moveQuestion(index, index - 1)}
                                     >
                                         <ArrowUp className="size-3.5" />
                                     </Button>
@@ -73,7 +80,7 @@ export function FormEditor({ initialData, isSaving, onSave, onCancel }: FormEdit
                                         className="size-8"
                                         title={t("editor.moveDown", { number })}
                                         disabled={index === fields.length - 1}
-                                        onClick={() => move(index, index + 1)}
+                                        onClick={() => moveQuestion(index, index + 1)}
                                     >
                                         <ArrowDown className="size-3.5" />
                                     </Button>
@@ -84,7 +91,10 @@ export function FormEditor({ initialData, isSaving, onSave, onCancel }: FormEdit
                                         className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
                                         title={t("editor.remove", { number })}
                                         disabled={fields.length === 1}
-                                        onClick={() => remove(index)}
+                                        onClick={() => {
+                                            markSheetChanged();
+                                            remove(index);
+                                        }}
                                     >
                                         <Trash2 className="size-3.5" />
                                     </Button>
@@ -152,7 +162,10 @@ export function FormEditor({ initialData, isSaving, onSave, onCancel }: FormEdit
                     size="sm"
                     className="gap-1.5 self-start"
                     disabled={fields.length >= MAX_QUESTIONS}
-                    onClick={() => append(newQuestion())}
+                    onClick={() => {
+                        markSheetChanged();
+                        append(newQuestion());
+                    }}
                 >
                     <Plus className="size-4" />
                     {t("editor.add")}

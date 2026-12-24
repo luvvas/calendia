@@ -171,7 +171,7 @@ export function FinanceiroPage() {
                 description={t("page.description")}
                 icon={DollarSign}
                 actions={
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <DateRangePicker date={dateRange} setDate={handleDateRangeChange} />
 
                         <input

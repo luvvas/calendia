@@ -1,7 +1,9 @@
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AppSheetChangeContext } from "./app-sheet-context";
 import {
     Dialog,
     DialogClose,
@@ -30,8 +32,28 @@ export function AppSheet({
     children,
 }: AppSheetProps) {
     const { t } = useTranslation();
+    const changedRef = useRef(false);
+    const markChanged = useCallback(() => {
+        changedRef.current = true;
+    }, []);
+
+    useEffect(() => {
+        changedRef.current = false;
+    }, [open]);
+
+    const handleOpenChange = (next: boolean) => {
+        if (!next && changedRef.current && !window.confirm(t("discardChanges"))) return;
+        onOpenChange(next);
+    };
+
+    const handleFieldChange = (event: React.FormEvent<HTMLDivElement>) => {
+        const field = event.target as HTMLElement;
+        if (!event.currentTarget.contains(field) || field.closest("[data-autosave]")) return;
+        markChanged();
+    };
+
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
             <DialogContent
                 showCloseButton={false}
@@ -53,7 +75,12 @@ export function AppSheet({
                         </DialogDescription>
                     )}
                 </DialogHeader>
-                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-5 *:flex-1">{children}</div>
+                <div
+                    className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-5 *:flex-1"
+                    onChange={handleFieldChange}
+                >
+                    <AppSheetChangeContext value={markChanged}>{children}</AppSheetChangeContext>
+                </div>
             </DialogContent>
         </Dialog>
     );

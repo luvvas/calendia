@@ -3,9 +3,9 @@ import type { Catalog, Resources } from "../../types";
 const financeiro: Catalog<Resources["financeiro"]> = {
     page: {
         title: "Finanzas",
-        description: "Controla el flujo de caja, gestiona los pagos y sigue la salud financiera de tu consulta.",
-        importCsv: "Importar .csv",
-        newTransaction: "Nuevo movimiento",
+        description: "Ingresos, gastos y cobros de tu consulta.",
+        importCsv: "Importar hoja de cálculo",
+        newTransaction: "Registrar ingreso o gasto",
         editTransaction: "Editar movimiento",
         cancel: "Cancelar",
         importProgress: "Importar {{mapped}}/{{required}}",

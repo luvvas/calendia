@@ -11,6 +11,12 @@
 - Use existing shadcn/Radix UI primitives from `apps/web/src/components/ui/`.
 - Create/edit forms open in `AppSheet`, which is a centered modal dialog (same look
   as "Enviar feedback"), not a side panel; the name was kept to avoid churn.
+- `AppSheet` asks before closing (click outside, Esc or X) when a field inside it changed. Native fields and
+  Radix selects/switches inside a `<form>` are detected; custom controls that set state without a DOM event
+  call `useMarkSheetChanged()`. Areas that save on their own (clinic rooms, invites) carry `data-autosave`.
+- `AppHeader` actions wrap below the title on narrow screens; check new buttons at 390px.
+- Table rows that lead to a page use `onRowClick` in `DataTable` plus a real `Link` on the name; edit and
+  delete go in the row's "Mais opções" menu.
 - Show success/error feedback through Sonner toasts, matching nearby code.
 
 ## Design System (Calendia)
@@ -43,7 +49,7 @@ psychologist's Instagram, professional and never childish.
   terracotta icon (`text-sidebar-primary`), dark text. Text in the
   sidebar uses `text-sidebar-foreground/65`, never `text-muted-foreground` (users can
   pick a custom sidebar color in `lib/theme.ts`).
-- Personalization (profile, "Customização" tab): ready-made themes in
+- Personalization (profile, "Aparência" tab): ready-made themes in
   `lib/theme-presets.ts` fill the four colors of `themeConfig` (header, sidebar,
   buttons, table header); there is no stored theme id, the selected one is recognized by
   its colors and anything else is "personalizado". Calendia is the empty config. The

@@ -1,4 +1,5 @@
 import { AppSheetFooter } from "@/components/layout/app-sheet";
+import { useMarkSheetChanged } from "@/components/layout/app-sheet-context";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -61,6 +62,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
     const { t } = useTranslation("perfil");
     const schema = useMemo(() => createFeedbackSchema(t), [t]);
     const location = useLocation();
+    const markSheetChanged = useMarkSheetChanged();
     const [preview, setPreview] = useState<string | null>(null);
     const [isCompressing, setIsCompressing] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -94,6 +96,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
             const base64 = await compressImage(file);
             setValue("screenshotBase64", base64);
             setPreview(base64);
+            markSheetChanged();
         } catch {
             toast.error(t("feedback.imageError"));
         } finally {
@@ -140,7 +143,10 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
                         <button
                             key={c.value}
                             type="button"
-                            onClick={() => setValue("category", c.value, { shouldValidate: true })}
+                            onClick={() => {
+                                markSheetChanged();
+                                setValue("category", c.value, { shouldValidate: true });
+                            }}
                             className={cn(
                                 "rounded-lg border px-3 py-2 text-sm font-medium transition-colors text-left",
                                 selectedCategory === c.value

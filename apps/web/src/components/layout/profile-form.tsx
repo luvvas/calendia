@@ -1,3 +1,4 @@
+import { useMarkSheetChanged } from "@/components/layout/app-sheet-context";
 import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,6 +106,7 @@ export function ProfileForm({ onSuccess, onCancel }: ProfileFormProps) {
 
 function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & { profile: Profile }) {
     const { t } = useTranslation(["perfil", "common"]);
+    const markSheetChanged = useMarkSheetChanged();
     const schema = useMemo(() => createProfileSchema(t), [t]);
     const [themeConfig, setThemeConfig] = useState<ThemeConfig>(() => (profile.themeConfig ?? {}) as ThemeConfig);
     const [workSchedule, setWorkSchedule] = useState<WorkSchedule | null>(() => profile.workSchedule ?? null);
@@ -155,6 +157,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
 
     function handleThemeChange(next: ThemeConfig) {
         previewingRef.current = true;
+        markSheetChanged();
         setThemeConfig(next);
         applyTheme(next);
     }
@@ -236,7 +239,7 @@ function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & 
                         />
                     </div>
 
-                    <div className="flex items-center justify-between rounded-lg border px-3 py-2">
+                    <div data-autosave className="flex items-center justify-between rounded-lg border px-3 py-2">
                         <Label htmlFor="locale">{t("common:language.label")}</Label>
                         <LocaleSelect id="locale" />
                     </div>

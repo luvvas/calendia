@@ -38,3 +38,11 @@ export const parseStatus = (val: string): "paid" | "pending" => {
     if (v.includes("pag") || v.includes("rec") || v.includes("con") || v.includes("pai") || v.includes("done")) return "paid";
     return "pending";
 };
+
+export function decodeCsv(bytes: ArrayBuffer): string {
+    try {
+        return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+        return new TextDecoder("windows-1252").decode(bytes);
+    }
+}

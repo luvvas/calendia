@@ -12,6 +12,8 @@ export function decryptPatientSummary<T extends { nome: string | null; email: st
     };
 }
 
+const byName = new Intl.Collator("pt-BR", { sensitivity: "base" });
+
 type PatientRow = typeof patient.$inferSelect;
 
 function decryptPatient(row: PatientRow): Omit<PatientRow, "dataNascimento"> & { dataNascimento: Date | null } {
@@ -45,7 +47,7 @@ export const patientQueries = {
             .select()
             .from(patient)
             .where(eq(patient.psychologistId, psychologistId));
-        return rows.map(decryptPatient);
+        return rows.map(decryptPatient).sort((a, b) => byName.compare(a.nome ?? "", b.nome ?? ""));
     },
 
     async findById(psychologistId: string, id: string) {

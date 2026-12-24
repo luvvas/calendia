@@ -5,6 +5,7 @@ import { Calendar as CalendarIcon } from "lucide-react";
 
 import { dateFnsLocale } from "@/i18n/date-fns-locale";
 import { cn } from "@/lib/utils";
+import { useMarkSheetChanged } from "@/components/layout/app-sheet-context";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,7 @@ function parseDate(text: string): Date | undefined {
 
 export function DatePicker({ date, setDate, placeholder, className, id, disabled }: DatePickerProps) {
     const { t } = useTranslation();
+    const markSheetChanged = useMarkSheetChanged();
     const [text, setText] = useState(date ? format(date, DISPLAY_FORMAT) : "");
     const [open, setOpen] = useState(false);
 
@@ -102,6 +104,7 @@ export function DatePicker({ date, setDate, placeholder, className, id, disabled
                         defaultMonth={date}
                         onSelect={(selected) => {
                             setDate(selected);
+                            markSheetChanged();
                             setOpen(false);
                         }}
                         captionLayout="dropdown"

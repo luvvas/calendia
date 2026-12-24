@@ -22,32 +22,34 @@ test("cadastro, busca, edição e exclusão de paciente", async ({ page, psychol
 
     await expect(page.getByText("Paciente cadastrado com sucesso!")).toBeVisible();
     await expect(sheet).toBeHidden();
-    await expect(page.getByRole("cell", { name: /Joana Prado Lima/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Joana Prado Lima" })).toBeVisible();
 
     await page.locator("#btn-new-patient").click();
     await page.getByRole("dialog").getByLabel("Nome Completo *").fill("Bruno Outro");
     await page.getByRole("dialog").getByRole("button", { name: "Salvar Cadastro" }).click();
-    await expect(page.getByRole("cell", { name: /Bruno Outro/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Bruno Outro" })).toBeVisible();
 
     await page.getByPlaceholder("Buscar por nome, CPF ou e-mail...").fill("joana@");
-    await expect(page.getByRole("cell", { name: /Joana Prado Lima/ })).toBeVisible();
-    await expect(page.getByRole("cell", { name: /Bruno Outro/ })).toBeHidden();
+    await expect(page.getByRole("link", { name: "Joana Prado Lima" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Bruno Outro" })).toBeHidden();
 
     const joanaRow = page.getByRole("row", { name: /Joana Prado Lima/ });
-    await joanaRow.getByTitle("Editar").click();
+    await joanaRow.getByRole("button", { name: /Mais opções/ }).click();
+    await page.getByRole("menuitem", { name: "Editar cadastro" }).click();
     await expect(page.getByRole("dialog").getByText("Editar Paciente")).toBeVisible();
     await page.getByRole("dialog").getByLabel("Nome Completo *").fill("Joana Prado Souza");
     await page.getByRole("dialog").getByRole("button", { name: "Salvar Cadastro" }).click();
     await expect(page.getByText("Paciente atualizado com sucesso!")).toBeVisible();
 
     await page.getByPlaceholder("Buscar por nome, CPF ou e-mail...").fill("");
-    await page.getByRole("row", { name: /Joana Prado Souza/ }).getByTitle("Prontuário").click();
+    await page.getByRole("row", { name: /Joana Prado Souza/ }).getByRole("cell").nth(1).click();
     await expect(page).toHaveURL(/\/pacientes\/[^/]+$/);
     await expect(page.getByRole("heading", { name: "Joana Prado Souza" })).toBeVisible();
 
     await page.goto("/pacientes");
-    await page.getByRole("row", { name: /Joana Prado Souza/ }).getByTitle("Deletar").click();
+    await page.getByRole("row", { name: /Joana Prado Souza/ }).getByRole("button", { name: /Mais opções/ }).click();
+    await page.getByRole("menuitem", { name: "Excluir" }).click();
     await expect(page.getByText("Paciente excluído com sucesso!")).toBeVisible();
-    await expect(page.getByRole("cell", { name: /Joana Prado Souza/ })).toBeHidden();
-    await expect(page.getByRole("cell", { name: /Bruno Outro/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Joana Prado Souza" })).toBeHidden();
+    await expect(page.getByRole("link", { name: "Bruno Outro" })).toBeVisible();
 });

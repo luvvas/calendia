@@ -21,6 +21,6 @@ test("importação CSV de pacientes com mapeamento de colunas", async ({ page, p
     await expect(page.getByText("2 paciente(s) importado(s) com sucesso!")).toBeVisible();
 
     await page.getByRole("tab", { name: "Lista" }).click();
-    await expect(page.getByRole("cell", { name: /Luiza Importada/ })).toBeVisible();
-    await expect(page.getByRole("cell", { name: /Marcos Importado/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Luiza Importada" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Marcos Importado" })).toBeVisible();
 });
