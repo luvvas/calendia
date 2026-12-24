@@ -7,6 +7,10 @@ const common: Catalog<Resources["common"]> = {
     discardChanges: "¿Cerrar sin guardar? Se perderá lo que completaste.",
     reload: "Recargar",
     backToHome: "Volver al inicio",
+    experimental: {
+        label: "Experimental",
+        hint: "Función en prueba, disponible solo para algunas cuentas. Puede cambiar.",
+    },
     loadError: {
         title: "No pudimos cargar los datos.",
         retry: "Intentar de nuevo",

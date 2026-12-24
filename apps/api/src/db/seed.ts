@@ -13,8 +13,8 @@ import {
     appointment,
     charge,
     featureFlagOverride,
-    form,
 } from "./schema";
+import { printDemoAnswers, seedDemoAnswers, seedForms } from "./seed-forms";
 import { encryptField } from "../lib/encryption";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { billingService } from "../services/billing.service";
@@ -350,29 +350,6 @@ async function ensureClinic(opts: {
 
 const PAID_AFTER_DAYS = 7;
 
-async function seedForms(psychologistIds: string[]) {
-    for (const psychologistId of psychologistIds) {
-        await db
-            .insert(featureFlagOverride)
-            .values({ id: randomUUID(), flagKey: "formularios", psychologistId, enabled: true })
-            .onConflictDoUpdate({
-                target: [featureFlagOverride.flagKey, featureFlagOverride.psychologistId],
-                set: { enabled: true },
-            });
-        await db.insert(form).values({
-            id: randomUUID(),
-            psychologistId,
-            title: "Diário da semana",
-            questions: [
-                { id: "semana", type: "texto", label: "Como foi a sua semana?", required: true },
-                { id: "ansiedade", type: "escala", label: "Quanta ansiedade você sentiu?", required: true },
-                { id: "sono", type: "sim_nao", label: "Você dormiu bem?", required: false },
-                { id: "humor", type: "escolha", label: "Como está o seu humor hoje?", required: false, options: ["Bom", "Regular", "Ruim"] },
-            ],
-        });
-    }
-}
-
 async function seedBilling(psychologistIds: string[], emailsById: Record<string, string>, now: Date) {
     for (const id of psychologistIds) {
         await db
@@ -579,6 +556,7 @@ async function seed() {
     for (const spec of COLLEAGUES) emailsById[colleagueIds[spec.key]] = spec.email;
     console.log("Creating forms (flag formularios ligada para as contas do seed)...");
     await seedForms([psychologistId, ...COLLEAGUES.map((c) => colleagueIds[c.key])]);
+    printDemoAnswers(await seedDemoAnswers(psychologistId, now));
 
     const billing = await seedBilling([psychologistId, ...COLLEAGUES.map((c) => colleagueIds[c.key])], emailsById, now);
     console.log(

@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { ExperimentalBadge } from "@/components/layout/experimental-badge";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
 interface AppHeaderProps {
@@ -6,9 +7,10 @@ interface AppHeaderProps {
     description?: string;
     icon?: LucideIcon;
     actions?: React.ReactNode;
+    isExperimental?: boolean;
 }
 
-export function AppHeader({ title, description, icon: Icon, actions }: AppHeaderProps) {
+export function AppHeader({ title, description, icon: Icon, actions, isExperimental = false }: AppHeaderProps) {
     return (
         <header
             className="sticky top-0 z-10 flex min-h-16 shrink-0 items-center gap-2 border-b px-4 py-2 transition-colors duration-300"
@@ -34,7 +36,10 @@ export function AppHeader({ title, description, icon: Icon, actions }: AppHeader
                         </div>
                     )}
                     <div>
-                        <h1 className="text-sm font-semibold leading-none">{title}</h1>
+                        <div className="flex items-center gap-2">
+                            <h1 className="text-sm font-semibold leading-none">{title}</h1>
+                            {isExperimental && <ExperimentalBadge />}
+                        </div>
                         {description && (
                             <p
                                 className="mt-1.5 hidden text-xs leading-none sm:block"

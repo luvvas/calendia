@@ -57,5 +57,7 @@ Tudo a partir da raiz do repositório.
 - Banco apagado e recriado, migrations aplicadas e o resumo que o seed imprime
   (pacientes, sessões, cobranças, pagamentos).
 - Logins: `lucas@psymanager.com` / `12345678` e as colegas `ana.seed`, `bruno.seed`,
-  `carla.seed` `@psymanager.dev` / `Seed@12345` (flag `pagamentos` ligada para todas).
+  `carla.seed` `@psymanager.dev` / `Seed@12345` (flags `pagamentos` e `formularios` ligadas para todas).
+- Formulários de exemplo: o seed imprime um link para responder como paciente. Para criar só
+  eles em um banco que já existe: `bun run db:seed:formularios` (pode repetir).
 - Resultado do teste de login, ou que a API não estava rodando.
