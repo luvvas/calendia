@@ -1,13 +1,6 @@
 import type { WebSocket } from "ws";
-import { createHash } from "crypto";
-import { db } from "../db";
-import { videoSession } from "../db/schema";
-import { eq } from "drizzle-orm";
+import { videoSessionService } from "../services/video-session.service";
 import { consumeAuthToken, getOrCreateRoom, getRoom, pruneRoom } from "./rooms";
-
-function hashToken(token: string): string {
-    return createHash("sha256").update(token).digest("hex");
-}
 
 type JoinPsychologist = { type: "join"; role: "psychologist"; wsAuthToken: string };
 type JoinPatient = { type: "join"; role: "patient"; token: string };
@@ -51,18 +44,7 @@ export function handleSignaling(ws: WebSocket, sessionId: string): void {
             }
 
             if (msg.role === "patient") {
-                const [s] = await db
-                    .select()
-                    .from(videoSession)
-                    .where(eq(videoSession.id, sessionId));
-
-                const now = new Date();
-                if (
-                    !s ||
-                    s.patientToken !== hashToken(msg.token) ||
-                    s.status === "ended" ||
-                    now > new Date(s.expiresAt)
-                ) {
+                if (!(await videoSessionService.canPatientJoin(sessionId, msg.token))) {
                     ws.close(1008, "Unauthorized");
                     return;
                 }

@@ -17,6 +17,17 @@ const inicio = {
         lastStarted: "A última já começou.",
         finished: "Suas sessões de hoje já terminaram.",
     },
+    firstSteps: {
+        title: "Primeiros passos",
+        progress: "{{done}} de {{total}} prontos",
+        dismiss: "Ocultar",
+        done: "Pronto",
+        schedule: { title: "Informe seus horários de atendimento", why: "A agenda sugere horários livres e avisa quando algo fica fora deles." },
+        patient: { title: "Cadastre um paciente", why: "Basta o nome. O resto você completa depois." },
+        appointment: { title: "Agende uma sessão", why: "Se for toda semana, dá para repetir de uma vez." },
+        receipt: { title: "Preencha seus dados para recibos", why: "CPF e endereço saem no recibo que você entrega ao paciente." },
+        pix: { title: "Cadastre sua chave Pix", why: "As mensagens de cobrança já saem com o Pix copia e cola." },
+    },
     stats: {
         today: "Sessões hoje",
         week: "Sessões na semana",

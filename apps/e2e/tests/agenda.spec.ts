@@ -84,6 +84,8 @@ test("lembrete por e-mail: padrão no perfil e campo no agendamento", async ({ p
 
     await page.locator("#btn-new-appointment").click();
     let sheet = await fillAppointment(page, "Gina Sem Email", "09:00", "09:50");
+    await expect(sheet.getByText("Este paciente não tem e-mail cadastrado.")).toBeVisible();
+    await sheet.getByRole("button", { name: /^Mais opções/ }).click();
     await expect(sheet.getByRole("switch", { name: "Lembrete por e-mail" })).toBeChecked();
     await expect(sheet.getByRole("combobox", { name: "Enviar" })).toHaveText("2 horas antes");
     await expect(sheet.getByText("Este paciente não tem e-mail cadastrado.")).toBeVisible();
@@ -92,6 +94,7 @@ test("lembrete por e-mail: padrão no perfil e campo no agendamento", async ({ p
     await page.locator("#btn-new-appointment").click();
     sheet = await fillAppointment(page, "Fábio Lembrete", "14:00", "14:50");
     await expect(sheet.getByText("Este paciente não tem e-mail cadastrado.")).toHaveCount(0);
+    await sheet.getByRole("button", { name: /^Mais opções/ }).click();
     await sheet.getByRole("combobox", { name: "Enviar" }).click();
     await page.getByRole("option", { name: "24 horas antes", exact: true }).click();
     await sheet.getByRole("button", { name: "Salvar" }).click();
@@ -107,6 +110,7 @@ test("lembrete por e-mail: padrão no perfil e campo no agendamento", async ({ p
     await page.locator("#tab-day-view").click();
     await page.getByText("14:00 — 14:50").click();
     sheet = page.getByRole("dialog");
+    await sheet.getByRole("button", { name: /^Mais opções. *Lembrete por e-mail/ }).click();
     await expect(sheet.getByRole("switch", { name: "Lembrete por e-mail" })).toBeChecked();
     await sheet.getByRole("switch", { name: "Lembrete por e-mail" }).click();
     await sheet.getByRole("button", { name: "Salvar" }).click();

@@ -26,10 +26,12 @@ import {
 } from "../appointment-schema";
 import { useFeatureFlag } from "@/lib/feature-flags";
 import { useSlotAvailability } from "../hooks/use-slot-availability";
-import { defaultTimeRange, isVideoCallAvailable } from "../lib/time";
+import { defaultTimeRange, hasVideoCallEnded, isVideoCallAvailable } from "../lib/time";
 import { DateTimeFields } from "./date-time-fields";
 import { FieldError, FormSelectField } from "./form-select-field";
 import { LocationFields } from "./location-fields";
+import { MoreOptions } from "./more-options";
+import { PatientVideoLink } from "./patient-video-link";
 import { FreeSlotsPicker } from "./free-slots-picker";
 import { RoomWarning, ScheduleWarning } from "./slot-warnings";
 import { useMarkSheetChanged } from "@/components/layout/app-sheet-context";
@@ -68,9 +70,17 @@ function reminderStatus(initialData: AppointmentFormInitialData): string {
 
 function videoCallAppointmentId(initialData: AppointmentFormInitialData | undefined): string | null {
     if (!initialData?.id || initialData.sessionType !== "online" || !initialData.isMine) return null;
+    if (initialData.status === "cancelled") return null;
     if (!initialData.date || !initialData.startTime || !initialData.endTime) return null;
     const available = isVideoCallAvailable(new Date(initialData.date), initialData.startTime, initialData.endTime);
     return available ? initialData.id : null;
+}
+
+function canSharePatientLink(initialData: AppointmentFormInitialData | undefined): boolean {
+    if (!initialData?.id || !initialData.isMine || initialData.sessionType !== "online" || initialData.meetingUrl) return false;
+    if (initialData.status !== "pending" && initialData.status !== "confirmed") return false;
+    if (!initialData.date || !initialData.endTime) return false;
+    return !hasVideoCallEnded(new Date(initialData.date), initialData.endTime);
 }
 
 export function NewAppointmentForm(props: NewAppointmentFormProps) {
@@ -130,12 +140,14 @@ function AppointmentFormFields({
         defaultValues,
     });
 
-    const [reminderEnabled, reminderMinutesBefore, patientId] = useWatch({
+    const [reminderEnabled, reminderMinutesBefore, patientId, type, notes, meetingUrl] = useWatch({
         control,
-        name: ["reminderEnabled", "reminderMinutesBefore", "patientId"],
+        name: ["reminderEnabled", "reminderMinutesBefore", "patientId", "type", "notes", "meetingUrl"],
     });
-    const patientWithoutEmail =
-        !!patientId && !!patients && !patients.find((p) => p.id === patientId)?.email;
+    const patient = patients?.find((p) => p.id === patientId);
+    const savedPatient = patients?.find((p) => p.id === initialData?.patientId);
+    const patientWithoutEmail = !!patientId && !!patients && !patient?.email;
+    const [showsMore, setShowsMore] = useState(readOnly || !!initialData?.notes || !!initialData?.meetingUrl);
 
     const slot = useSlotAvailability({ control, setValue, getValues, appointmentId: initialData?.id, readOnly });
     const { startTime, endTime, status, sessionType, activeCheck, hasWarning, roomBlocked, needsRoom, slotKey } = slot;
@@ -148,6 +160,33 @@ function AppointmentFormFields({
     const disabled = isSubmitting || readOnly;
     const showsMissedHint =
         paymentsEnabled && !!initialData?.id && !readOnly && status === "missed" && initialData.status !== "missed";
+
+    const isNew = !initialData?.id;
+    const showsPatientLink = sessionType === "online" && patientId === initialData?.patientId && canSharePatientLink(initialData);
+    const moreSummary =
+        [
+            isNew && status !== "pending" && t(STATUS_OPTIONS.find((option) => option.value === status)!.labelKey),
+            type !== "individual" && t(TYPE_OPTIONS.find((option) => option.value === type)!.labelKey),
+            reminderEnabled && t("reminder.title"),
+            notes?.trim() && t("form.notes"),
+            sessionType === "online" && meetingUrl?.trim() && t("form.ownVideoLink"),
+        ]
+            .filter(Boolean)
+            .join(" · ") || t(isNew ? "form.moreOptionsHint" : "form.moreOptionsHintEdit");
+    const statusField = (
+        <FormSelectField
+            control={control}
+            name="status"
+            label={t("form.status")}
+            placeholder={t("form.status")}
+            options={STATUS_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+            disabled={disabled}
+        />
+    );
+
+    const onInvalid = (invalid: typeof errors) => {
+        if (invalid.meetingUrl) setShowsMore(true);
+    };
 
     const onSubmitForm = async (data: AppointmentFormValues) => {
         if (status !== "cancelled" && (needsRoom || roomBlocked)) {
@@ -170,7 +209,7 @@ function AppointmentFormFields({
     };
 
     return (
-        <form onSubmit={handleSubmit(onSubmitForm)} className="flex flex-col h-full space-y-4">
+        <form noValidate onSubmit={handleSubmit(onSubmitForm, onInvalid)} className="flex flex-col h-full space-y-4">
             <div className="flex-1 space-y-4">
                 <div className="grid gap-2">
                     <Label htmlFor="patientId">{t("form.patient")}</Label>
@@ -189,36 +228,6 @@ function AppointmentFormFields({
                     />
                     <FieldError message={errors.patientId?.message} />
                 </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                    <FormSelectField
-                        control={control}
-                        name="type"
-                        label={t("form.type")}
-                        placeholder={t("form.typePlaceholder")}
-                        options={TYPE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
-                        disabled={disabled}
-                    />
-                    <FormSelectField
-                        control={control}
-                        name="sessionType"
-                        label={t("form.channel")}
-                        placeholder={t("form.channelPlaceholder")}
-                        options={SESSION_TYPE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
-                        disabled={disabled}
-                    />
-                </div>
-
-                {slot.clinicsWithRooms.length > 0 && (
-                    <LocationFields
-                        control={control}
-                        sessionType={sessionType}
-                        clinics={slot.clinicsWithRooms}
-                        selectedClinic={slot.selectedClinic}
-                        disabled={disabled}
-                        onClinicChange={slot.handleClinicChange}
-                    />
-                )}
 
                 <div className="grid grid-cols-1 gap-3">
                     <DateTimeFields
@@ -275,15 +284,25 @@ function AppointmentFormFields({
 
                 <FormSelectField
                     control={control}
-                    name="status"
-                    label={t("form.status")}
-                    placeholder={t("form.status")}
-                    options={STATUS_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+                    name="sessionType"
+                    label={t("form.channel")}
+                    placeholder={t("form.channelPlaceholder")}
+                    options={SESSION_TYPE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
                     disabled={disabled}
                 />
-                {showsMissedHint && <p className="-mt-2 text-xs text-muted-foreground">{t("form.missedHint")}</p>}
 
-                {!initialData?.id && !readOnly && <RepeatFields control={control} errors={errors} disabled={disabled} />}
+                {slot.clinicsWithRooms.length > 0 && (
+                    <LocationFields
+                        control={control}
+                        sessionType={sessionType}
+                        clinics={slot.clinicsWithRooms}
+                        selectedClinic={slot.selectedClinic}
+                        disabled={disabled}
+                        onClinicChange={slot.handleClinicChange}
+                    />
+                )}
+
+                {isNew && !readOnly && <RepeatFields control={control} errors={errors} disabled={disabled} />}
 
                 {initialData?.seriesId && (
                     <p className="flex items-center gap-2 rounded-lg border p-3 text-sm text-muted-foreground">
@@ -292,62 +311,88 @@ function AppointmentFormFields({
                     </p>
                 )}
 
-                {!readOnly && (
-                    <ReminderSettings
-                        idPrefix="reminder"
-                        title={t("reminder.title")}
-                        description={t("reminder.description")}
-                        enabled={reminderEnabled}
-                        minutesBefore={reminderMinutesBefore}
-                        onEnabledChange={(v) => setValue("reminderEnabled", v, { shouldDirty: true })}
-                        onMinutesBeforeChange={(v) => setValue("reminderMinutesBefore", v, { shouldDirty: true })}
-                        disabled={disabled}
-                    >
-                        {reminderEnabled && patientWithoutEmail && (
-                            <p className="text-xs text-amber-600">
-                                {t("reminder.noEmail")}
-                            </p>
-                        )}
-                        {reminderEnabled && initialData?.reminderSentAt && (
-                            <p className="text-xs text-muted-foreground">{reminderStatus(initialData)}</p>
-                        )}
-                    </ReminderSettings>
-                )}
+                {!isNew && statusField}
+                {showsMissedHint && <p className="-mt-2 text-xs text-muted-foreground">{t("form.missedHint")}</p>}
 
-                {readOnly && initialData?.reminderEnabled && (
-                    <p className="rounded-lg border p-3 text-sm text-muted-foreground">{reminderStatus(initialData)}</p>
-                )}
-
-                <div className="grid gap-2">
-                    <Label htmlFor="notes">{t("form.notes")}</Label>
-                    <Textarea
-                        id="notes"
-                        placeholder={t("form.notesPlaceholder")}
-                        className="resize-none"
-                        rows={2}
+                <MoreOptions open={showsMore} onOpenChange={setShowsMore} summary={moreSummary}>
+                    {isNew && statusField}
+                    <FormSelectField
+                        control={control}
+                        name="type"
+                        label={t("form.type")}
+                        placeholder={t("form.typePlaceholder")}
+                        options={TYPE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
                         disabled={disabled}
-                        {...register("notes")}
                     />
-                </div>
-
-                {sessionType === "online" && (
-                    <div className="grid gap-2">
-                        <Label htmlFor="meetingUrl">{t("form.meetingUrl")}</Label>
-                        <Input
-                            id="meetingUrl"
-                            type="url"
-                            placeholder={t("form.meetingUrlPlaceholder")}
+                    {!readOnly && (
+                        <ReminderSettings
+                            idPrefix="reminder"
+                            title={t("reminder.title")}
+                            description={t("reminder.description")}
+                            enabled={reminderEnabled}
+                            minutesBefore={reminderMinutesBefore}
+                            onEnabledChange={(v) => setValue("reminderEnabled", v, { shouldDirty: true })}
+                            onMinutesBeforeChange={(v) => setValue("reminderMinutesBefore", v, { shouldDirty: true })}
                             disabled={disabled}
-                            {...register("meetingUrl")}
+                        >
+                            {showsMore && reminderEnabled && patientWithoutEmail && (
+                                <p className="text-xs text-amber-600">
+                                    {t("reminder.noEmail")}
+                                </p>
+                            )}
+                            {reminderEnabled && initialData?.reminderSentAt && (
+                                <p className="text-xs text-muted-foreground">{reminderStatus(initialData)}</p>
+                            )}
+                        </ReminderSettings>
+                    )}
+
+                    {readOnly && initialData?.reminderEnabled && (
+                        <p className="rounded-lg border p-3 text-sm text-muted-foreground">{reminderStatus(initialData)}</p>
+                    )}
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="notes">{t("form.notes")}</Label>
+                        <Textarea
+                            id="notes"
+                            placeholder={t("form.notesPlaceholder")}
+                            className="resize-none"
+                            rows={2}
+                            disabled={disabled}
+                            {...register("notes")}
                         />
-                        <FieldError message={errors.meetingUrl?.message} />
-                        <p className="text-xs text-muted-foreground">
-                            {t("form.meetingUrlHint")}
-                        </p>
                     </div>
+
+                    {sessionType === "online" && (
+                        <div className="grid gap-2">
+                            <Label htmlFor="meetingUrl">{t("form.meetingUrl")}</Label>
+                            <Input
+                                id="meetingUrl"
+                                type="url"
+                                placeholder={t("form.meetingUrlPlaceholder")}
+                                disabled={disabled}
+                                {...register("meetingUrl")}
+                            />
+                            <FieldError message={errors.meetingUrl?.message} />
+                            <p className="text-xs text-muted-foreground">
+                                {t("form.meetingUrlHint")}
+                            </p>
+                        </div>
+                    )}
+                </MoreOptions>
+                {!showsMore && reminderEnabled && patientWithoutEmail && (
+                    <p className="text-xs text-amber-600">{t("reminder.noEmail")}</p>
                 )}
             </div>
 
+            {showsPatientLink && initialData?.id && initialData.date && initialData.startTime && (
+                <PatientVideoLink
+                    appointmentId={initialData.id}
+                    patientName={savedPatient?.nome ?? ""}
+                    patientPhone={savedPatient?.telefone}
+                    date={new Date(initialData.date)}
+                    startTime={initialData.startTime}
+                />
+            )}
             {videoAppointmentId && (
                 <VideoCallButton appointmentId={videoAppointmentId} meetingUrl={initialData?.meetingUrl} />
             )}

@@ -8,6 +8,7 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useSession } from "@/lib/auth-client";
 import { STATUS_FROM_API } from "@/features/agendamento/types";
 import { dayKey } from "@/features/agendamento/lib/dates";
+import { FirstSteps } from "./components/first-steps";
 import { StatsCards } from "./components/stats-cards";
 import { WelcomeBanner } from "./components/welcome-banner";
 import { UpcomingSessions } from "./components/upcoming-sessions";
@@ -77,6 +78,8 @@ export function InicioPage() {
                     <LoadError onRetry={() => void refetch()} />
                 ) : (
                     <>
+                        {summary && <FirstSteps patientCount={summary.patientCount} hasAppointments={summary.hasAppointments} />}
+
                         <StatsCards
                             sessionsToday={(week ?? []).filter((s) => s.dayKey === todayKey).length}
                             sessionsWeek={week?.length ?? 0}

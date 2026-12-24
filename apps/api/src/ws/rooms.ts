@@ -42,6 +42,10 @@ export function getOrCreateRoom(sessionId: string): Room {
     return getOrCreate(sessionId);
 }
 
+export function evictPatient(sessionId: string): void {
+    rooms.get(sessionId)?.patient?.close(1000, "Ended");
+}
+
 export function pruneRoom(sessionId: string): void {
     const room = rooms.get(sessionId);
     if (room && !room.psychologist && !room.patient && room.pendingAuthTokens.size === 0) {

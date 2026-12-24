@@ -26,6 +26,7 @@ const CHANNEL_LABEL = "consulta";
 const KEEPALIVE_MS = 25_000;
 const BYE_FLUSH_MS = 500;
 const PEER_LEFT_GRACE_MS = 10_000;
+const ICE_MAX_AGE_MS = 60 * 60 * 1000;
 
 export type ScreenShareResult = "started" | "browser-tab" | "unavailable";
 export type ScreenSurface = "window" | "monitor";
@@ -50,6 +51,7 @@ interface Options {
     role: "psychologist" | "patient";
     joinToken: string;
     iceServers?: RTCIceServer[] | null;
+    fetchIceServers?: () => Promise<RTCIceServer[] | undefined>;
 }
 
 const DEFAULT_ICE: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
@@ -63,7 +65,7 @@ function getWsUrl(sessionId: string): string {
     return `${WS_BASE.replace(/^http/, "ws")}/ws/signaling/${sessionId}`;
 }
 
-export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServersOption }: Options) {
+export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServersOption, fetchIceServers }: Options) {
     const { t } = useTranslation("consulta");
     const iceServers = iceServersOption ?? DEFAULT_ICE;
     const [localStream, setLocalStream] = useState<MediaStream | null>(null);
@@ -169,8 +171,16 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         closeChannel();
         releasePeer();
         setRemoteStream(null);
-        updateStatus(role === "psychologist" ? "waiting" : "ended");
-    }, [role, stopScreenTrack, closeChannel, releasePeer]);
+        if (role === "psychologist") {
+            updateStatus("waiting");
+            return;
+        }
+        const ws = wsRef.current;
+        wsRef.current = null;
+        ws?.close();
+        stopLocalTracks();
+        updateStatus("ended");
+    }, [role, stopScreenTrack, stopLocalTracks, closeChannel, releasePeer]);
 
     const attachChannel = useCallback((channel: RTCDataChannel) => {
         channelRef.current = channel;
@@ -206,7 +216,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         updateStatus("ended");
     }, [sayBye, stopLocalTracks, closeChannel, releasePeer]);
 
-    const startCall = useCallback(async () => {
+    const startCall = useCallback(async (freshIceServers?: RTCIceServer[]) => {
         const current = statusRef.current;
         if (current === "connecting" || current === "waiting" || current === "active") return;
         closeChannel();
@@ -231,8 +241,11 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         localStreamRef.current = stream;
         setLocalStream(stream);
 
+        let currentIce = freshIceServers ?? iceServers;
+        let iceFetchedAt = Date.now();
+
         const createPeer = () => {
-            const peer = new RTCPeerConnection({ iceServers });
+            const peer = new RTCPeerConnection({ iceServers: currentIce });
             pcRef.current = peer;
 
             const media = localStreamRef.current ?? stream;
@@ -297,6 +310,15 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
             pc = createPeer();
         };
 
+        const refreshIce = async () => {
+            if (!fetchIceServers || Date.now() - iceFetchedAt < ICE_MAX_AGE_MS) return;
+            const fresh = await fetchIceServers();
+            if (!fresh) return;
+            currentIce = fresh;
+            iceFetchedAt = Date.now();
+            pc.setConfiguration({ iceServers: fresh });
+        };
+
         const ws = new WebSocket(getWsUrl(sessionId));
         wsRef.current = ws;
 
@@ -331,6 +353,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
 
             if (msg.type === "offer" && role === "patient") {
                 if (remoteDescriptionSet.current || pcRef.current !== pc) await replacePeer();
+                await refreshIce();
                 await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp as RTCSessionDescriptionInit));
                 remoteDescriptionSet.current = true;
                 for (const c of iceCandidateQueue.current) {
@@ -416,6 +439,7 @@ export function useWebRtcCall({ sessionId, role, joinToken, iceServers: iceServe
         role,
         joinToken,
         iceServers,
+        fetchIceServers,
         sendWs,
         isPeerAlive,
         handlePeerBye,

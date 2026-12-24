@@ -19,6 +19,17 @@ const inicio: Catalog<Resources["inicio"]> = {
         lastStarted: "The last one has already started.",
         finished: "Your sessions for today are over.",
     },
+    firstSteps: {
+        title: "First steps",
+        progress: "{{done}} of {{total}} done",
+        dismiss: "Hide",
+        done: "Done",
+        schedule: { title: "Set your working hours", why: "The calendar suggests free times and warns you when something falls outside them." },
+        patient: { title: "Add a patient", why: "The name is enough. You can fill in the rest later." },
+        appointment: { title: "Schedule a session", why: "If it happens every week, you can repeat it in one go." },
+        receipt: { title: "Fill in your receipt details", why: "Your CPF and address appear on the receipt you give the patient." },
+        pix: { title: "Add your Pix key", why: "Charge messages already include the Pix copy-and-paste code." },
+    },
     stats: {
         today: "Sessions today",
         week: "Sessions this week",

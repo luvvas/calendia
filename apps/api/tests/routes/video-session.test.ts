@@ -19,7 +19,7 @@ describe("video session API", () => {
             patientJoinUrl: "http://localhost:5173/consulta/entrar/patient-token",
             wsAuthToken: "ws-auth-token",
         });
-        expect(videoSessionService.create).toHaveBeenCalledWith(USER_ID, "appointment-1");
+        expect(videoSessionService.open).toHaveBeenCalledWith(USER_ID, "appointment-1");
         expect(createAuthToken).toHaveBeenCalledWith("video-1");
 
         const fetched = await caller().videoSession.get({ id: "video-1" });

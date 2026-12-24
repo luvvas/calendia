@@ -224,3 +224,25 @@ test("teleconsulta: a queda da sinalização no meio da chamada não encerra a c
     await expect(page.getByText("Chamada encerrada")).toBeHidden();
     await patientContext.close();
 });
+
+test("depois de encerrar, reiniciar a chamada não religa a câmera do paciente sozinha", async ({ page, browser, psychologist }) => {
+    skipNearMidnight();
+    const { patient, patientContext, joinUrl } = await openCall(page, browser, "Rita Reinício");
+
+    await page.getByRole("button", { name: "Encerrar" }).click();
+    await expect(page).toHaveURL(/\/agendamento$/);
+    await expect(patient.getByText("Chamada encerrada")).toBeVisible();
+
+    await page.locator("#tab-day-view").click();
+    await page.getByText("Rita Reinício").first().click();
+    await page.getByRole("dialog").getByRole("button", { name: /videochamada/i }).click();
+    await expect(page.getByText("Aguardando conexão...")).toBeVisible();
+    await page.waitForTimeout(1500);
+    await expect(page.getByText("Aguardando conexão...")).toBeVisible();
+    await expect(patient.getByText("Chamada encerrada")).toBeVisible();
+
+    await patient.goto(joinUrl);
+    await patient.getByRole("button", { name: "Entrar na consulta" }).click();
+    await expect(page.getByText("Aguardando conexão...")).toBeHidden({ timeout: 20_000 });
+    await patientContext.close();
+});

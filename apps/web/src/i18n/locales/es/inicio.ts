@@ -19,6 +19,17 @@ const inicio: Catalog<Resources["inicio"]> = {
         lastStarted: "La última ya comenzó.",
         finished: "Tus sesiones de hoy ya terminaron.",
     },
+    firstSteps: {
+        title: "Primeros pasos",
+        progress: "{{done}} de {{total}} listos",
+        dismiss: "Ocultar",
+        done: "Listo",
+        schedule: { title: "Indica tus horarios de atención", why: "La agenda sugiere horarios libres y avisa cuando algo queda fuera de ellos." },
+        patient: { title: "Registra un paciente", why: "Basta con el nombre. Lo demás lo completas después." },
+        appointment: { title: "Agenda una sesión", why: "Si es todas las semanas, puedes repetirla de una vez." },
+        receipt: { title: "Completa tus datos para recibos", why: "El CPF y la dirección aparecen en el recibo que entregas al paciente." },
+        pix: { title: "Registra tu clave Pix", why: "Los mensajes de cobro ya incluyen el código Pix para copiar y pegar." },
+    },
     stats: {
         today: "Sesiones hoy",
         week: "Sesiones esta semana",

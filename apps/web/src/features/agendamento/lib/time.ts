@@ -33,10 +33,14 @@ export function hasStarted(date: Date, startTime: string, now = new Date()): boo
     return now >= atTime(date, startTime, 0);
 }
 
+export function hasVideoCallEnded(date: Date, endTime: string, now = new Date()): boolean {
+    return now > atTime(date, endTime, VIDEO_CALL_MARGIN_MINUTES);
+}
+
 export function isVideoCallAvailable(date: Date, startTime: string, endTime: string): boolean {
     const now = new Date();
     return (
         now >= atTime(date, startTime, -VIDEO_CALL_MARGIN_MINUTES) &&
-        now <= atTime(date, endTime, VIDEO_CALL_MARGIN_MINUTES)
+        !hasVideoCallEnded(date, endTime, now)
     );
 }
