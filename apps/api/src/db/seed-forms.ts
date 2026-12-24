@@ -14,7 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const WAITING_FORM = "antes-da-sessao";
 const EXPIRED_FORM = "sono";
 
-const MAIN_EMAIL = process.env.SEED_USER_EMAIL || "lucas@psymanager.com";
+const MAIN_EMAIL = process.env.SEED_USER_EMAIL || "lucas@calendia.com";
 const COLLEAGUE_EMAILS = "%.seed@psymanager.dev";
 
 const formIdOf = (psychologistId: string, key: string) => `seed-form-${key}-${psychologistId}`;

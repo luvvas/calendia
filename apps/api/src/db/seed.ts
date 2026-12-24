@@ -206,7 +206,7 @@ function randomStatus(date: Date, startTime: string, now: Date): string {
 
 const MAIN_USER = {
     name: process.env.SEED_USER_NAME || "Lucas Machado",
-    email: process.env.SEED_USER_EMAIL || "lucas@psymanager.com",
+    email: process.env.SEED_USER_EMAIL || "lucas@calendia.com",
     password: process.env.SEED_USER_PASSWORD || "12345678",
 };
 
