@@ -8,7 +8,7 @@ com o envio pelo Resend (`task-envio-de-email.md`).
 O paciente recebe um e-mail antes da sessão (antecedência escolhida pela psicóloga), sem ela
 fazer nada. O agendador criado aqui é a base para os lembretes por WhatsApp
 (`task-cobranca-automatica-whatsapp.md`) e para o envio recorrente de instrumentos
-(`task-instrumentos-recorrentes.md`).
+(`task-formularios-paciente.md`).
 
 ## Context
 

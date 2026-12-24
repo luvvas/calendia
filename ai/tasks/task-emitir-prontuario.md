@@ -29,7 +29,7 @@ quem emitiu e quando.
   data do atendimento, rascunho/finalizado, versões por `parentRecordId`) e cada documento
   podem ser abertos e baixados um por um (`patient-timeline.tsx`,
   `apps/api/src/routes/clinical-record.ts`). Não existe emissão consolidada.
-- Leitura de prontuário deve entrar no log de `task-2fa-e-log-de-acesso.md`; a emissão é
+- Leitura de prontuário deve entrar no log de `task-log-de-acesso-prontuario.md`; a emissão é
   um evento desse log.
 
 ## Decisões em aberto (recomendação entre parênteses)
