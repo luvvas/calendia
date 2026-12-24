@@ -10,6 +10,8 @@ import { isSafeDocumentUrl, optionalHttpUrl } from "../utils/url.utils";
 import { assertAppointmentOwnership } from "../lib/ownership";
 import { t } from "../i18n";
 
+const MAX_RECORD_TEXT = 100_000;
+
 function assertStorageKeyOwnership(psychologistId: string, storageKey: string | null | undefined) {
     if (storageKey && !isOwnStorageKey(psychologistId, storageKey)) {
         throw new TRPCError({ code: "FORBIDDEN", message: t("notFound.file") });
@@ -84,7 +86,7 @@ export const clinicalRecordRouter = router({
                 title: z.string().min(1),
                 patientId: z.string().min(1),
                 category: z.string().optional(),
-                textContent: z.string().optional(),
+                textContent: z.string().max(MAX_RECORD_TEXT).optional(),
                 fileUrl: optionalHttpUrl,
                 storageKey: z.string().optional(),
                 fileName: z.string().optional(),
@@ -110,13 +112,14 @@ export const clinicalRecordRouter = router({
                 id: z.string().min(1),
                 title: z.string().optional(),
                 category: z.string().optional(),
-                textContent: z.string().optional(),
+                textContent: z.string().max(MAX_RECORD_TEXT).optional(),
                 fileUrl: optionalHttpUrl,
                 storageKey: z.string().optional(),
                 fileName: z.string().optional(),
                 mimeType: z.string().optional(),
                 fileSize: z.number().int().positive().optional(),
                 dateOfService: z.date().optional(),
+                removeFile: z.boolean().optional(),
             })
         )
         .mutation(async ({ ctx, input }) => {
@@ -125,6 +128,7 @@ export const clinicalRecordRouter = router({
             try {
                 return await clinicalRecordService.update(ctx.session.user.id, id, data);
             } catch (err: any) {
+                if (err instanceof TRPCError) throw err;
                 throw new TRPCError({
                     code: "FORBIDDEN",
                     message: err.message,
@@ -138,6 +142,7 @@ export const clinicalRecordRouter = router({
             try {
                 return await clinicalRecordService.finalize(ctx.session.user.id, input.id);
             } catch (err: any) {
+                if (err instanceof TRPCError) throw err;
                 throw new TRPCError({
                     code: "NOT_FOUND",
                     message: err.message,
@@ -151,6 +156,7 @@ export const clinicalRecordRouter = router({
             try {
                 return await clinicalRecordService.delete(ctx.session.user.id, input.id);
             } catch (err: any) {
+                if (err instanceof TRPCError) throw err;
                 throw new TRPCError({
                     code: "FORBIDDEN",
                     message: err.message,

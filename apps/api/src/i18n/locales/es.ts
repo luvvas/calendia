@@ -93,6 +93,9 @@ const es: Catalog = {
     record: {
         finalizedUpdate: "Los registros finalizados no se pueden modificar.",
         finalizedDelete: "Los registros finalizados no se pueden eliminar.",
+        emptyFinalize: "Escribe el texto o adjunta un PDF antes de firmar.",
+        fileDeleteFailed: "No se pudo borrar el PDF en este momento, así que no se cambió nada. Inténtalo de nuevo.",
+        unreadable: "No se pudo leer este registro. Para no perder el contenido, no se puede editar ni firmar. Contacta con soporte.",
     },
     email: {
         greeting: "¡Hola!",

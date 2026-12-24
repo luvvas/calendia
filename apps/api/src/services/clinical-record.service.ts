@@ -1,10 +1,50 @@
 import { db } from "../db";
 import { clinicalRecord, patient } from "../db/schema";
+import { TRPCError } from "@trpc/server";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
-import { encryptField, decryptField } from "../lib/encryption";
-import { storageService } from "./storage.service";
+import { encryptField, decryptField, isCiphertext } from "../lib/encryption";
+import { deleteReplacedFile, deleteUnusedFile, type Transaction } from "./replaced-file";
 import { t } from "../i18n";
+
+const NO_FILE = { fileUrl: null, storageKey: null, fileName: null, mimeType: null, fileSize: null };
+
+const ownedRecord = (psychologistId: string, id: string) =>
+    and(eq(clinicalRecord.id, id), eq(clinicalRecord.psychologistId, psychologistId));
+
+const isUnreadable = (...stored: (string | null)[]) =>
+    stored.some((value) => !!value && isCiphertext(value) && decryptField(value) === value);
+
+function assertReadable(record: { title: string; textContent: string | null }) {
+    if (isUnreadable(record.title, record.textContent)) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: t("record.unreadable") });
+    }
+}
+
+async function deleteRecordFile(tx: Transaction, psychologistId: string, storageKey: string) {
+    try {
+        await deleteUnusedFile(tx, psychologistId, storageKey);
+    } catch (cause) {
+        console.error(`[prontuario] O arquivo não foi apagado do armazenamento: ${storageKey}`, cause);
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: t("record.fileDeleteFailed"), cause });
+    }
+}
+
+async function lockRecord(tx: Transaction, psychologistId: string, id: string) {
+    const [record] = await tx
+        .select({
+            status: clinicalRecord.status,
+            title: clinicalRecord.title,
+            storageKey: clinicalRecord.storageKey,
+            fileUrl: clinicalRecord.fileUrl,
+            textContent: clinicalRecord.textContent,
+        })
+        .from(clinicalRecord)
+        .where(ownedRecord(psychologistId, id))
+        .for("update");
+    if (!record) throw new Error(t("notFound.record"));
+    return record;
+}
 
 export const clinicalRecordService = {
     async list(psychologistId: string, filters?: { patientId?: string }) {
@@ -36,6 +76,7 @@ export const clinicalRecordService = {
                 patientId: clinicalRecord.patientId,
                 status: clinicalRecord.status,
                 dateOfService: clinicalRecord.dateOfService,
+                hasText: sql<boolean>`(coalesce(${clinicalRecord.textContent}, '') <> '')`,
                 hasFile: sql<boolean>`(${clinicalRecord.storageKey} is not null or coalesce(${clinicalRecord.fileUrl}, '') <> '')`,
             })
             .from(clinicalRecord)
@@ -61,6 +102,7 @@ export const clinicalRecordService = {
             ...record,
             title: decryptField(record.title) ?? record.title,
             textContent: decryptField(record.textContent),
+            isUnreadable: isUnreadable(record.title, record.textContent),
         };
     },
 
@@ -114,7 +156,7 @@ export const clinicalRecordService = {
     async update(
         psychologistId: string,
         id: string,
-        data: {
+        { removeFile, ...data }: {
             title?: string;
             category?: string;
             textContent?: string;
@@ -124,70 +166,62 @@ export const clinicalRecordService = {
             mimeType?: string;
             fileSize?: number;
             dateOfService?: Date;
+            removeFile?: boolean;
         }
     ) {
-        const [record] = await db
-            .select({ status: clinicalRecord.status })
-            .from(clinicalRecord)
-            .where(and(eq(clinicalRecord.id, id), eq(clinicalRecord.psychologistId, psychologistId)));
+        const previousKey = await db.transaction(async (tx) => {
+            const record = await lockRecord(tx, psychologistId, id);
+            if (record.status === "finalized") throw new Error(t("record.finalizedUpdate"));
+            assertReadable(record);
 
-        if (!record) throw new Error(t("notFound.record"));
-        if (record.status === "finalized") throw new Error(t("record.finalizedUpdate"));
+            await tx
+                .update(clinicalRecord)
+                .set({
+                    ...data,
+                    ...(data.title !== undefined && { title: encryptField(data.title) ?? data.title }),
+                    ...(data.textContent !== undefined && { textContent: encryptField(data.textContent) }),
+                    ...(data.storageKey && { fileUrl: null }),
+                    ...(removeFile && !data.storageKey && NO_FILE),
+                    updatedAt: new Date(),
+                })
+                .where(ownedRecord(psychologistId, id));
+            if (removeFile && !data.storageKey && record.storageKey) {
+                await deleteRecordFile(tx, psychologistId, record.storageKey);
+            }
+            return record.storageKey;
+        });
 
-        const encryptedData = {
-            ...data,
-            ...(data.title !== undefined && { title: encryptField(data.title) ?? data.title }),
-            ...(data.textContent !== undefined && { textContent: encryptField(data.textContent) }),
-        };
-        await db
-            .update(clinicalRecord)
-            .set({
-                ...encryptedData,
-                updatedAt: new Date(),
-            })
-            .where(and(eq(clinicalRecord.id, id), eq(clinicalRecord.psychologistId, psychologistId)));
-        
+        if (previousKey && data.storageKey && data.storageKey !== previousKey) {
+            await deleteReplacedFile(psychologistId, previousKey, data.storageKey);
+        }
         return { success: true };
     },
 
     async finalize(psychologistId: string, id: string) {
-        const [record] = await db
-            .select({ status: clinicalRecord.status })
-            .from(clinicalRecord)
-            .where(and(eq(clinicalRecord.id, id), eq(clinicalRecord.psychologistId, psychologistId)));
+        await db.transaction(async (tx) => {
+            const record = await lockRecord(tx, psychologistId, id);
+            if (record.status === "finalized") return;
+            assertReadable(record);
+            if (!record.storageKey && !record.fileUrl && !decryptField(record.textContent)?.trim()) {
+                throw new TRPCError({ code: "BAD_REQUEST", message: t("record.emptyFinalize") });
+            }
 
-        if (!record) throw new Error(t("notFound.record"));
-        if (record.status === "finalized") return { success: true };
-
-        await db
-            .update(clinicalRecord)
-            .set({
-                status: "finalized",
-                lockedAt: new Date(),
-                updatedAt: new Date(),
-            })
-            .where(and(eq(clinicalRecord.id, id), eq(clinicalRecord.psychologistId, psychologistId)));
-
+            const now = new Date();
+            await tx
+                .update(clinicalRecord)
+                .set({ status: "finalized", lockedAt: now, updatedAt: now })
+                .where(ownedRecord(psychologistId, id));
+        });
         return { success: true };
     },
 
     async delete(psychologistId: string, id: string) {
-        const [record] = await db
-            .select({ status: clinicalRecord.status, storageKey: clinicalRecord.storageKey })
-            .from(clinicalRecord)
-            .where(and(eq(clinicalRecord.id, id), eq(clinicalRecord.psychologistId, psychologistId)));
-
-        if (!record) throw new Error(t("notFound.record"));
-        if (record.status === "finalized") throw new Error(t("record.finalizedDelete"));
-
-        await db
-            .delete(clinicalRecord)
-            .where(and(eq(clinicalRecord.id, id), eq(clinicalRecord.psychologistId, psychologistId)));
-
-        if (record.storageKey) {
-            await storageService.deleteObject(record.storageKey, psychologistId);
-        }
-
+        await db.transaction(async (tx) => {
+            const record = await lockRecord(tx, psychologistId, id);
+            if (record.status === "finalized") throw new Error(t("record.finalizedDelete"));
+            await tx.delete(clinicalRecord).where(ownedRecord(psychologistId, id));
+            if (record.storageKey) await deleteRecordFile(tx, psychologistId, record.storageKey);
+        });
         return { success: true };
     },
 };

@@ -13,16 +13,16 @@ test("registro de prontuário: rascunho, anexo em PDF e assinatura", async ({ pa
 
     await page.getByRole("button", { name: "Novo Registro" }).click();
     const sheet = page.getByRole("dialog");
-    await sheet.getByLabel("Título do Documento").fill("Ev");
+    await sheet.getByLabel("Título (opcional)").fill("Ev");
     await sheet.getByRole("button", { name: /Salvar|Criar/ }).click();
     await expect(sheet.getByText("Título deve ter pelo menos 3 caracteres")).toBeVisible();
 
-    await sheet.getByLabel("Título do Documento").fill("Evolução sessão 1");
-    await expect(sheet.getByLabel("Data do atendimento ou do documento")).not.toHaveValue("");
-    await sheet.getByLabel("Data do atendimento ou do documento").fill("01/01/2099");
+    await sheet.getByLabel("Título (opcional)").fill("Evolução sessão 1");
+    await expect(sheet.getByLabel("Data do atendimento")).not.toHaveValue("");
+    await sheet.getByLabel("Data do atendimento").fill("01/01/2099");
     await sheet.getByRole("button", { name: /Salvar|Criar/ }).click();
     await expect(sheet.getByText("A data não pode ser no futuro")).toBeVisible();
-    await sheet.getByLabel("Data do atendimento ou do documento").fill("10/03/2026");
+    await sheet.getByLabel("Data do atendimento").fill("10/03/2026");
     await sheet.locator("#pdfFile").setInputFiles({ name: "sessao-1.pdf", mimeType: "application/pdf", buffer: PDF });
     await sheet.getByRole("button", { name: /Salvar|Criar/ }).click();
     await expect(page.getByText("Registro criado com sucesso!")).toBeVisible();
@@ -32,7 +32,7 @@ test("registro de prontuário: rascunho, anexo em PDF e assinatura", async ({ pa
     await expect(card.getByText(/10 de março, 2026/)).toBeVisible();
 
     const pdfResponse = page.waitForResponse((r) => r.url().includes("/api/storage/local-download/"));
-    await card.getByRole("button", { name: "Ver Anexo" }).click();
+    await card.getByRole("button", { name: "Abrir" }).click();
     await expect(page.getByTitle("Evolução sessão 1")).toBeVisible();
     const pdf = await pdfResponse;
     expect(pdf.status()).toBe(200);
@@ -47,7 +47,7 @@ test("registro de prontuário: rascunho, anexo em PDF e assinatura", async ({ pa
     await accessLog.getByRole("button", { name: "Fechar" }).click();
 
     await card.getByRole("button", { name: "Assinar" }).click();
-    await expect(page.getByText("Registro finalizado e assinado!")).toBeVisible();
+    await expect(page.getByText("Registro assinado!")).toBeVisible();
     await expect(card.getByText("Assinado")).toBeVisible();
     await expect(card.getByRole("button", { name: "Assinar" })).toHaveCount(0);
 
@@ -68,6 +68,54 @@ test("registro de prontuário: rascunho, anexo em PDF e assinatura", async ({ pa
     await page.getByRole("button", { name: "Mais opções" }).click();
     await page.getByRole("menuitem", { name: "Registro de acessos" }).click();
     await expect(accessLog.getByText("Prontuário emitido", { exact: true })).toBeVisible();
+});
+
+test("evolução escrita no sistema: aviso de vazio, edição, leitura, assinatura e exclusão", async ({ page, psychologist }) => {
+    const { id } = await trpc<{ id: string }>(page, "patient.create", { nome: "Dora Texto" });
+    await trpc(page, "clinicalRecord.create", { title: "Rascunho vazio", patientId: id });
+    await page.goto(`/pacientes/${id}`);
+    const cardOf = (title: string | RegExp) => page.locator("div.rounded-lg.border").filter({ hasText: title });
+    const sheet = page.getByRole("dialog");
+
+    const empty = cardOf("Rascunho vazio");
+    await expect(empty.getByText("Sem texto nem PDF.")).toBeVisible();
+    await expect(empty.getByRole("button", { name: "Assinar" })).toHaveCount(0);
+    await empty.getByRole("button", { name: "Excluir" }).click();
+    await expect(page.getByText("Rascunho excluído.")).toBeVisible();
+    await expect(empty).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Novo Registro" }).click();
+    await sheet.getByRole("button", { name: "Salvar rascunho" }).click();
+    await expect(sheet.getByText("Escreva o texto ou anexe um PDF.")).toBeVisible();
+    await sheet.getByLabel("Data do atendimento").fill("10/03/2026");
+    await sheet.getByLabel("O que você quer registrar?").fill("Primeira linha\nSegunda linha");
+    await sheet.getByRole("button", { name: "Salvar rascunho" }).click();
+    await expect(sheet).toHaveCount(0);
+
+    const card = cardOf(/ de 11\/03\/2026/);
+    await cardOf(/ de 10\/03\/2026/).getByRole("button", { name: "Editar" }).click();
+    await expect(sheet.getByLabel("O que você quer registrar?")).toHaveValue("Primeira linha\nSegunda linha");
+    await sheet.getByLabel("O que você quer registrar?").fill("Texto corrigido");
+    page.removeAllListeners("dialog");
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await page.keyboard.press("Escape");
+    page.on("dialog", (dialog) => dialog.accept());
+    await expect(sheet.getByLabel("O que você quer registrar?")).toHaveValue("Texto corrigido");
+    await sheet.getByLabel("Data do atendimento").fill("11/03/2026");
+    await sheet.locator("#pdfFile").setInputFiles({ name: "nota.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+    await expect(sheet.getByText("Por favor, selecione apenas arquivos PDF.")).toBeVisible();
+    await sheet.getByRole("button", { name: "Tirar arquivo" }).click();
+    await sheet.getByRole("button", { name: "Salvar rascunho" }).click();
+    await expect(page.getByText("Registro atualizado!")).toBeVisible();
+
+    await card.getByRole("button", { name: "Abrir" }).click();
+    await expect(page.getByRole("article")).toHaveText("Texto corrigido");
+    await page.getByRole("button", { name: "Voltar à Linha do Tempo" }).click();
+
+    await card.getByRole("button", { name: "Assinar" }).click();
+    await expect(card.getByText("Assinado")).toBeVisible();
+    await expect(card.getByRole("button", { name: "Editar" })).toHaveCount(0);
+    await expect(card.getByRole("button", { name: "Excluir" })).toHaveCount(0);
 });
 
 test("paciente inexistente mostra a tela de não encontrado", async ({ page, psychologist }) => {

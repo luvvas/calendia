@@ -1,39 +1,11 @@
 import { db } from "../db";
-import { clinicalRecord, document } from "../db/schema";
+import { document } from "../db/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { encryptField, decryptField } from "../lib/encryption";
+import { deleteReplacedFile } from "./replaced-file";
 import { storageService } from "./storage.service";
 import { t } from "../i18n";
-
-async function isStorageKeyInUse(psychologistId: string, storageKey: string): Promise<boolean> {
-    const [documents, records] = await Promise.all([
-        db
-            .select({ id: document.id })
-            .from(document)
-            .where(and(eq(document.psychologistId, psychologistId), eq(document.storageKey, storageKey)))
-            .limit(1),
-        db
-            .select({ id: clinicalRecord.id })
-            .from(clinicalRecord)
-            .where(and(eq(clinicalRecord.psychologistId, psychologistId), eq(clinicalRecord.storageKey, storageKey)))
-            .limit(1),
-    ]);
-    return documents.length > 0 || records.length > 0;
-}
-
-async function deleteReplacedFile(psychologistId: string, previousKey: string, newKey: string): Promise<void> {
-    try {
-        if (await isStorageKeyInUse(psychologistId, previousKey)) return;
-        if (!(await storageService.objectExists(newKey, psychologistId))) {
-            console.error("[documento] O arquivo novo não está no armazenamento; o anterior foi mantido.");
-            return;
-        }
-        await storageService.deleteObject(previousKey, psychologistId);
-    } catch (error) {
-        console.error("[documento] O arquivo substituído não foi apagado do armazenamento.", error);
-    }
-}
 
 export const documentService = {
     async list(psychologistId: string, filters?: { patientId?: string; isTemplate?: boolean }) {
