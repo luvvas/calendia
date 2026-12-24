@@ -218,6 +218,6 @@ describe("registro de acesso (Marco Civil, art. 15)", () => {
     it("nenhuma procedure do app expõe o registro", () => {
         const names = Object.keys(appRouter._def.procedures);
         expect(names.length).toBeGreaterThan(0);
-        expect(names.filter((n) => /access|acesso/i.test(n))).toEqual([]);
+        expect(names.filter((n) => /access|acesso/i.test(n))).toEqual(["clinicalAccessLog.list"]);
     });
 });

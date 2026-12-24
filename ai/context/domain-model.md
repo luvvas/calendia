@@ -278,6 +278,28 @@ Civil art. 5º, VIII, and art. 15), not the clinical-record read log planned in
   is only for whoever operates the server (SQL on the VPS), and disclosure only by
   court order (art. 15, §3º).
 
+## Clinical Access Log
+
+Table `clinical_access_log`, insert-only: `psychologist_id`, `patient_id` (both cascade),
+`resource_type` (`prontuario`, `documento`), `resource_id` (**no FK**, so the row outlives
+a deleted draft or document), `action` (`abriu`), `created_at`. It is shown to the
+psychologist on the patient page ("Registro de acessos"); do not confuse it with
+`app_access_log`, which no procedure reads.
+
+- Written by `clinicalAccessLogService.recordOpen`, called from `getById` and
+  `getDownloadUrl` of clinical records and documents. Viewing and downloading are the same
+  action: the file reaches the browser either way. Listings and documents without a patient
+  are not recorded.
+- One row per login session, patient and item every 30 minutes (`AccessThrottle`, in
+  memory), because a screen makes both calls. Returning to a tab left open refetches the
+  file (its URL lasts 10 minutes), so it counts as a new opening; the screen says so.
+- A write failure is logged on the server and never blocks the read.
+- Not an event-store aggregate: a read changes no state, and concurrent reads would dispute
+  the aggregate version.
+- Stores no title or clinical content; titles are joined at read time, only while the
+  item still belongs to that patient.
+- "Exportar meus dados" reads every item and is **not** recorded here; the screen says so.
+
 ## Event Store
 
 Table: `event_store`

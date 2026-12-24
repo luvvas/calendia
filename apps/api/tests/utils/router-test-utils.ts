@@ -265,6 +265,7 @@ export function authContext() {
                 name: "Test User",
                 email: "user@example.com",
             },
+            session: { id: "session-1" },
         },
     } as any;
 }
@@ -286,6 +287,7 @@ export function callerWithId(userId: string) {
         db: dbMock,
         session: {
             user: { id: userId, name: "Other User", email: "other@example.com" },
+            session: { id: "session-2" },
         },
     } as any);
 }

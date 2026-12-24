@@ -11,6 +11,7 @@ import { feedbackRouter } from "./feedback";
 import { billingRouter } from "./billing";
 import { featureFlagsRouter } from "./feature-flags";
 import { homeRouter } from "./home";
+import { clinicalAccessLogRouter } from "./clinical-access-log";
 
 export const appRouter = router({
     psychologist: psychologistRouter,
@@ -20,6 +21,7 @@ export const appRouter = router({
     financial: financialRouter,
     document: documentRouter,
     clinicalRecord: clinicalRecordRouter,
+    clinicalAccessLog: clinicalAccessLogRouter,
     videoSession: videoSessionRouter,
     feedback: feedbackRouter,
     billing: billingRouter,

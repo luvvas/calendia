@@ -415,3 +415,26 @@ export const appAccessLog = pgTable(
         index("idx_app_access_log_user_id").on(t.userId),
     ]
 );
+
+export const CLINICAL_RESOURCE_TYPES = ["prontuario", "documento"] as const;
+export type ClinicalResourceType = (typeof CLINICAL_RESOURCE_TYPES)[number];
+export const CLINICAL_ACCESS_ACTIONS = ["abriu"] as const;
+export type ClinicalAccessAction = (typeof CLINICAL_ACCESS_ACTIONS)[number];
+
+export const clinicalAccessLog = pgTable(
+    "clinical_access_log",
+    {
+        id: text("id").primaryKey(),
+        psychologistId: text("psychologist_id")
+            .notNull()
+            .references(() => user.id, { onDelete: "cascade" }),
+        patientId: text("patient_id")
+            .notNull()
+            .references(() => patient.id, { onDelete: "cascade" }),
+        resourceType: text("resource_type").$type<ClinicalResourceType>().notNull(),
+        resourceId: text("resource_id").notNull(),
+        action: text("action").$type<ClinicalAccessAction>().notNull(),
+        createdAt: timestamp("created_at").notNull().defaultNow(),
+    },
+    (t) => [index("idx_clinical_access_log_patient").on(t.psychologistId, t.patientId, t.createdAt)]
+);

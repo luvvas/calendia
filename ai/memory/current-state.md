@@ -58,7 +58,7 @@ Verified as correct, do not "fix": every tRPC procedure requires a session excep
 clinical-record, financial and clinic reads are scoped by `psychologistId`;
 clinic-shared appointments strip patient PII.
 
-Missing (product work, not bugs): two-factor auth, an access log for clinical records.
+Missing (product work, not bugs): two-factor auth.
 
 Access log (Marco Civil art. 15): `app_access_log` records login, failed login,
 logout and one `acesso` per session every 30 minutes, kept 6 months even after account

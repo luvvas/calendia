@@ -165,6 +165,16 @@ const pacientes: Catalog<Resources["pacientes"]> = {
         patientRequired: "Patient is required",
         pdfRequired: "You need to select a PDF file.",
     },
+    accessLog: {
+        title: "Access log",
+        description: "When this patient's clinical record and documents were opened in your account. The same item counts once every 30 minutes, and returning to a tab left open counts again. It does not include exporting your data or documents not linked to a patient.",
+        empty: "No access recorded so far.",
+        loadError: "Could not load the access log.",
+        loadMore: "Load more",
+        deletedItem: "Deleted or moved item",
+        record: "Clinical record",
+        document: "Document",
+    },
     timeline: {
         loading: "Loading clinical record...",
         datePattern: "d MMMM yyyy",

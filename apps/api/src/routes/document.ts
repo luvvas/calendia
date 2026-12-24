@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../trpc/index";
+import type { Context } from "../trpc/context";
 import { documentService } from "../services/document.service";
+import { clinicalAccessLogService } from "../services/clinical-access-log.service";
 import { storageService } from "../services/storage.service";
 import { isOwnStorageKey } from "../utils/storage.utils";
 import { isSafeDocumentUrl } from "../utils/url.utils";
@@ -12,6 +14,16 @@ function assertStorageKeyOwnership(psychologistId: string, storageKey: string | 
     if (storageKey && !isOwnStorageKey(psychologistId, storageKey)) {
         throw new TRPCError({ code: "FORBIDDEN", message: t("notFound.file") });
     }
+}
+
+function recordOpen(session: NonNullable<Context["session"]>, doc: { id: string; patientId: string | null }) {
+    return clinicalAccessLogService.recordOpen({
+        sessionId: session.session.id,
+        psychologistId: session.user.id,
+        patientId: doc.patientId,
+        resourceType: "documento",
+        resourceId: doc.id,
+    });
 }
 
 export const documentRouter = router({
@@ -35,10 +47,16 @@ export const documentRouter = router({
 
             if (doc.storageKey) {
                 assertStorageKeyOwnership(ctx.session.user.id, doc.storageKey);
-                return { url: await storageService.createReadUrl(doc.storageKey, ctx.session.user.id) };
+                const url = await storageService.createReadUrl(doc.storageKey, ctx.session.user.id);
+                await recordOpen(ctx.session, doc);
+                return { url };
             }
 
-            return { url: doc.content && isSafeDocumentUrl(doc.content) ? doc.content : null };
+            const url = doc.content && isSafeDocumentUrl(doc.content) ? doc.content : null;
+            if (url) {
+                await recordOpen(ctx.session, doc);
+            }
+            return { url };
         }),
 
     list: protectedProcedure
@@ -55,7 +73,10 @@ export const documentRouter = router({
     getById: protectedProcedure
         .input(z.object({ id: z.string().min(1) }))
         .query(async ({ ctx, input }) => {
-            return documentService.getById(ctx.session.user.id, input.id);
+            const doc = await documentService.getById(ctx.session.user.id, input.id);
+            if (!doc) return null;
+            await recordOpen(ctx.session, doc);
+            return doc;
         }),
 
     create: protectedProcedure
