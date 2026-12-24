@@ -161,13 +161,14 @@ export const googleCalendarService = {
 };
 
 export const videoSessionService = {
-    create: mock(async () => ({ id: "video-1", patientToken: "patient-token" })),
+    open: mock(async () => ({ id: "video-1", patientToken: "patient-token" })),
     getById: mock(async () => state.videoSessionById),
     end: mock(async () => ({ success: true })),
     validateToken: mock(async () => state.validatedVideoSession),
 };
 
 export const createAuthToken = mock(() => "ws-auth-token");
+export const evictPatient = mock(() => undefined);
 
 const dbJoinQuery = {
     where: mock(() => ({ limit: mock(async () => state.roomAccessRows) })),
@@ -246,7 +247,7 @@ mock.module("../../src/services/clinical-record.service", () => ({ clinicalRecor
 mock.module("../../src/services/storage.service", () => ({ storageService }));
 mock.module("../../src/services/google-calendar.service", () => ({ googleCalendarService }));
 mock.module("../../src/services/video-session.service", () => ({ videoSessionService }));
-mock.module("../../src/ws/rooms", () => ({ createAuthToken }));
+mock.module("../../src/ws/rooms", () => ({ createAuthToken, evictPatient }));
 mock.module("../../src/db", () => ({ db: dbMock }));
 
 const [{ appRouter }, { createCallerFactory }] = await Promise.all([

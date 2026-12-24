@@ -46,7 +46,7 @@ describe("validação de posse de IDs referenciados (issue #36)", () => {
             await expect(
                 caller().videoSession.create({ appointmentId: "appointment-of-other" })
             ).rejects.toMatchObject({ code: "FORBIDDEN" });
-            expect(videoSessionService.create).not.toHaveBeenCalled();
+            expect(videoSessionService.open).not.toHaveBeenCalled();
         });
 
         test("clinicalRecord.create com appointmentId", async () => {

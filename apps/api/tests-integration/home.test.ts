@@ -46,6 +46,8 @@ describe("resumo da tela de início", () => {
         expect(summary.upcoming).toHaveLength(8);
         expect(summary.upcoming[0]).toMatchObject({ startTime: "14:00", patientNome: "Joana Lima" });
         expect(summary.patientCount).toBe(2);
+        expect(summary.hasAppointments).toBe(true);
+        expect((await summaryOf(await signUp())).hasAppointments).toBe(false);
         expect(summary.birthdays).toMatchObject({ total: 1, items: [{ nome: "Joana Lima", daysUntil: 5 }] });
         expect(summary.pendingPayments).toMatchObject({ total: 7, sessionsToReceive: 0, transactionsToReceive: 60 });
         expect(summary.pendingPayments.items).toHaveLength(5);
@@ -134,6 +136,7 @@ describe("resumo da tela de início", () => {
             week: [],
             upcoming: [],
             patientCount: 0,
+            hasAppointments: false,
             monthIncome: 0,
             birthdays: empty,
             pendingPayments: { ...empty, chargeCount: 0, sessionsToReceive: 0, transactionsToReceive: 0 },

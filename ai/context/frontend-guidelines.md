@@ -189,6 +189,10 @@ See the `react-best-practices` skill.
 - `DocumentosPage`: generic PDF library, view/download/edit/delete.
 - `FormulariosPage`: forms sent to the patient (flag `formularios`): list, archive, question editor. Sending and
   reading answers live in the patient page tab (`patient-forms.tsx`); the patient answers in `PublicFormPage` (`/formulario/:token`).
+- Appointment form: patient, date, time, online/in person, place and weekly repeat stay visible; type, reminder,
+  notes and external video link (plus status on a new session) go in `MoreOptions`, whose closed state summarizes what is filled in.
+- Início shows `FirstSteps` until every step is done or she hides it (kept per user in `localStorage`). `openProfile(tab)`
+  (`lib/profile-sheet.ts`) opens the profile on that tab from any page.
 - `ClinicasPage`: clinic CRUD and professional linking.
 - `AuthPage`: login/register.
 

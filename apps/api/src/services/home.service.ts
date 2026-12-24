@@ -152,7 +152,7 @@ export const homeService = {
         const weekStart = new Date(today.getTime() - ((today.getUTCDay() + 6) % 7) * DAY_MS);
         const weekEnd = new Date(weekStart.getTime() + 7 * DAY_MS);
 
-        const [week, upcoming, [patients], [income], nextBirthdays, payments, records] = await Promise.all([
+        const [week, upcoming, [patients], [income], nextBirthdays, payments, records, anyAppointment] = await Promise.all([
             sessionsWhere(
                 psychologistId,
                 gte(appointment.date, weekStart),
@@ -175,12 +175,14 @@ export const homeService = {
             birthdays(psychologistId, input.today),
             pendingPayments(psychologistId),
             unsignedRecords(psychologistId),
+            db.select({ id: appointment.id }).from(appointment).where(eq(appointment.psychologistId, psychologistId)).limit(1),
         ]);
 
         return {
             week: week.map(withPatientName),
             upcoming: upcoming.map(withPatientName),
             patientCount: patients.total,
+            hasAppointments: anyAppointment.length > 0,
             monthIncome: Number(income.total ?? 0),
             birthdays: nextBirthdays,
             pendingPayments: payments,

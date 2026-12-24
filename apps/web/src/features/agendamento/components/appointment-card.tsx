@@ -35,6 +35,7 @@ export function AppointmentCard({ appointment, compact }: AppointmentCardProps) 
     const canStartVideo =
         appointment.sessionType === "online" &&
         appointment.isMine &&
+        appointment.status !== "cancelado" &&
         isVideoCallAvailable(appointment.date, appointment.startTime, appointment.endTime);
 
     if (compact) {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useParams } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 import { useWebRtcCall } from "./hooks/use-webrtc-call";
@@ -12,10 +12,15 @@ export function JoinPage() {
     const { token } = useParams<{ token: string }>();
     const [joined, setJoined] = useState(false);
 
-    const { data, isLoading, error } = trpc.videoSession.validateToken.useQuery(
+    const { data, isLoading, isFetching, error, refetch } = trpc.videoSession.validateToken.useQuery(
         { token: token! },
         { enabled: !!token }
     );
+
+    const fetchIceServers = useCallback(async () => {
+        const fresh = await refetch();
+        return fresh.isError ? undefined : fresh.data?.iceServers;
+    }, [refetch]);
 
     const {
         localStream,
@@ -36,11 +41,14 @@ export function JoinPage() {
         role: "patient",
         joinToken: token!,
         iceServers: data?.iceServers,
+        fetchIceServers,
     });
 
-    const handleJoin = () => {
+    const handleJoin = async () => {
+        const fresh = await fetchIceServers();
+        if (!fresh) return;
         setJoined(true);
-        startCall();
+        startCall(fresh);
     };
 
     const handleLeave = () => {
@@ -52,7 +60,7 @@ export function JoinPage() {
         return <PageLoader />;
     }
 
-    if (error || !data) {
+    if (!data || (error && !joined)) {
         const msg =
             (error as { message?: string })?.message ??
             "Este link é inválido ou expirou. Solicite um novo link ao seu psicólogo.";
@@ -105,7 +113,7 @@ export function JoinPage() {
                 <p>Certifique-se de estar em um ambiente tranquilo e bem iluminado.</p>
             </div>
 
-            <Button size="lg" onClick={handleJoin} className="gap-2 px-8">
+            <Button size="lg" onClick={handleJoin} disabled={isFetching} className="gap-2 px-8">
                 <Video className="size-5" />
                 Entrar na consulta
             </Button>

@@ -21,6 +21,7 @@ import { ChangeEmailDialog } from "./change-email-dialog";
 import { LocaleSelect } from "@/components/locale-select";
 import { ProfileSecuritySection } from "./profile-security-section";
 import { HEX_RE, ProfileThemeFields } from "./profile-theme-fields";
+import type { ProfileTab } from "@/lib/profile-sheet";
 import { WorkScheduleEditor } from "./work-schedule-editor";
 
 const createProfileSchema = (t: TFunction<"perfil">) =>
@@ -54,6 +55,7 @@ type ProfileValues = z.infer<ReturnType<typeof createProfileSchema>>;
 type Profile = NonNullable<RouterOutputs["psychologist"]["me"]>;
 
 interface ProfileFormProps {
+    initialTab?: ProfileTab;
     onSuccess?: () => void;
     onCancel?: () => void;
 }
@@ -81,7 +83,7 @@ function validHex(value: string | undefined) {
     return value && HEX_RE.test(value) ? value : undefined;
 }
 
-export function ProfileForm({ onSuccess, onCancel }: ProfileFormProps) {
+export function ProfileForm({ initialTab, onSuccess, onCancel }: ProfileFormProps) {
     const { t } = useTranslation("perfil");
     const { data: profile, isLoading } = trpc.psychologist.me.useQuery();
 
@@ -101,16 +103,16 @@ export function ProfileForm({ onSuccess, onCancel }: ProfileFormProps) {
         );
     }
 
-    return <ProfileFormFields key={profile.id} profile={profile} onSuccess={onSuccess} onCancel={onCancel} />;
+    return <ProfileFormFields key={profile.id} profile={profile} initialTab={initialTab} onSuccess={onSuccess} onCancel={onCancel} />;
 }
 
-function ProfileFormFields({ profile, onSuccess, onCancel }: ProfileFormProps & { profile: Profile }) {
+function ProfileFormFields({ profile, initialTab = "perfil", onSuccess, onCancel }: ProfileFormProps & { profile: Profile }) {
     const { t } = useTranslation(["perfil", "common"]);
     const markSheetChanged = useMarkSheetChanged();
     const schema = useMemo(() => createProfileSchema(t), [t]);
     const [themeConfig, setThemeConfig] = useState<ThemeConfig>(() => (profile.themeConfig ?? {}) as ThemeConfig);
     const [workSchedule, setWorkSchedule] = useState<WorkSchedule | null>(() => profile.workSchedule ?? null);
-    const [activeTab, setActiveTab] = useState("perfil");
+    const [activeTab, setActiveTab] = useState<string>(initialTab);
     const [emailDialogOpen, setEmailDialogOpen] = useState(false);
     const savedThemeRef = useRef<ThemeConfig | null>((profile.themeConfig ?? null) as ThemeConfig | null);
     const previewingRef = useRef(false);

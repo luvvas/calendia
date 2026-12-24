@@ -19,6 +19,7 @@ import {
 import { loadWith } from "@/i18n";
 import { useSession } from "@/lib/auth-client";
 import { useFeatureFlag, type FeatureFlagKey } from "@/lib/feature-flags";
+import { closeProfile, openProfile, useOpenProfileTab } from "@/lib/profile-sheet";
 import { signOutAndReset } from "@/lib/session";
 import {
     Building2,
@@ -33,7 +34,7 @@ import {
     Loader2,
     type LucideIcon,
 } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { preloadRoute } from "@/route-modules";
 import { FeedbackDialog } from "./feedback-dialog";
@@ -94,7 +95,9 @@ export function AppSidebar() {
     const { data: session } = useSession();
     const formsEnabled = useFeatureFlag("formularios");
     const navItems = NAV_ITEMS.filter((item) => !("flag" in item) || formsEnabled);
-    const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const profileTab = useOpenProfileTab();
+
+    useEffect(() => closeProfile, []);
 
     const handleLogout = async () => {
         await signOutAndReset();
@@ -188,7 +191,7 @@ export function AppSidebar() {
                                 <SidebarMenuButton
                                     size="lg"
                                     tooltip={t("nav.profile")}
-                                    onClick={() => setIsProfileOpen(true)}
+                                    onClick={() => openProfile()}
                                     className="flex-1"
                                 >
                                     <Avatar className="size-8 shrink-0">
@@ -221,8 +224,8 @@ export function AppSidebar() {
             </Sidebar>
 
             <AppSheet
-                open={isProfileOpen}
-                onOpenChange={setIsProfileOpen}
+                open={profileTab !== null}
+                onOpenChange={(open) => !open && closeProfile()}
                 title={t("nav.profile")}
             >
                 <Suspense
@@ -233,8 +236,9 @@ export function AppSidebar() {
                     }
                 >
                     <ProfileForm
-                        onSuccess={() => setIsProfileOpen(false)}
-                        onCancel={() => setIsProfileOpen(false)}
+                        initialTab={profileTab ?? undefined}
+                        onSuccess={closeProfile}
+                        onCancel={closeProfile}
                     />
                 </Suspense>
             </AppSheet>

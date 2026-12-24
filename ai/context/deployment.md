@@ -320,7 +320,8 @@ Procedure (never swap the key in one step):
 6. Run `--dry-run` again: "Valores a regravar: 0".
 7. In `PROD_ENV_FILE`, set `ENCRYPTION_KEYS=<new>` (or go back to
    `ENCRYPTION_KEY=<new>`), deploy, and open a patient, an appointment, a
-   clinical record and a document to confirm they read.
+   clinical record and a document to confirm they read. Patient video links made
+   with the old key stop working here: send the new one from the appointment.
 8. Keep the old key in the vault for 90 days: backups taken before step 5 (R2
    lifecycle) only restore with it.
 

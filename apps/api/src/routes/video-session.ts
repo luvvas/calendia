@@ -2,13 +2,15 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { videoSessionService } from "../services/video-session.service";
 import { protectedProcedure, publicProcedure, router } from "../trpc/index";
-import { createAuthToken } from "../ws/rooms";
+import { createAuthToken, evictPatient } from "../ws/rooms";
 import { assertAppointmentOwnership } from "../lib/ownership";
 
 const PUBLIC_URL = process.env.PUBLIC_URL || "http://localhost:5173";
 const CF_TURN_KEY_ID = process.env.CF_TURN_KEY_ID;
 const CF_TURN_API_TOKEN = process.env.CF_TURN_API_TOKEN;
 const TURN_CREDENTIAL_TTL_SECONDS = 4 * 60 * 60;
+
+const patientJoinUrl = (patientToken: string) => `${PUBLIC_URL}/consulta/entrar/${patientToken}`;
 
 type IceServer = { urls: string | string[]; username?: string; credential?: string };
 
@@ -43,13 +45,20 @@ export const videoSessionRouter = router({
         .input(z.object({ appointmentId: z.string().optional() }))
         .mutation(async ({ ctx, input }) => {
             if (input.appointmentId) await assertAppointmentOwnership(input.appointmentId, ctx.session.user.id);
-            const { id, patientToken } = await videoSessionService.create(
+            const { id, patientToken } = await videoSessionService.open(
                 ctx.session.user.id,
                 input.appointmentId
             );
             const wsAuthToken = createAuthToken(id);
-            const patientJoinUrl = `${PUBLIC_URL}/consulta/entrar/${patientToken}`;
-            return { sessionId: id, patientJoinUrl, wsAuthToken };
+            return { sessionId: id, patientJoinUrl: patientJoinUrl(patientToken), wsAuthToken };
+        }),
+
+    patientLink: protectedProcedure
+        .input(z.object({ appointmentId: z.string().min(1) }))
+        .mutation(async ({ ctx, input }) => {
+            await assertAppointmentOwnership(input.appointmentId, ctx.session.user.id);
+            const { patientToken } = await videoSessionService.link(ctx.session.user.id, input.appointmentId);
+            return { url: patientJoinUrl(patientToken) };
         }),
 
     get: protectedProcedure
@@ -63,7 +72,10 @@ export const videoSessionRouter = router({
     end: protectedProcedure
         .input(z.object({ id: z.string() }))
         .mutation(async ({ ctx, input }) => {
-            return videoSessionService.end(ctx.session.user.id, input.id);
+            const owned = await videoSessionService.getById(ctx.session.user.id, input.id);
+            const result = await videoSessionService.end(ctx.session.user.id, input.id);
+            if (owned) evictPatient(input.id);
+            return result;
         }),
 
     validateToken: publicProcedure
@@ -74,6 +86,12 @@ export const videoSessionRouter = router({
                 throw new TRPCError({
                     code: "NOT_FOUND",
                     message: "Link inválido ou não encontrado.",
+                });
+            }
+            if (s.status === "cancelled") {
+                throw new TRPCError({
+                    code: "PRECONDITION_FAILED",
+                    message: "Esta sessão foi cancelada.",
                 });
             }
             if (s.status === "ended") {
