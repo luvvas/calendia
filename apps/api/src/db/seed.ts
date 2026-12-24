@@ -14,6 +14,8 @@ import {
     featureFlagOverride,
 } from "./schema";
 import { attendanceStatement, contractFor, INTAKE_NOTES, PROGRESS_NOTES, SESSION_NOTES, TEMPLATES } from "./demo-clinical";
+import { planTransactions, type Payer } from "./demo-finance";
+import { demoPerson, phoneFor } from "./demo-people";
 import { insertDemoDocuments } from "./demo-documents";
 import { ensureDemoPatient, printDemoAnswers, seedDemoAnswers, seedForms } from "./seed-forms";
 import { encryptField } from "../lib/encryption";
@@ -29,26 +31,23 @@ import type { WorkSchedule } from "../lib/work-schedule";
 
 const PATIENTS_COUNT = 50;
 const COLLEAGUE_PATIENTS_COUNT = 12;
-const TRANSACTIONS_COUNT = 200;
-const COLLEAGUE_TRANSACTIONS_COUNT = 40;
+const FINANCE_MONTHS = 11;
 const PATIENTS_WITH_DOCUMENTS = 12;
 const PATIENTS_WITH_RECORDS = 20;
 const APPOINTMENT_DAYS_BACK = 14;
 const APPOINTMENT_DAYS_FORWARD = 30;
 const SESSION_MINUTES = 50;
-const APPOINTMENT_TYPES = ["individual", "individual", "individual", "casal", "infantil", "avaliacao"];
+const APPOINTMENT_TYPES = ["individual", "individual", "casal", "avaliacao"];
 
 const SEED_PASSWORD = process.env.SEED_PASSWORD || "Seed@12345";
-const SHARED_CLINIC_NAME = "Clínica Harmonia (seed)";
-const COLLEAGUE_CLINIC_NAME = "Espaço Bem-Estar (seed)";
-const NO_ROOMS_CLINIC_NAME = "Consultório Centro (seed)";
+const SHARED_CLINIC_NAME = "Clínica Harmonia";
+const COLLEAGUE_CLINIC_NAME = "Espaço Bem-Estar";
+const NO_ROOMS_CLINIC_NAME = "Consultório Centro";
 
 const PAYMENT_FORMS = ["pix", "cartao", "transferencia", "dinheiro"];
 const BILLING_MODELS = ["sessao_avulsa", "sessao_avulsa", "mensal"];
 const SESSION_TYPES = ["presencial", "online"];
 const ORIGEM_CONTATO = ["indicacao", "redes", "encaminhamento", "outro"];
-const TX_INCOME_CATEGORIES = ["Sessão", "Avaliação", "Consultoria", "Supervisão"];
-const TX_EXPENSE_CATEGORIES = ["Aluguel", "Software", "Supervisão", "Material", "Marketing", "Impostos", "Outros"];
 
 const shift = (start: string, end: string) => ({ start, end });
 const week = (byDay: Partial<Record<number, { start: string; end: string }[]>>): WorkSchedule["days"] =>
@@ -79,7 +78,7 @@ interface ColleagueSpec {
 const COLLEAGUES: ColleagueSpec[] = [
     {
         key: "ana",
-        name: "Ana Ribeiro (seed)",
+        name: "Ana Ribeiro",
         email: "ana.seed@psymanager.dev",
         crp: "06/111111",
         city: "São Paulo",
@@ -91,7 +90,7 @@ const COLLEAGUES: ColleagueSpec[] = [
     },
     {
         key: "bruno",
-        name: "Bruno Lima (seed)",
+        name: "Bruno Lima",
         email: "bruno.seed@psymanager.dev",
         crp: "06/222222",
         city: "São Paulo",
@@ -103,7 +102,7 @@ const COLLEAGUES: ColleagueSpec[] = [
     },
     {
         key: "carla",
-        name: "Carla Mendes (seed)",
+        name: "Carla Mendes",
         email: "carla.seed@psymanager.dev",
         crp: "06/333333",
         city: "Santo André",
@@ -114,13 +113,6 @@ const COLLEAGUES: ColleagueSpec[] = [
         },
     },
 ];
-
-function randomPastDate(monthsBack: number): Date {
-    const d = new Date();
-    d.setMonth(d.getMonth() - Math.floor(Math.random() * monthsBack));
-    d.setDate(Math.floor(Math.random() * 28) + 1);
-    return d;
-}
 
 function addMinutes(time: string, minutes: number): string {
     const [h, m] = time.split(":").map(Number);
@@ -238,69 +230,56 @@ async function ensureColleague(spec: ColleagueSpec): Promise<string> {
     return result.user.id;
 }
 
-async function seedPatients(psychologistId: string, count: number): Promise<string[]> {
-    const ids: string[] = [];
+async function seedPatients(psychologistId: string, count: number, now: Date): Promise<Payer[]> {
+    const payers: Payer[] = [];
     for (let i = 0; i < count; i++) {
-        ids.push(
-            await patientCommands.create({
-                psychologistId,
-                nome: faker.person.fullName(),
-                email: faker.internet.email(),
-                telefone: faker.phone.number({ style: "national" }),
-                dataNascimento: faker.date.birthdate({ min: 18, max: 75, mode: "age" }),
-                cidade: faker.location.city(),
-                cpf: generateCpf(),
-                valorSessao: String(faker.number.int({ min: 150, max: 450 })),
-                modeloCobranca: faker.helpers.arrayElement(BILLING_MODELS),
-                formaPagamento: faker.helpers.arrayElement(PAYMENT_FORMS),
-                servicoContratadoTipo: faker.helpers.arrayElement(SESSION_TYPES),
-                origemContato: faker.helpers.arrayElement(ORIGEM_CONTATO),
-                dataInicioAcompanhamento: randomPastDate(24),
-            })
-        );
+        const { valorSessao, ...person } = demoPerson();
+        const startedAt = daysBefore(now, faker.number.int({ min: 45, max: 720 }));
+        const id = await patientCommands.create({
+            ...person,
+            psychologistId,
+            dataNascimento: faker.date.birthdate({ min: 18, max: 75, mode: "age" }),
+            cpf: generateCpf(),
+            valorSessao: String(valorSessao),
+            modeloCobranca: faker.helpers.arrayElement(BILLING_MODELS),
+            formaPagamento: faker.helpers.arrayElement(PAYMENT_FORMS),
+            servicoContratadoTipo: faker.helpers.arrayElement(SESSION_TYPES),
+            origemContato: faker.helpers.arrayElement(ORIGEM_CONTATO),
+            dataInicioAcompanhamento: startedAt,
+        });
+        payers.push({ id, valorSessao, startedAt });
     }
-    return ids;
+    return payers;
 }
 
-async function seedTransactions(psychologistId: string, patientIds: string[], count: number) {
-    const incomeCount = Math.floor(count * 0.75);
-    const expenseCount = count - incomeCount;
-    await db.insert(financialTransaction).values([
-        ...Array.from({ length: incomeCount }, () => ({
+async function seedTransactions(
+    psychologistId: string,
+    payers: Payer[],
+    { now, payersPerMonth, expenseScale }: { now: Date; payersPerMonth: number; expenseScale?: number }
+) {
+    const planned = planTransactions(payers, {
+        now,
+        months: FINANCE_MONTHS,
+        payersPerMonth,
+        incomeUntil: daysBefore(now, APPOINTMENT_DAYS_BACK),
+        expenseScale,
+    });
+    await db.insert(financialTransaction).values(
+        planned.map(({ description, amount, ...row }) => ({
+            ...row,
             id: randomUUID(),
             psychologistId,
-            type: "income" as const,
-            description: encryptField(
-                faker.helpers.arrayElement(["Sessão", "Avaliação psicológica", "Supervisão", "Consulta de retorno", "Sessão de casal"])
-            ) ?? "Sessão",
-            amount: String(faker.number.int({ min: 150, max: 450 })),
-            date: randomPastDate(12),
-            category: faker.helpers.arrayElement(TX_INCOME_CATEGORIES),
-            patientId: faker.helpers.arrayElement(patientIds),
-            status: faker.helpers.weightedArrayElement([
-                { value: "paid", weight: 8 },
-                { value: "pending", weight: 2 },
-            ]),
-        })),
-        ...Array.from({ length: expenseCount }, () => ({
-            id: randomUUID(),
-            psychologistId,
-            type: "expense" as const,
-            description: encryptField(
-                faker.helpers.arrayElement(["Aluguel do consultório", "Aluguel de sala na clínica", "Software de gestão", "Supervisão clínica", "Material de escritório", "Marketing digital"])
-            ) ?? "Despesa",
-            amount: String(faker.number.int({ min: 50, max: 1500 })),
-            date: randomPastDate(12),
-            category: faker.helpers.arrayElement(TX_EXPENSE_CATEGORIES),
-            patientId: null,
+            description: encryptField(description) ?? description,
+            amount: String(amount),
             status: "paid" as const,
-        })),
-    ]);
-    return { incomeCount, expenseCount };
+        }))
+    );
+    return planned.length;
 }
 
 async function ensureClinic(opts: {
     name: string;
+    street: string;
     ownerId: string;
     roomNames: string[];
     members: { id: string; status: "active" | "pending" }[];
@@ -316,9 +295,9 @@ async function ensureClinic(opts: {
             id: found.id,
             name: opts.name,
             cnpj: faker.string.numeric(14),
-            phone: faker.phone.number({ style: "national" }),
-            email: faker.internet.email(),
-            address: faker.location.streetAddress(),
+            phone: phoneFor(11),
+            email: "contato@example.com",
+            address: opts.street,
             city: "São Paulo",
             createdById: opts.ownerId,
         });
@@ -459,12 +438,14 @@ async function seed() {
     console.log("Ensuring clinics and rooms...");
     const shared = await ensureClinic({
         name: SHARED_CLINIC_NAME,
+        street: "Rua das Acácias, 120",
         ownerId: psychologistId,
         roomNames: ["Sala 1", "Sala 2", "Sala 3"],
         members: COLLEAGUES.map((c) => ({ id: colleagueIds[c.key], status: "active" as const })),
     });
     const colleagueClinic = await ensureClinic({
         name: COLLEAGUE_CLINIC_NAME,
+        street: "Alameda dos Ipês, 45",
         ownerId: colleagueIds.ana,
         roomNames: ["Sala A", "Sala B"],
         members: [
@@ -472,32 +453,32 @@ async function seed() {
             { id: psychologistId, status: "pending" },
         ],
     });
-    await ensureClinic({ name: NO_ROOMS_CLINIC_NAME, ownerId: psychologistId, roomNames: [], members: [] });
+    await ensureClinic({ name: NO_ROOMS_CLINIC_NAME, street: "Rua do Mercado, 300", ownerId: psychologistId, roomNames: [], members: [] });
     console.log(`  ✓ ${SHARED_CLINIC_NAME}: ${shared.rooms.map((r) => r.name).join(", ")}`);
     console.log(`  ✓ ${COLLEAGUE_CLINIC_NAME}: ${colleagueClinic.rooms.map((r) => r.name).join(", ")} (convite pendente para a principal)`);
     console.log(`  ✓ ${NO_ROOMS_CLINIC_NAME}: sem salas`);
 
+    const now = new Date();
     console.log(`Creating patients...`);
-    const patientsByPsy: Record<string, string[]> = {
-        [psychologistId]: await seedPatients(psychologistId, PATIENTS_COUNT),
+    const patientsByPsy: Record<string, Payer[]> = {
+        [psychologistId]: await seedPatients(psychologistId, PATIENTS_COUNT, now),
     };
     for (const spec of COLLEAGUES) {
-        patientsByPsy[colleagueIds[spec.key]] = await seedPatients(colleagueIds[spec.key], COLLEAGUE_PATIENTS_COUNT);
+        patientsByPsy[colleagueIds[spec.key]] = await seedPatients(colleagueIds[spec.key], COLLEAGUE_PATIENTS_COUNT, now);
     }
     console.log(`  ✓ ${PATIENTS_COUNT} for the main psychologist, ${COLLEAGUE_PATIENTS_COUNT} per colleague`);
 
-    const now = new Date();
     const scenarioDay = nextWeekday(now);
     const [sala1, sala2, sala3] = shared.rooms;
-    const patientOf = (psyId: string) => faker.helpers.arrayElement(patientsByPsy[psyId]);
+    const patientOf = (psyId: string) => faker.helpers.arrayElement(patientsByPsy[psyId]).id;
     if (sala1 && sala2 && sala3) {
-        const fixed: { psyId: string; start: string; room: SeedRoom; notes: string }[] = [
-            { psyId: colleagueIds.ana, start: "09:00", room: sala1, notes: "Seed: 09:00 só a Sala 1 ocupada" },
-            { psyId: colleagueIds.ana, start: "14:00", room: sala1, notes: "Seed: 14:00 clínica lotada" },
-            { psyId: colleagueIds.bruno, start: "14:00", room: sala2, notes: "Seed: 14:00 clínica lotada" },
-            { psyId: colleagueIds.carla, start: "14:00", room: sala3, notes: "Seed: 14:00 clínica lotada" },
-            { psyId: psychologistId, start: "16:00", room: sala1, notes: "Seed: 16:00 mesma clínica, sala diferente do Bruno" },
-            { psyId: colleagueIds.bruno, start: "16:00", room: sala2, notes: "Seed: 16:00 mesma clínica, sala diferente da principal" },
+        const fixed: { psyId: string; start: string; room: SeedRoom }[] = [
+            { psyId: colleagueIds.ana, start: "09:00", room: sala1 },
+            { psyId: colleagueIds.ana, start: "14:00", room: sala1 },
+            { psyId: colleagueIds.bruno, start: "14:00", room: sala2 },
+            { psyId: colleagueIds.carla, start: "14:00", room: sala3 },
+            { psyId: psychologistId, start: "16:00", room: sala1 },
+            { psyId: colleagueIds.bruno, start: "16:00", room: sala2 },
         ];
         for (const f of fixed) {
             await scheduleAppointment({
@@ -507,7 +488,6 @@ async function seed() {
                 startTime: f.start,
                 status: "confirmed",
                 room: f.room,
-                notes: f.notes,
             });
         }
         busyPsy.add(psyKey(psychologistId, scenarioDay, "09:00"));
@@ -574,11 +554,12 @@ async function seed() {
     );
 
     console.log("Creating financial transactions...");
-    const mainTx = await seedTransactions(psychologistId, patientsByPsy[psychologistId], TRANSACTIONS_COUNT);
+    const mainCount = await seedTransactions(psychologistId, patientsByPsy[psychologistId], { now, payersPerMonth: 24 });
     for (const spec of COLLEAGUES) {
-        await seedTransactions(colleagueIds[spec.key], patientsByPsy[colleagueIds[spec.key]], COLLEAGUE_TRANSACTIONS_COUNT);
+        const id = colleagueIds[spec.key];
+        await seedTransactions(id, patientsByPsy[id], { now, payersPerMonth: 6, expenseScale: 0.4 });
     }
-    console.log(`  ✓ main: ${mainTx.incomeCount} receitas, ${mainTx.expenseCount} despesas; ${COLLEAGUE_TRANSACTIONS_COUNT} per colleague`);
+    console.log(`  ✓ ${mainCount} for the main psychologist, over the last ${FINANCE_MONTHS + 1} months`);
 
     const mainPatients = patientsByPsy[psychologistId];
     const nameOf = new Map((await patientQueries.list(psychologistId)).map(({ id, nome }) => [id, nome]));
@@ -586,9 +567,9 @@ async function seed() {
     console.log("Creating documents...");
     const documents = [
         ...TEMPLATES.map((demo) => ({ demo, createdAt: daysBefore(now, 200), isTemplate: true })),
-        ...mainPatients.slice(0, PATIENTS_WITH_DOCUMENTS).flatMap((patientId, index) => {
+        ...mainPatients.slice(0, PATIENTS_WITH_DOCUMENTS).flatMap(({ id: patientId, startedAt }, index) => {
             const name = nameOf.get(patientId) ?? "";
-            const contract = { demo: contractFor(name), patientId, createdAt: daysBefore(now, 30 + index * 9) };
+            const contract = { demo: contractFor(name), patientId, createdAt: startedAt };
             const statement = { demo: attendanceStatement(name), patientId, createdAt: daysBefore(now, 2 + index * 3) };
             return index % 2 === 0 ? [contract, statement] : [contract];
         }),
@@ -597,14 +578,14 @@ async function seed() {
     console.log(`  ✓ ${documents.length} documents created`);
 
     console.log("Creating clinical records...");
-    const recordValues = mainPatients.slice(0, PATIENTS_WITH_RECORDS).flatMap((patientId, index) => {
+    const recordValues = mainPatients.slice(0, PATIENTS_WITH_RECORDS).flatMap(({ id: patientId, startedAt }, index) => {
         const notes = [
             INTAKE_NOTES[index % INTAKE_NOTES.length],
             PROGRESS_NOTES[index % PROGRESS_NOTES.length],
             PROGRESS_NOTES[(index + 1) % PROGRESS_NOTES.length],
         ];
         return notes.map(({ title, text }, step) => {
-            const dateOfService = daysBefore(now, 3 + index + (notes.length - 1 - step) * 7);
+            const dateOfService = step === 0 ? startedAt : daysBefore(now, 3 + index + (notes.length - 1 - step) * 7);
             const isDraft = step === notes.length - 1 && index % 3 === 0;
             return {
                 id: randomUUID(),
