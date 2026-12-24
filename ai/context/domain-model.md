@@ -181,6 +181,8 @@ Documents can be generic library items or linked to a patient. Fields include:
 - `patientId`
 
 Documents support PDF upload through the shared storage service.
+Replacing the PDF of a document deletes the previous file from storage,
+unless another document or record uses it or the new file never arrived.
 
 ## Clinical Record
 
