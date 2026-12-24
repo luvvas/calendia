@@ -231,6 +231,26 @@ Tables `charge` and `payment` (migration `0023`), behind the `pagamentos` flag (
   (+ existing `city`, `crp`). The Receita Saúde receipt requires the professional's CPF and
   council number; the address is printed on the in-app receipt.
 
+## Forms Sent To The Patient
+
+Tables `form` and `form_request` (migration `0034`), behind the `formularios` flag (off by
+default; turning it off for an account also disables its public links).
+
+- `form.questions` (jsonb) has four types: `texto`, `escala` (0 to 10), `sim_nao`, `escolha`.
+  Schema and answer validation: `apps/api/src/lib/form-questions.ts`. Forms are archived,
+  never deleted.
+- `form_request` is one send to one patient. `snapshot` holds the title and questions at that
+  moment, so editing the form never changes it. Only the hash of the link token is stored.
+- The link lasts 7 days and accepts one answer. "New link" keeps the row, replaces the token
+  and restarts the 7 days; not possible after the answer.
+- `answers` is health data: encrypted JSON (`{questionId: value}`), included in
+  `db:reencrypt` and in the account export, deleted with the patient or the account. It is not
+  part of the clinical record, the record issue or the clinical access log until the
+  psychologists decide where it belongs.
+- `publicForm.open` / `publicForm.answer` are public, answer in fixed Portuguese and allow 60
+  calls per IP every 10 minutes, counted per call (`lib/call-limiter.ts`), batch included. Requests
+  that carry the token stay out of the nginx access log (`docker/nginx.conf`).
+
 ## Feature Flags
 
 Tables `feature_flag` (`key`, `enabled`, `rollout_percent`) and

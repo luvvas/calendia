@@ -49,14 +49,14 @@ async function completedSession(user: TestUser, patientId: string, overrides: Re
 describe("feature flags", () => {
     it("pagamentos vem ligada para todas pelas migrations", async () => {
         const ana = await signUp();
-        expect(await ana.caller.featureFlags.list()).toEqual({ pagamentos: true });
+        expect(await ana.caller.featureFlags.list()).toEqual({ pagamentos: true, formularios: false });
         await ana.caller.billing.summary();
     });
 
     it("flag desligada: lista false e a API recusa", async () => {
         const ana = await signUp();
         await withGlobalFlag(false, 0, async () => {
-            expect(await ana.caller.featureFlags.list()).toEqual({ pagamentos: false });
+            expect(await ana.caller.featureFlags.list()).toEqual({ pagamentos: false, formularios: false });
             await expectTrpcError(ana.caller.billing.summary(), "FORBIDDEN");
         });
     });
@@ -66,7 +66,7 @@ describe("feature flags", () => {
         const bia = await signUp();
         await enablePayments(ana);
         await withGlobalFlag(false, 0, async () => {
-            expect(await ana.caller.featureFlags.list()).toEqual({ pagamentos: true });
+            expect(await ana.caller.featureFlags.list()).toEqual({ pagamentos: true, formularios: false });
             await ana.caller.billing.summary();
             await expectTrpcError(bia.caller.billing.summary(), "FORBIDDEN");
         });

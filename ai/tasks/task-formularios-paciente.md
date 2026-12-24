@@ -1,8 +1,7 @@
 # Task: Formulários enviados ao paciente
 
-Status: draft — replanejada do zero em 24/12/2026; pronta para revisão do mantenedor. Uma
-versão antiga feita em outro computador foi descartada. Substitui
-`task-instrumentos-recorrentes.md`.
+Status: in progress — revisada e liberada pelo mantenedor em 24/12/2026. Entrega 1 (backend)
+em revisão; falta a entrega 2 (web). Substitui `task-instrumentos-recorrentes.md`.
 
 ## Goal
 

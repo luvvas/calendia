@@ -47,6 +47,7 @@ export const REENCRYPT_TARGETS: Target[] = [
     { table: "user", columns: [text("cpf")] },
     { table: "document", columns: [text("title"), text("content")] },
     { table: "clinical_record", columns: [text("title"), text("text_content")] },
+    { table: "form_request", columns: [text("answers")] },
     { table: "financial_transaction", columns: [text("description")] },
     { table: "account", columns: [text("access_token"), text("refresh_token")] },
 ];

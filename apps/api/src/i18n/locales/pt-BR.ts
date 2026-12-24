@@ -20,7 +20,14 @@ const ptBR = {
         export: "Muitas exportações seguidas. Tente novamente em 1 hora.",
         default: "Muitas requisições. Tente novamente em instantes.",
     },
+    form: {
+        copyTitle: "{{title}} (cópia)",
+        archived: "Este formulário está arquivado. Desarquive para enviar.",
+        alreadyAnswered: "Este formulário já foi respondido.",
+    },
     notFound: {
+        form: "Formulário não encontrado.",
+        formRequest: "Envio não encontrado.",
         patient: "Paciente não encontrado.",
         appointment: "Agendamento não encontrado.",
         series: "Série não encontrada.",
@@ -125,7 +132,7 @@ Gerada em {{exportedAt}} (UTC).
 
 dados.json
   Todos os dados da conta em JSON: perfil, pacientes, prontuários, documentos,
-  agendamentos, lançamentos financeiros, cobranças e pagamentos.
+  agendamentos, lançamentos financeiros, cobranças, pagamentos, formulários e respostas.
   Os campos "arquivo" apontam para o PDF correspondente dentro deste .zip.
 
 arquivos/pacientes/<paciente>/prontuario/

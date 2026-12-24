@@ -7,7 +7,7 @@ const QUERY_KEY = /(^|\.)(query|query_string|fragment|cookies)$/;
 const IP_KEY = /(^|\.)(client_ip|ip_address|client\.address|peer\.(ip|addr|address))$/;
 const HEADER_ATTRIBUTE = "http.request.header.";
 
-const SECRET_PATH = /(\/(?:consulta\/entrar|reset-password|local-upload|local-download)\/)[^/?#\s"'`<>]+/g;
+const SECRET_PATH = /(\/(?:consulta\/entrar|formulario|reset-password|local-upload|local-download)\/)[^/?#\s"'`<>]+/g;
 const TEXT_PIECE = /[^\s"`<>]+/g;
 const TOKEN_PAIR = /\b(token=)[^&\s"'`<>]+/gi;
 const EMAIL = /[\w.+%-]{1,64}@(?:[\w-]{1,63}\.){1,8}[a-z]{2,24}\b/gi;

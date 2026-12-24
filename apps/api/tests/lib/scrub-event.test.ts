@@ -4,6 +4,7 @@ import { scrubEvent, scrubText } from "../../src/lib/scrub-event";
 
 describe("scrubText", () => {
     it("remove o código dos links secretos e mantém a rota", () => {
+        expect(scrubText("https://x.com/formulario/SEGREDO")).toBe("https://x.com/formulario/[removido]");
         expect(scrubText("https://x.com/consulta/entrar/SEGREDO")).toBe("https://x.com/consulta/entrar/[removido]");
         expect(scrubText("GET /api/auth/reset-password/SEGREDO?callbackURL=%2Fa 500")).toBe(
             "GET /api/auth/reset-password/[removido] 500"

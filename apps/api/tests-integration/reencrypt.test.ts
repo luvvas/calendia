@@ -33,7 +33,10 @@ async function seedWithOldKey() {
     const doc = await ana.caller.document.create({ title: "Contrato Rotação", content: "conteúdo" });
     const tx = await ana.caller.financial.create({ type: "income", description: "Sessão Rotação", amount: 100, date: new Date() });
     await db.execute(sql`update "user" set cpf = ${encrypt("987.654.321-00")} where id = ${ana.id}`);
-    return { ana, patientId, appointmentId, docId: doc.id, txId: tx.id };
+    const requestId = crypto.randomUUID();
+    await db.execute(sql`insert into form_request (id, psychologist_id, patient_id, snapshot, token_hash, expires_at, answers, answered_at)
+        values (${requestId}, ${ana.id}, ${patientId}, '{"title":"Diário","questions":[]}'::jsonb, ${requestId}, now(), ${encrypt('{"q1":"resposta"}')}, now())`);
+    return { ana, patientId, appointmentId, docId: doc.id, txId: tx.id, requestId };
 }
 
 async function rawValues(ids: Awaited<ReturnType<typeof seedWithOldKey>>) {
@@ -42,10 +45,11 @@ async function rawValues(ids: Awaited<ReturnType<typeof seedWithOldKey>>) {
     const [d] = await rows(sql`select title, content from document where id = ${ids.docId}`);
     const [f] = await rows(sql`select description from financial_transaction where id = ${ids.txId}`);
     const [u] = await rows(sql`select cpf from "user" where id = ${ids.ana.id}`);
+    const [r] = await rows(sql`select answers from form_request where id = ${ids.requestId}`);
     const events = await rows<{ enc: string }>(
         sql`select data->>'__enc' as enc from event_store where aggregate_id in (${ids.patientId}, ${ids.appointmentId}) order by aggregate_id, version`
     );
-    return [p.nome, p.cpf, p.telefone, a.notes, d.title, d.content, f.description, u.cpf, ...events.map((e) => e.enc)] as string[];
+    return [p.nome, p.cpf, p.telefone, a.notes, d.title, d.content, f.description, u.cpf, r.answers, ...events.map((e) => e.enc)] as string[];
 }
 
 describe("db:reencrypt (rotação da ENCRYPTION_KEY)", () => {

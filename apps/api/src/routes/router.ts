@@ -11,6 +11,7 @@ import { feedbackRouter } from "./feedback";
 import { billingRouter } from "./billing";
 import { featureFlagsRouter } from "./feature-flags";
 import { homeRouter } from "./home";
+import { formRequestRouter, formRouter, publicFormRouter } from "./form";
 import { clinicalAccessLogRouter } from "./clinical-access-log";
 
 export const appRouter = router({
@@ -27,6 +28,9 @@ export const appRouter = router({
     billing: billingRouter,
     featureFlags: featureFlagsRouter,
     home: homeRouter,
+    form: formRouter,
+    formRequest: formRequestRouter,
+    publicForm: publicFormRouter,
 });
 
 export type AppRouter = typeof appRouter;

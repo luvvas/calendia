@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { featureFlag, featureFlagOverride } from "../db/schema";
 
-export const FEATURE_FLAGS = ["pagamentos"] as const;
+export const FEATURE_FLAGS = ["pagamentos", "formularios"] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[number];
 
 export function rolloutBucket(key: string, psychologistId: string): number {
