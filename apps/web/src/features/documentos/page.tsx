@@ -29,6 +29,8 @@ export function DocumentosPage() {
     const utils = trpc.useUtils();
 
     const { data: allDocuments, isPending: isLoadingDocs } = trpc.document.list.useQuery({});
+    const { data: patients } = trpc.patient.list.useQuery();
+    const patientNames = useMemo(() => new Map((patients ?? []).map((p) => [p.id, p.nome ?? ""])), [patients]);
 
     const prepareUploadMutation = trpc.document.prepareUpload.useMutation();
 
@@ -181,6 +183,7 @@ export function DocumentosPage() {
                 <GenericDocumentsTable
                     isLoading={isLoadingDocs}
                     documents={documentsByTab[activeTab]}
+                    patientNames={patientNames}
                     onOpen={(doc) => navigate(`/documentos/${doc.id}`)}
                     onDownload={handleDownload}
                     onEdit={openEdit}
@@ -209,6 +212,7 @@ export function DocumentosPage() {
                                 title: editingDoc.title,
                                 type: editingDoc.type,
                                 isTemplate: editingDoc.isTemplate,
+                                patientId: editingDoc.patientId,
                             }
                             : undefined
                     }

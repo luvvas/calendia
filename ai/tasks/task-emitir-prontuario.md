@@ -1,6 +1,6 @@
 # Task: Emitir o prontuário completo do paciente
 
-Status: review — implementada com as recomendações abaixo; resoluções conferidas em 24/12/2026.
+Status: done — PR #116 (24/12/2026).
 
 ## Goal
 
@@ -42,9 +42,8 @@ quem emitiu e quando.
 
 ## Follow-ups
 
-- O formulário de Documentos não deixa escolher o paciente, então hoje quase nenhum
-  documento entra na emissão; só os registros de prontuário.
-- O formulário de registro não pergunta a data do atendimento: vale a data do cadastro.
+- Feito depois do PR #116: o formulário de Documentos liga o arquivo a um paciente, e o de
+  registro pergunta a data do atendimento. Registros anteriores têm a data do cadastro.
 
 ## Requirements
 

@@ -3,6 +3,7 @@ import { AppSheetFooter } from "@/components/layout/app-sheet";
 import { logger } from "@/lib/logger";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/date-picker";
 import { PdfFileField } from "@/components/pdf-file-field";
 import { Label } from "@/components/ui/label";
 import {
@@ -13,6 +14,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { format, startOfDay } from "date-fns";
 import type { TFunction } from "i18next";
 import { Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -24,11 +26,18 @@ const createDocumentSchema = (t: TFunction<"pacientes">) =>
         title: z.string().min(3, t("recordForm.titleMin")),
         category: z.string().min(1, t("recordForm.categoryRequired")),
         patientId: z.string().min(1, t("recordForm.patientRequired")),
+        dateOfService: z
+            .date({ required_error: t("recordForm.dateRequired") })
+            .refine((date) => date <= new Date(), t("recordForm.dateFuture")),
     });
 
 type FormValues = z.infer<ReturnType<typeof createDocumentSchema>>;
 
 export type ClinicalRecordFormValues = FormValues & { file?: File };
+
+function momentOfService(day: Date) {
+    return new Date(`${format(day, "yyyy-MM-dd")}T12:00:00-03:00`);
+}
 
 interface ClinicalRecordFormProps {
     onSave: (data: ClinicalRecordFormValues) => Promise<void>;
@@ -59,6 +68,7 @@ export function ClinicalRecordForm({ onSave, onCancel, patients, initialData }: 
             title: initialData?.title || "",
             category: initialData?.category || "evolucao",
             patientId: initialData?.patientId || "",
+            dateOfService: startOfDay(new Date()),
         },
     });
 
@@ -72,7 +82,7 @@ export function ClinicalRecordForm({ onSave, onCancel, patients, initialData }: 
         try {
             await onSave({
                 ...data,
-                patientId: data.patientId,
+                dateOfService: momentOfService(data.dateOfService),
                 file: pdfFile || undefined,
             });
         } catch (error) {
@@ -118,6 +128,18 @@ export function ClinicalRecordForm({ onSave, onCancel, patients, initialData }: 
                         )}
                     />
                     {errors.category && <p className="text-xs text-destructive">{errors.category.message}</p>}
+                </div>
+
+                <div className="space-y-1.5">
+                    <Label htmlFor="dateOfService">{t("recordForm.date")}</Label>
+                    <Controller
+                        name="dateOfService"
+                        control={control}
+                        render={({ field }) => (
+                            <DatePicker id="dateOfService" date={field.value} setDate={field.onChange} />
+                        )}
+                    />
+                    {errors.dateOfService && <p className="text-xs text-destructive">{errors.dateOfService.message}</p>}
                 </div>
 
                 <div className="space-y-1.5">

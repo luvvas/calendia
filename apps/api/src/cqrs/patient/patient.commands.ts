@@ -1,3 +1,7 @@
+import { and, eq } from "drizzle-orm";
+import { db } from "../../db";
+import { clinicalRecord, document, patient } from "../../db/schema";
+import { storageService } from "../../services/storage.service";
 import { cqrsEventStore, eventBus } from "../../lib/cqrs";
 import { PatientAggregate } from "./patient.aggregate";
 import { TRPCError } from "@trpc/server";
@@ -75,6 +79,29 @@ export interface DeletePatientCommand {
     psychologistId: string;
 }
 
+async function patientStorageKeys({ id, psychologistId }: DeletePatientCommand): Promise<string[]> {
+    const [documents, records] = await Promise.all([
+        db
+            .select({ storageKey: document.storageKey })
+            .from(document)
+            .where(and(eq(document.patientId, id), eq(document.psychologistId, psychologistId))),
+        db
+            .select({ storageKey: clinicalRecord.storageKey })
+            .from(clinicalRecord)
+            .where(and(eq(clinicalRecord.patientId, id), eq(clinicalRecord.psychologistId, psychologistId))),
+    ]);
+    return [...documents, ...records].map((row) => row.storageKey).filter((key): key is string => !!key);
+}
+
+async function deleteStoredFiles({ id, psychologistId }: DeletePatientCommand, storageKeys: string[]): Promise<void> {
+    if (storageKeys.length === 0) return;
+    const [remaining] = await db.select({ id: patient.id }).from(patient).where(eq(patient.id, id)).limit(1);
+    if (remaining) return;
+    const results = await Promise.allSettled(storageKeys.map((key) => storageService.deleteObject(key, psychologistId)));
+    const failed = results.filter((result) => result.status === "rejected").length;
+    if (failed > 0) console.error(`[paciente] ${failed} arquivo(s) do paciente ${id} não foram apagados do armazenamento.`);
+}
+
 export const patientCommands = {
     async create(command: CreatePatientCommand): Promise<string> {
         const id = crypto.randomUUID();
@@ -134,6 +161,7 @@ export const patientCommands = {
             throw notFound();
         }
 
+        const storageKeys = await patientStorageKeys(command);
         const expectedVersion = aggregate.version;
 
         aggregate.delete();
@@ -141,5 +169,7 @@ export const patientCommands = {
         await cqrsEventStore.saveEvents(command.id, expectedVersion, aggregate.uncommittedEvents);
         await eventBus.publishAll(aggregate.uncommittedEvents);
         aggregate.clearUncommittedEvents();
+
+        await deleteStoredFiles(command, storageKeys);
     },
 };

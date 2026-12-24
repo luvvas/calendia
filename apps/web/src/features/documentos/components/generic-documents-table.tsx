@@ -13,6 +13,7 @@ export type GenericDocument = RouterOutputs["document"]["list"][number];
 
 interface GenericDocumentsTableProps {
     documents: GenericDocument[];
+    patientNames: Map<string, string>;
     isLoading?: boolean;
     onOpen: (doc: GenericDocument) => void;
     onDownload: (doc: GenericDocument) => void;
@@ -28,7 +29,7 @@ const TYPE_LABEL_KEYS: Record<string, Extract<ParseKeys<"documentos">, `types.${
     outro: "types.other",
 };
 
-export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload, onEdit, onDelete }: GenericDocumentsTableProps) {
+export function GenericDocumentsTable({ documents, patientNames, isLoading, onOpen, onDownload, onEdit, onDelete }: GenericDocumentsTableProps) {
     const { t } = useTranslation("documentos");
     const columns: DataTableColumn<GenericDocument>[] = [
         {
@@ -41,6 +42,9 @@ export function GenericDocumentsTable({ documents, isLoading, onOpen, onDownload
                     </div>
                     <div className="flex min-w-0 flex-col">
                         <span className="truncate font-medium text-foreground">{doc.title}</span>
+                        {doc.patientId && patientNames.has(doc.patientId) && (
+                            <span className="truncate text-xs text-muted-foreground">{patientNames.get(doc.patientId)}</span>
+                        )}
                         {doc.isTemplate && (
                             <Badge
                                 variant="outline"

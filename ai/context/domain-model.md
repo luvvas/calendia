@@ -69,7 +69,8 @@ Extended registration fields include:
   `formaPagamento`, `formaPagamentoDetalhe`, `responsavelFinanceiroTipo`,
   `responsavelFinanceiroDetalhe`, `origemContato`, `origemContatoDetalhe`
 
-Patient writes go through CQRS commands. Reads use patient projection queries.
+Deleting a patient also deletes the PDFs of their documents and records from storage, once
+the patient row is gone. Patient writes go through CQRS commands. Reads use patient projection queries.
 
 ## Appointment
 
@@ -199,7 +200,7 @@ include:
 - `fileName`
 - `mimeType`
 - `fileSize`
-- `dateOfService`
+- `dateOfService` (asked in the form; records created before 2026-12-24 have the registration day)
 - `status`: `draft` or `finalized`
 - `lockedAt`
 - `parentRecordId`

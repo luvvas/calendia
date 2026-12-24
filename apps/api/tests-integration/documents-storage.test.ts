@@ -106,6 +106,19 @@ describe("documentos", () => {
         expect((await ana.caller.document.list()).length).toBe(3);
     });
 
+    it("editar liga e desliga o paciente; sem o campo, mantém", async () => {
+        const ana = await signUp();
+        const patientId = await createPatient(ana);
+        const doc = await ana.caller.document.create({ title: "Declaração" });
+        const linked = async () => (await ana.caller.document.getById({ id: doc.id }))?.patientId;
+        await ana.caller.document.update({ id: doc.id, patientId });
+        expect(await linked()).toBe(patientId);
+        await ana.caller.document.update({ id: doc.id, title: "Outro título" });
+        expect(await linked()).toBe(patientId);
+        await ana.caller.document.update({ id: doc.id, patientId: null });
+        expect(await linked()).toBeNull();
+    });
+
     it("getDownloadUrl só devolve conteúdo inline se for URL segura", async () => {
         const ana = await signUp();
         const unsafe = await ana.caller.document.create({ title: "x", content: "javascript:alert(1)" });
