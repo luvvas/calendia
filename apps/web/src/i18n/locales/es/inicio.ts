@@ -58,7 +58,9 @@ const inicio: Catalog<Resources["inicio"]> = {
     },
     payments: {
         title: "Pagos pendientes",
-        description: "{{amount}} por cobrar en total.",
+        fromSessions: "{{amount}} de sesiones",
+        fromTransactions: "{{amount}} de movimientos",
+        nothingToReceive: "Nada por cobrar.",
         action: "Ver todos",
         emptyTitle: "No hay pagos pendientes",
         emptyDescription: "Los cobros de sesiones abiertos y los movimientos pendientes de Finanzas aparecen aquí.",

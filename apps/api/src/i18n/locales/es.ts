@@ -56,6 +56,7 @@ const es: Catalog = {
         fileTooLarge: "El archivo debe tener como máximo 10MB.",
     },
     appointment: {
+        missedCannotMove: "Una falta no puede cambiar de día ni de horario. Crea una nueva cita.",
         endAfterStart: "El fin de la sesión debe ser posterior al inicio.",
         timeRange: "{{start}} a {{end}}",
         roomConflict: "de {{start}} a {{end}} ({{who}})",
@@ -84,6 +85,7 @@ const es: Catalog = {
     billing: {
         selectCharge: "Selecciona al menos un cobro.",
         chargeNotOpen: "Alguno de los cobros seleccionados ya no está pendiente. Actualiza la pantalla e inténtalo de nuevo.",
+        priceRequired: "Indica el valor de la sesión de este paciente para cobrar.",
         linkedToPayment: "Este ingreso proviene de un pago de sesiones. Para corregirlo, deshaz el pago en la pestaña Finanzas del paciente.",
     },
     clinic: {

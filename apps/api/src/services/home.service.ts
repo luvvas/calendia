@@ -11,7 +11,7 @@ const MAX_PER_PANEL = 5;
 const BIRTHDAY_WINDOW_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CANCELLED = ["cancelled", "cancelado"];
-const CLOSED = [...CANCELLED, "completed", "concluido"];
+const CLOSED = [...CANCELLED, "completed", "concluido", "missed"];
 
 function sessionsWhere(psychologistId: string, ...conditions: Parameters<typeof and>) {
     return db
@@ -115,7 +115,8 @@ async function pendingPayments(psychologistId: string) {
     return {
         total: totals.total + charges.length,
         chargeCount: charges.length,
-        toReceive: Number(totals.toReceive) + charges.reduce((total, row) => total + row.total, 0),
+        sessionsToReceive: charges.reduce((total, row) => total + row.total, 0),
+        transactionsToReceive: Number(totals.toReceive),
         items: items.slice(0, MAX_PER_PANEL),
     };
 }

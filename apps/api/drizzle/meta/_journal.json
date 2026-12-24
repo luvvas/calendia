@@ -246,6 +246,13 @@
       "when": 1798138280635,
       "tag": "0034_formularios",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798145119696,
+      "tag": "0035_sessao_cobravel",
+      "breakpoints": true
     }
   ]
 }

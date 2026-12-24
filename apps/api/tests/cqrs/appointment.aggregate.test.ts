@@ -196,7 +196,31 @@ describe("AppointmentAggregate: lembrete", () => {
         expect(agg.state.reminderSentAt).toBeNull();
 
         agg.reschedule({ ...baseData(), patientId: "patient-2", status: "cancelled", reminderEnabled: true });
-        expect(() => agg.assertReminderSendable(slot)).toThrow("deleted or cancelled");
+        expect(() => agg.assertReminderSendable(slot)).toThrow("cancelled or missed");
+        agg.changeStatus({ status: "missed" });
+        expect(() => agg.assertReminderSendable(slot)).toThrow("cancelled or missed");
+    });
+
+    test("falta só é cobrável quando ela escolhe, e editar a falta mantém a escolha", () => {
+        const agg = new AppointmentAggregate();
+        agg.schedule(baseData());
+        agg.changeStatus({ status: "missed" });
+        expect(agg.state).toMatchObject({ status: "missed", billable: false });
+        agg.changeStatus({ status: "missed", chargeMissed: true });
+        agg.reschedule({ ...baseData(), status: "missed" });
+        expect(agg.state.billable).toBe(true);
+        agg.changeStatus({ status: "cancelled", chargeMissed: true });
+        expect(agg.state.billable).toBe(false);
+    });
+
+    test("evento antigo sem billable: concluída é cobrável", () => {
+        const source = new AppointmentAggregate();
+        source.schedule({ ...baseData(), status: "completed" });
+        const [event] = source.uncommittedEvents;
+        const { billable: _billable, ...data } = event!.data;
+        const replayed = new AppointmentAggregate();
+        replayed.loadFromHistory([{ ...event!, data }]);
+        expect(replayed.state.billable).toBe(true);
     });
 
     test("loadFromHistory reconstrói o envio do lembrete", () => {

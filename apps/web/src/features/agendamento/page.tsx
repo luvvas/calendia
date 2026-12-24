@@ -6,15 +6,17 @@ import { AppSheet } from "@/components/layout/app-sheet";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { useSession } from "@/lib/auth-client";
+import { useFeatureFlag } from "@/lib/feature-flags";
 import type { AppointmentFormValues } from "./appointment-schema";
 import { monthPeriod, isSameDay, startOfDay } from "./lib/dates";
 import { addDays, SERIES_ENDING_DAYS } from "./lib/series";
-import { STATUS_FROM_API, type Appointment } from "./types";
+import { OUTCOMES, STATUS_FROM_API, type Appointment } from "./types";
 import { toAppointment, toFormInitialData } from "./mappers";
 import { StatsCards } from "./components/stats-cards";
 import { CalendarDashboard } from "./components/calendar-dashboard";
 import { GoogleCalendarActions } from "./components/google-calendar-actions";
 import { useAppointmentActions } from "./hooks/use-appointment-actions";
+import { MissedDialog } from "./components/missed-dialog";
 import { RescheduleDialog } from "./components/reschedule-dialog";
 import { SeriesEndingNotice } from "./components/series-ending-notice";
 import { useCalendarNavigation } from "./hooks/use-calendar-navigation";
@@ -36,6 +38,8 @@ export function AgendamentoPage() {
     const [isSheetOpen, setSheetOpen] = useState(false);
     const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null);
     const [pendingCreationDate, setPendingCreationDate] = useState<Date | null>(null);
+    const [missed, setMissed] = useState<Appointment | null>(null);
+    const paymentsEnabled = useFeatureFlag("pagamentos");
     const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
 
     const { data: session } = useSession();
@@ -122,6 +126,13 @@ export function AgendamentoPage() {
         if (!card) return;
         const id = card.getAttribute("data-appointment-id");
         const appointment = appointments.find((a) => a.id === id);
+        const outcomeButton = (e.target as HTMLElement).closest("[data-outcome]");
+        const outcome = OUTCOMES.find((option) => option === outcomeButton?.getAttribute("data-outcome"));
+        if (appointment && outcome) {
+            if (outcome === "faltou" && paymentsEnabled) setMissed(appointment);
+            else void actions.setOutcome(appointment, outcome);
+            return;
+        }
         if (appointment) {
             setEditingAppointment(appointment);
             setSheetOpen(true);
@@ -213,6 +224,12 @@ export function AgendamentoPage() {
                     />
                 </Suspense>
             </AppSheet>
+
+            <MissedDialog
+                appointment={missed}
+                onClose={() => setMissed(null)}
+                onConfirm={(appointment, chargeMissed) => void actions.setOutcome(appointment, "faltou", chargeMissed)}
+            />
 
             <RescheduleDialog
                 appointment={rescheduling}

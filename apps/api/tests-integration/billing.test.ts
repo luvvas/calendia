@@ -12,6 +12,7 @@ import {
     db,
     expectTrpcError,
     localDate,
+    sharedClinic,
     signUp,
 } from "./setup/helpers";
 
@@ -376,5 +377,154 @@ describe("contas a receber e pagamentos", () => {
         expect((await ana.caller.psychologist.me())?.pixKey).toBe("ana@pix.dev");
         await ana.caller.psychologist.updateProfile({ pixKey: "" });
         expect((await ana.caller.psychologist.me())?.pixKey).toBeNull();
+    });
+});
+
+describe("o que aconteceu na sessão", () => {
+    const charges = async (user: TestUser, patientId: string) =>
+        (await user.caller.billing.patientStatement({ patientId })).charges.map((c) => [c.amount, c.status]);
+
+    it("aconteceu cobra, faltou só cobra se ela escolher, e desfazer apaga a cobrança", async () => {
+        const ana = await billedUser();
+        const p = await createPatient(ana, { valorSessao: 100 });
+        const id = await createAppointment(ana, p, { notes: "Observação" });
+        const set = (status: string, chargeMissed?: boolean) =>
+            ana.caller.appointment.setStatus({ id, status, chargeMissed } as any);
+
+        expect(await set("completed")).toEqual({ charged: true, missingPrice: false });
+        expect(await charges(ana, p)).toEqual([[100, "open"]]);
+        expect(await set("missed")).toEqual({ charged: false, missingPrice: false });
+        expect(await charges(ana, p)).toEqual([]);
+        expect(await set("missed", true)).toEqual({ charged: true, missingPrice: false });
+        expect(await charges(ana, p)).toEqual([[100, "open"]]);
+        expect(await set("confirmed")).toEqual({ charged: false, missingPrice: false });
+        expect(await charges(ana, p)).toEqual([]);
+
+        const [row] = await ana.caller.appointment.list();
+        expect(row).toMatchObject({ status: "confirmed", notes: "Observação", startTime: "10:00" });
+    });
+
+    it("editar uma falta cobrada mantém a cobrança; falta marcada pelo formulário não cobra", async () => {
+        const ana = await billedUser();
+        const p = await createPatient(ana, { valorSessao: 100 });
+        const id = await createAppointment(ana, p);
+        const edit = (status: string) => ana.caller.appointment.update({ id, ...appointmentInput(p, { status, notes: "x" }) } as any);
+
+        await ana.caller.appointment.setStatus({ id, status: "missed", chargeMissed: true });
+        await edit("missed");
+        expect(await charges(ana, p)).toEqual([[100, "open"]]);
+        await edit("completed");
+        await edit("missed");
+        expect(await charges(ana, p)).toEqual([]);
+    });
+
+    it("desfazer o pagamento de uma falta cobrada reabre a cobrança", async () => {
+        const ana = await billedUser();
+        const p = await createPatient(ana, { valorSessao: 100 });
+        const id = await createAppointment(ana, p);
+        await ana.caller.appointment.setStatus({ id, status: "missed", chargeMissed: true });
+        const [c] = (await ana.caller.billing.patientStatement({ patientId: p })).charges;
+        const { paymentId } = await ana.caller.billing.registerPayment({ patientId: p, chargeIds: [c.id], paidAt: new Date(), method: "pix" });
+        await ana.caller.billing.undoPayment({ paymentId });
+        expect(await charges(ana, p)).toEqual([[100, "open"]]);
+    });
+
+    it("sem valor avisa e lista; informar o valor salva no cadastro e cobra as sessões", async () => {
+        const ana = await billedUser();
+        const p = await createPatient(ana, { nome: "Sem Valor", telefone: "(11) 98888-0000", modeloCobranca: "mensal" });
+        const id = await createAppointment(ana, p, { date: localDate(-7) });
+        expect(await ana.caller.appointment.setStatus({ id, status: "completed" })).toEqual({ charged: false, missingPrice: true });
+        const second = await completedSession(ana, p, { date: localDate(-1) });
+        const appointmentIds = [id, second];
+
+        expect(await ana.caller.billing.uncharged()).toMatchObject([
+            { patientId: p, nome: "Sem Valor", valorSessao: null, sessions: [{ id }, { id: second }] },
+        ]);
+        await expectTrpcError(ana.caller.billing.chargeSessions({ patientId: p, appointmentIds }), "BAD_REQUEST");
+        expect(await ana.caller.billing.chargeSessions({ patientId: p, appointmentIds, valorSessao: 180.5 })).toEqual({ sessions: 2 });
+
+        expect(await charges(ana, p)).toEqual([[180.5, "open"], [180.5, "open"]]);
+        expect(await ana.caller.billing.uncharged()).toEqual([]);
+        const saved = await ana.caller.patient.getById({ id: p });
+        expect(saved).toMatchObject({ nome: "Sem Valor", telefone: "(11) 98888-0000", modeloCobranca: "mensal" });
+        expect(Number(saved?.valorSessao)).toBe(180.5);
+    });
+
+    it("não cobrar tira da lista sem criar valor a receber; valor zero nunca entra na lista", async () => {
+        const ana = await billedUser();
+        const p = await createPatient(ana, { nome: "Sem Valor" });
+        const gratuito = await createPatient(ana, { nome: "Gratuito", valorSessao: "0" });
+        const id = await completedSession(ana, p);
+        await completedSession(ana, gratuito, { startTime: "14:00", endTime: "14:50" });
+        expect((await ana.caller.billing.uncharged()).map((r) => r.nome)).toEqual(["Sem Valor"]);
+
+        await ana.caller.billing.waiveSessions({ patientId: p, appointmentIds: [id] });
+        expect(await ana.caller.billing.uncharged()).toEqual([]);
+        expect((await ana.caller.billing.summary()).toReceive).toBe(0);
+    });
+
+    it("cobra e abona só as sessões escolhidas; a abonada que é corrigida pode ser cobrada", async () => {
+        const ana = await billedUser();
+        const p = await createPatient(ana);
+        const [a, b, c] = [
+            await completedSession(ana, p, { date: localDate(-3) }),
+            await completedSession(ana, p, { date: localDate(-2) }),
+            await completedSession(ana, p, { date: localDate(-1) }),
+        ];
+        await ana.caller.billing.waiveSessions({ patientId: p, appointmentIds: [a] });
+        await ana.caller.billing.chargeSessions({ patientId: p, appointmentIds: [b], valorSessao: 90 });
+        expect((await ana.caller.billing.uncharged())[0]?.sessions.map((s) => s.id)).toEqual([c]);
+
+        await ana.caller.appointment.setStatus({ id: a, status: "confirmed" });
+        expect(await ana.caller.appointment.setStatus({ id: a, status: "missed", chargeMissed: true })).toEqual({
+            charged: true,
+            missingPrice: false,
+        });
+        expect((await ana.caller.billing.summary()).toReceive).toBe(180);
+    });
+
+    it("falta não muda de dia, sozinha nem junto com a série", async () => {
+        const ana = await billedUser();
+        const p = await createPatient(ana, { valorSessao: 100 });
+        const input = appointmentInput(p, { repeat: { count: 3 } });
+        const { ids } = await ana.caller.appointment.create(input as any);
+        const days = async () =>
+            Object.fromEntries((await ana.caller.appointment.list()).map((s) => [s.id, new Date(s.date).getTime()]));
+        await ana.caller.appointment.setStatus({ id: ids[1]!, status: "missed", chargeMissed: true });
+        const before = await days();
+
+        const moved = { ...appointmentInput(p, { date: localDate(4) }), id: ids[0]!, scope: "following" } as any;
+        expect(await ana.caller.appointment.update(moved)).toMatchObject({ updated: 2 });
+        const after = await days();
+        expect(after[ids[1]!]).toBe(before[ids[1]!]!);
+        expect(after[ids[2]!]).not.toBe(before[ids[2]!]!);
+
+        await expectTrpcError(
+            ana.caller.appointment.update({ ...appointmentInput(p, { status: "missed", date: localDate(20) }), id: ids[1]! } as any),
+            "BAD_REQUEST"
+        );
+    });
+
+    it("cancelada que volta não ocupa sala já reservada", async () => {
+        const ana = await billedUser();
+        const bia = await billedUser("Bia Sala");
+        const { roomId } = await sharedClinic(ana, bia);
+        const p = await createPatient(ana);
+        const id = await createAppointment(ana, p, { roomId });
+        await ana.caller.appointment.setStatus({ id, status: "cancelled" });
+        await createAppointment(bia, await createPatient(bia), { roomId });
+        await expectTrpcError(ana.caller.appointment.setStatus({ id, status: "confirmed" }), "CONFLICT");
+    });
+
+    it("outra psicóloga não muda o status nem cobra sessões alheias", async () => {
+        const ana = await billedUser();
+        const bia = await billedUser("Bia Curiosa");
+        const p = await createPatient(ana);
+        const id = await completedSession(ana, p);
+        await expectTrpcError(bia.caller.appointment.setStatus({ id, status: "cancelled" }), "NOT_FOUND");
+        await expectTrpcError(bia.caller.billing.chargeSessions({ patientId: p, appointmentIds: [id], valorSessao: 10 }), "FORBIDDEN");
+        await expectTrpcError(bia.caller.billing.waiveSessions({ patientId: p, appointmentIds: [id] }), "FORBIDDEN");
+        expect(await bia.caller.billing.uncharged()).toEqual([]);
+        expect((await ana.caller.appointment.list())[0]?.status).toBe("completed");
     });
 });

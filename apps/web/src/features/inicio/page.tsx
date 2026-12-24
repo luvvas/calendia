@@ -107,7 +107,8 @@ export function InicioPage() {
                                 }))}
                                 total={summary?.pendingPayments.total ?? 0}
                                 chargeCount={summary?.pendingPayments.chargeCount ?? 0}
-                                totalToReceive={summary?.pendingPayments.toReceive ?? 0}
+                                sessionsToReceive={summary?.pendingPayments.sessionsToReceive ?? 0}
+                                transactionsToReceive={summary?.pendingPayments.transactionsToReceive ?? 0}
                                 isLoading={isPending}
                             />
                             <UnsignedRecords

@@ -95,7 +95,7 @@ Appointments belong to a psychologist and patient. Important fields:
 Session reminder (e-mail): the in-process scheduler
 (`apps/api/src/services/session-reminder.service.ts`) sends one e-mail per
 appointment when `reminderEnabled`, `reminderSentAt` is null, the status is not
-`cancelled`, and now is between `start - reminderMinutesBefore` and the start
+`cancelled` or `missed`, and now is between `start - reminderMinutesBefore` and the start
 (start = São Paulo day of `date` + `startTime`). The e-mail carries only the
 psychologist's name, date, time, modality and the meeting link; never notes or
 clinical data. `reminderSentAt` is written only by the `APPOINTMENT_REMINDER_SENT`
@@ -117,9 +117,14 @@ moved are ignored. "Later" means calendar order (date on or after this session).
 Every multi-session write (`scheduleSeries`, `rescheduleSeries`, `cancelMany`) saves all
 events in one transaction (`cqrsEventStore.saveMany`) before publishing them. `isRecurring` without `seriesId` comes from the Google import.
 
-Backend statuses include `pending`, `confirmed`, `cancelled`, `completed`.
-The frontend maps them to Portuguese display states such as `pendente`,
-`confirmado`, `cancelado`, and `concluido`.
+Backend statuses: `pending`, `confirmed`, `cancelled`, `completed`, `missed` (no-show).
+The frontend maps them to `pendente`, `confirmado`, `cancelado`, `concluido` and `faltou`.
+Once a session has started, its card asks how it went; `appointment.setStatus`
+(`APPOINTMENT_STATUS_CHANGED`) saves the answer without touching the other fields.
+`billable` says whether the session should be charged: always for `completed`, and for
+`missed` only when the psychologist chooses so on the card. The form never makes a missed
+session billable, but editing one keeps the choice. Missed sessions get no reminder and
+cannot be moved, not even with the series; bringing back a cancelled one with `setStatus` checks the room again.
 
 Appointment list queries include appointments from psychologists who share a
 clinic with the logged-in psychologist.
@@ -224,12 +229,19 @@ Business rule:
 
 Tables `charge` and `payment` (migration `0023`), behind the `pagamentos` flag (on for everyone since `0031`).
 
-- A charge is created when an appointment becomes `completed` and the patient has
+- A charge is created when an appointment becomes `billable` and the patient has
   `valorSessao > 0`: one charge per appointment (unique `appointment_id`),
   amount = `valorSessao`. Due date: `sessao_avulsa` → session day; `mensal` →
   day 10 of the next month (America/Sao_Paulo).
-- Leaving `completed` or deleting the appointment removes the charge only while
+- Leaving `billable` or deleting the appointment removes the charge only while
   it is `open`; paid charges stay (FK `appointment_id` set null).
+- `valorSessao` null means "not informed"; 0 means free. Billable sessions without a charge
+  (price null, or informed later) are listed by `billing.uncharged` at the top of "A receber".
+  Both actions take the ids of the sessions she picked: `chargeSessions` can save the price on
+  the patient and creates the charges; `waiveSessions` creates them as `waived`, so they leave
+  the list. A session that stops being `billable` loses its open or waived charge.
+- The home screen shows the amount to receive from sessions and from pending transactions
+  separately; the sessions amount is the same as in "A receber".
 - Status `open | paid | waived`; "overdue" is derived from `due_date`.
 - A payment quits one or more open charges of the same patient and creates the
   matching paid income in `financial_transaction` (description encrypted).

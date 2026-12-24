@@ -29,6 +29,10 @@ function atTime(date: Date, hhmm: string, offsetMinutes: number): Date {
     return result;
 }
 
+export function hasStarted(date: Date, startTime: string, now = new Date()): boolean {
+    return now >= atTime(date, startTime, 0);
+}
+
 export function isVideoCallAvailable(date: Date, startTime: string, endTime: string): boolean {
     const now = new Date();
     return (

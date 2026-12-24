@@ -56,6 +56,7 @@ const en: Catalog = {
         fileTooLarge: "The file must be 10MB or smaller.",
     },
     appointment: {
+        missedCannotMove: "A no-show cannot change day or time. Create a new appointment.",
         endAfterStart: "The session must end after it starts.",
         timeRange: "{{start}} to {{end}}",
         roomConflict: "from {{start}} to {{end}} ({{who}})",
@@ -84,6 +85,7 @@ const en: Catalog = {
     billing: {
         selectCharge: "Select at least one charge.",
         chargeNotOpen: "One of the selected charges is no longer open. Refresh the screen and try again.",
+        priceRequired: "Enter this patient's session fee to charge.",
         linkedToPayment: "This income came from a session payment. To correct it, undo the payment in the patient's Finances tab.",
     },
     clinic: {

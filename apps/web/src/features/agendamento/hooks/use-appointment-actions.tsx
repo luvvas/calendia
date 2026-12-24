@@ -1,11 +1,12 @@
 import { useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { i18n } from "@/i18n";
 import { trpc, type RouterInputs, type RouterOutputs } from "@/lib/trpc";
 import { logger } from "@/lib/logger";
 import type { AppointmentFormValues } from "../appointment-schema";
 import { appointmentToPayload, seriesRepeatOf, toAppointmentPayload } from "../mappers";
-import { STATUS_FROM_API, type Appointment } from "../types";
+import { STATUS_FROM_API, STATUS_TO_API, type Appointment, type Outcome } from "../types";
 import { formatWeekdayDate } from "../lib/dates";
 import { addDays, dayDiff, laterInSeries, weeklyDates, type SeriesRepeat } from "../lib/series";
 import { problemDates, useSeriesPrompts, type SeriesScope, type SlotCheckResults } from "../components/series-prompts";
@@ -14,6 +15,12 @@ type CreatePayload = RouterInputs["appointment"]["create"];
 type SlotInput = RouterInputs["appointment"]["checkSlots"]["slots"][number];
 
 type LaterSession = RouterOutputs["appointment"]["seriesMembers"][number] & { isMine: boolean };
+
+const SAVED_KEYS = {
+    concluido: "agendamento:outcome.saved.completed",
+    faltou: "agendamento:outcome.saved.missed",
+    cancelado: "agendamento:outcome.saved.cancelled",
+} as const satisfies Record<Outcome, string>;
 
 class PrecheckFailed extends Error {}
 
@@ -36,6 +43,7 @@ function withoutConfirmed(results: SlotCheckResults, confirmedIndex: number): Sl
 export function useAppointmentActions() {
     const utils = trpc.useUtils();
     const { askScope, askConflicts, dialogs } = useSeriesPrompts();
+    const navigate = useNavigate();
     const busy = useRef(false);
 
     const invalidate = () => {
@@ -54,6 +62,11 @@ export function useAppointmentActions() {
     const deleteMutation = trpc.appointment.delete.useMutation({
         onSuccess: invalidate,
         onError: (err) => toast.error(i18n.t("agendamento:toast.deleteError", { message: err.message })),
+    });
+
+    const statusMutation = trpc.appointment.setStatus.useMutation({
+        onSuccess: invalidate,
+        onError: (err) => toast.error(i18n.t("agendamento:toast.updateError", { message: err.message })),
     });
 
     async function precheck(
@@ -105,10 +118,11 @@ export function useAppointmentActions() {
         status: string
     ) {
         const shift = dayDiff(appointment.date, target.date);
+        const staysPut = (a: LaterSession) => ["cancelado", "faltou"].includes(STATUS_FROM_API[a.status]);
         const slots: SlotInput[] = [
             ...(status === "cancelled" ? [] : [{ date: target.date, excludeId: appointment.id }]),
             ...laterInScope
-                .filter((a) => STATUS_FROM_API[a.status] !== "cancelado")
+                .filter((a) => !staysPut(a))
                 .map((a) => ({ date: addDays(a.date, shift), excludeId: a.id })),
         ].map((s) => ({ ...s, startTime: target.startTime, endTime: target.endTime }));
         return { slots, ignoreIds: [appointment.id, ...laterInScope.map((a) => a.id)] };
@@ -248,6 +262,42 @@ export function useAppointmentActions() {
         }
     }
 
+    async function setOutcome(appointment: Appointment, outcome: Outcome, chargeMissed = false): Promise<boolean> {
+        try {
+            const { charged, missingPrice } = await statusMutation.mutateAsync({
+                id: appointment.id,
+                status: STATUS_TO_API[outcome],
+                chargeMissed,
+            });
+            const saved = i18n.t(SAVED_KEYS[outcome]);
+            if (missingPrice) {
+                toast.warning(i18n.t("agendamento:outcome.missingPrice", { saved, name: appointment.patient.name }), {
+                    duration: 10_000,
+                    action: {
+                        label: i18n.t("agendamento:outcome.setPrice"),
+                        onClick: () => navigate("/financeiro?aba=receber"),
+                    },
+                });
+                return true;
+            }
+            toast.success(charged ? i18n.t("agendamento:outcome.charged", { saved }) : saved, {
+                action: {
+                    label: i18n.t("agendamento:toast.undo"),
+                    onClick: () => {
+                        statusMutation
+                            .mutateAsync({ id: appointment.id, status: STATUS_TO_API[appointment.status] })
+                            .then(() => toast.success(i18n.t("agendamento:outcome.undone")))
+                            .catch((error) => logger.error("Erro ao desfazer o status da sessão", error));
+                    },
+                },
+            });
+            return true;
+        } catch (error) {
+            logger.error("Erro ao registrar o que aconteceu na sessão", error);
+            return false;
+        }
+    }
+
     async function extendSeries(last: Appointment, weeks: number): Promise<boolean> {
         if (!last.seriesId) return false;
         const date = addDays(last.date, 7);
@@ -284,6 +334,7 @@ export function useAppointmentActions() {
         remove: exclusive(remove),
         move: exclusive(move),
         extendSeries: exclusive(extendSeries),
+        setOutcome: exclusive(setOutcome),
         dialogs,
     };
 }

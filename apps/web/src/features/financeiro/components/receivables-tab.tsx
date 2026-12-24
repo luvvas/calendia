@@ -10,6 +10,7 @@ import { StatsCards } from "@/components/stats-cards";
 import { AppSheet } from "@/components/layout/app-sheet";
 import { RegisterPaymentForm } from "@/components/billing/register-payment-form";
 import { useSendCharge } from "@/components/billing/use-send-charge";
+import { UnchargedSessions } from "./uncharged-sessions";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { dateFormat } from "@/i18n/format";
 import { formatCurrency } from "@/utils/format";
@@ -156,6 +157,8 @@ export function ReceivablesTab() {
     return (
         <div className="space-y-4">
             <StatsCards items={stats} isLoading={isSummaryPending} />
+
+            <UnchargedSessions />
 
             <DataTable
                 data={receivables ?? []}

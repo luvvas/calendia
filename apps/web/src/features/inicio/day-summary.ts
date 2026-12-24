@@ -23,7 +23,7 @@ export function daySummary(sessions: HomeSession[], now: Date) {
     if (todaySessions.length === 0) return i18n.t("inicio:summary.none");
 
     const count = i18n.t("inicio:summary.count", { count: todaySessions.length });
-    const pending = todaySessions.filter((s) => s.status !== "concluido");
+    const pending = todaySessions.filter((s) => s.status !== "concluido" && s.status !== "faltou");
     const next = pending.find((s) => s.startTime > time);
     if (next) {
         const nextText = i18n.t("inicio:summary.next", { time: next.startTime, name: next.patientName.split(" ")[0] });

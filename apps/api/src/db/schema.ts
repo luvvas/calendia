@@ -141,6 +141,7 @@ export const appointment = pgTable("appointment", {
     startTime: text("start_time").notNull(),
     endTime: text("end_time").notNull(),
     status: text("status").notNull().default("pending"),
+    billable: boolean("billable").notNull().default(false),
     sessionType: text("session_type").$type<AppointmentSessionType>().notNull().default("online"),
     type: text("type").$type<AppointmentType>().notNull().default("individual"),
     isRecurring: boolean("is_recurring").notNull().default(false),

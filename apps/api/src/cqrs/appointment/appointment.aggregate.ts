@@ -2,6 +2,9 @@ import { AggregateRoot } from "../../lib/cqrs";
 import type { DomainEvent } from "../../lib/cqrs";
 import { localDay } from "../../lib/work-schedule";
 
+export const APPOINTMENT_STATUSES = ["pending", "confirmed", "cancelled", "completed", "missed"] as const;
+export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
+
 export interface AppointmentState {
     id: string;
     psychologistId: string;
@@ -10,6 +13,7 @@ export interface AppointmentState {
     startTime: string;
     endTime: string;
     status: string;
+    billable: boolean;
     sessionType: string;
     type: string;
     isRecurring: boolean;
@@ -39,6 +43,7 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
             startTime: "",
             endTime: "",
             status: "pending",
+            billable: false,
             sessionType: "online",
             type: "individual",
             isRecurring: false,
@@ -81,7 +86,7 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
             throw new Error("Appointment already exists");
         }
         this._id = data.id;
-        this.raise("APPOINTMENT_SCHEDULED", data);
+        this.raise("APPOINTMENT_SCHEDULED", { ...data, billable: data.status === "completed" });
     }
 
     public reschedule(data: {
@@ -105,7 +110,17 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
             throw new Error("Cannot modify a deleted appointment");
         }
         const resetReminder = !this.isSameSlot(data.date, data.startTime) || data.patientId !== this._state.patientId;
-        this.raise("APPOINTMENT_RESCHEDULED", { ...data, resetReminder });
+        const keepsMissedCharge = data.status === "missed" && this._state.status === "missed" && this._state.billable;
+        const billable = data.status === "completed" || keepsMissedCharge;
+        this.raise("APPOINTMENT_RESCHEDULED", { ...data, billable, resetReminder });
+    }
+
+    public changeStatus(data: { status: AppointmentStatus; chargeMissed?: boolean }): void {
+        if (this._state.isDeleted) {
+            throw new Error("Cannot modify a deleted appointment");
+        }
+        const billable = data.status === "completed" || (data.status === "missed" && !!data.chargeMissed);
+        this.raise("APPOINTMENT_STATUS_CHANGED", { status: data.status, billable });
     }
 
     public markReminderSent(data: { sentAt: Date; date: Date; startTime: string }): void {
@@ -114,8 +129,8 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
     }
 
     public assertReminderSendable(data: { date: Date; startTime: string }): void {
-        if (this._state.isDeleted || this._state.status === "cancelled") {
-            throw new Error("Cannot send a reminder for a deleted or cancelled appointment");
+        if (this._state.isDeleted || ["cancelled", "missed"].includes(this._state.status)) {
+            throw new Error("Cannot send a reminder for a deleted, cancelled or missed appointment");
         }
         if (!this._state.reminderEnabled) {
             throw new Error("Reminder is disabled for this appointment");
@@ -152,6 +167,7 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
                     startTime: event.data.startTime,
                     endTime: event.data.endTime,
                     status: event.data.status,
+                    billable: event.data.billable ?? event.data.status === "completed",
                     sessionType: event.data.sessionType,
                     type: event.data.type,
                     isRecurring: event.data.isRecurring,
@@ -177,6 +193,7 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
                     startTime: event.data.startTime,
                     endTime: event.data.endTime,
                     status: event.data.status,
+                    billable: event.data.billable ?? event.data.status === "completed",
                     sessionType: event.data.sessionType,
                     type: event.data.type,
                     isRecurring: event.data.isRecurring ?? state.isRecurring,
@@ -188,6 +205,14 @@ export class AppointmentAggregate extends AggregateRoot<AppointmentState> {
                     reminderEnabled: event.data.reminderEnabled ?? false,
                     reminderMinutesBefore: event.data.reminderMinutesBefore ?? null,
                     reminderSentAt: event.data.resetReminder ? null : state.reminderSentAt,
+                    updatedAt: event.createdAt ?? new Date(),
+                };
+
+            case "APPOINTMENT_STATUS_CHANGED":
+                return {
+                    ...state,
+                    status: event.data.status,
+                    billable: event.data.billable,
                     updatedAt: event.createdAt ?? new Date(),
                 };
 

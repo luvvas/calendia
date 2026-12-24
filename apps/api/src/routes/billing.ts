@@ -1,9 +1,15 @@
 import { z } from "zod";
 import { router, flaggedProcedure } from "../trpc/index";
+import { patientCommands } from "../cqrs/patient/patient.commands";
 import { billingService } from "../services/billing.service";
 import { assertPatientOwnership } from "../lib/ownership";
 import { PAYMENT_METHODS } from "../db/schema";
 import { t } from "../i18n";
+
+const sessionsInput = z.object({
+    patientId: z.string().min(1),
+    appointmentIds: z.array(z.string().min(1)).min(1, { error: () => t("billing.selectCharge") }).max(1000),
+});
 
 const billingProcedure = flaggedProcedure("pagamentos");
 
@@ -15,6 +21,28 @@ export const billingRouter = router({
     receivables: billingProcedure.query(async ({ ctx }) => {
         return billingService.receivables(ctx.session.user.id);
     }),
+
+    uncharged: billingProcedure.query(async ({ ctx }) => {
+        return billingService.uncharged(ctx.session.user.id);
+    }),
+
+    chargeSessions: billingProcedure
+        .input(sessionsInput.extend({ valorSessao: z.number().positive().max(99_999_999).optional() }))
+        .mutation(async ({ ctx, input }) => {
+            const psychologistId = ctx.session.user.id;
+            await assertPatientOwnership(input.patientId, psychologistId);
+            if (input.valorSessao !== undefined) {
+                await patientCommands.setSessionPrice({ id: input.patientId, psychologistId, valorSessao: input.valorSessao });
+            }
+            return billingService.settleUncharged(psychologistId, input, "open");
+        }),
+
+    waiveSessions: billingProcedure
+        .input(sessionsInput)
+        .mutation(async ({ ctx, input }) => {
+            await assertPatientOwnership(input.patientId, ctx.session.user.id);
+            return billingService.settleUncharged(ctx.session.user.id, input, "waived");
+        }),
 
     patientStatement: billingProcedure
         .input(z.object({ patientId: z.string().min(1) }))

@@ -1,5 +1,5 @@
 import { cqrsEventStore, eventBus } from "../../lib/cqrs";
-import { AppointmentAggregate } from "./appointment.aggregate";
+import { AppointmentAggregate, type AppointmentStatus } from "./appointment.aggregate";
 import { TRPCError } from "@trpc/server";
 import { t } from "../../i18n";
 
@@ -161,6 +161,13 @@ async function commit(loaded: Loaded[]): Promise<void> {
     }
 }
 
+export interface ChangeAppointmentStatusCommand {
+    id: string;
+    psychologistId: string;
+    status: AppointmentStatus;
+    chargeMissed?: boolean;
+}
+
 export interface CancelAppointmentCommand {
     id: string;
     psychologistId: string;
@@ -199,6 +206,12 @@ export const appointmentCommands = {
         }
 
         await commit([current, ...following]);
+    },
+
+    async changeStatus(command: ChangeAppointmentStatusCommand): Promise<void> {
+        const loaded = await loadOwned(command.id, command.psychologistId);
+        loaded.aggregate.changeStatus(command);
+        await commit([loaded]);
     },
 
     async assertReminderSendable(slot: ReminderSlot): Promise<void> {

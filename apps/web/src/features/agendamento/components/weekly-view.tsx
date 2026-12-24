@@ -27,15 +27,16 @@ interface WeeklyViewProps {
 const CLICK_AFTER_DRAG_MS = 300;
 
 function DraggableCard({ appointment }: { appointment: Appointment }) {
+    const canMove = appointment.isMine && appointment.status !== "faltou";
     const { setNodeRef, listeners, isDragging } = useDraggable({
         id: appointment.id,
-        disabled: !appointment.isMine,
+        disabled: !canMove,
     });
     return (
         <div
             ref={setNodeRef}
             {...listeners}
-            className={cn(appointment.isMine && "touch-manipulation", isDragging && "opacity-40")}
+            className={cn(canMove && "touch-manipulation", isDragging && "opacity-40")}
         >
             <AppointmentCard appointment={appointment} />
         </div>
