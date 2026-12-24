@@ -22,6 +22,7 @@ const agendamento: Catalog<Resources["agendamento"]> = {
         confirmed: "Confirmed",
         cancelled: "Cancelled",
         completed: "Completed",
+        missed: "No-show",
     },
     type: {
         individual: "Individual",
@@ -80,7 +81,30 @@ const agendamento: Catalog<Resources["agendamento"]> = {
         psychologist: "Psych: {{name}}",
         weekly: "Weekly",
     },
+    outcome: {
+        question: "How did the session go?",
+        groupFor: "How the session with {{name}} went",
+        happened: "It happened",
+        missed: "No-show",
+        cancelled: "Cancelled",
+        saved: {
+            completed: "Session completed.",
+            missed: "No-show recorded.",
+            cancelled: "Session cancelled.",
+        },
+        charged: "{{saved}} The charge is now in To receive.",
+        missingPrice: "{{saved}} Nothing was charged because {{name}} has no session fee.",
+        setPrice: "Set the fee",
+        undone: "Done, the session is back as it was.",
+    },
+    missedDialog: {
+        title: "Charge for this no-show?",
+        description: "{{name}} did not come. If you charge for no-shows, the session goes to To receive.",
+        charge: "Charge the no-show",
+        free: "Do not charge",
+    },
     form: {
+        missedHint: "Saving here does not charge the no-show. To charge it, close this and use the No-show button on the session card.",
         patient: "Patient",
         patientPlaceholder: "Select a patient",
         noPatients: "No patients yet",

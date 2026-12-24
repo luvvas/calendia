@@ -12,6 +12,8 @@ const STATUS_STYLES: Record<AppointmentStatus, string> = {
         "bg-rose-500/10 text-rose-600 border-rose-500/20 hover:bg-rose-500/20 dark:text-rose-400",
     concluido:
         "bg-sky-500/10 text-sky-600 border-sky-500/20 hover:bg-sky-500/20 dark:text-sky-400",
+    faltou:
+        "bg-orange-500/10 text-orange-700 border-orange-500/20 hover:bg-orange-500/20 dark:text-orange-400",
 };
 
 interface StatusBadgeProps {

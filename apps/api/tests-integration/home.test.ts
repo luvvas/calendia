@@ -47,7 +47,7 @@ describe("resumo da tela de início", () => {
         expect(summary.upcoming[0]).toMatchObject({ startTime: "14:00", patientNome: "Joana Lima" });
         expect(summary.patientCount).toBe(2);
         expect(summary.birthdays).toMatchObject({ total: 1, items: [{ nome: "Joana Lima", daysUntil: 5 }] });
-        expect(summary.pendingPayments).toMatchObject({ total: 7, toReceive: 60 });
+        expect(summary.pendingPayments).toMatchObject({ total: 7, sessionsToReceive: 0, transactionsToReceive: 60 });
         expect(summary.pendingPayments.items).toHaveLength(5);
         expect(dayKey(summary.pendingPayments.items[0].date)).toBe(dayKey(localDate(-5)));
         expect(summary.unsignedRecords).toMatchObject({ total: 1, items: [{ id: record.id, title: "Rascunho", patientNome: "Joana Lima" }] });
@@ -80,7 +80,8 @@ describe("resumo da tela de início", () => {
         expect(pendingPayments).toMatchObject({
             total: 2,
             chargeCount: 1,
-            toReceive: 350,
+            sessionsToReceive: 300,
+            transactionsToReceive: 50,
             items: [
                 { source: "charge", patientNome: "Joana Lima", openCount: 2, amount: 300, overdueTotal: 300 },
                 { source: "transaction", description: "Laudo", amount: 50 },
@@ -95,7 +96,7 @@ describe("resumo da tela de início", () => {
             paidAt: new Date(),
             method: "pix",
         });
-        expect((await summaryOf(ana)).pendingPayments).toMatchObject({ total: 1, toReceive: 50 });
+        expect((await summaryOf(ana)).pendingPayments).toMatchObject({ total: 1, sessionsToReceive: 0, transactionsToReceive: 50 });
     });
 
     it("separa o valor vencido do saldo do paciente mensal", async () => {
@@ -117,7 +118,7 @@ describe("resumo da tela de início", () => {
             sql`insert into feature_flag_override (id, flag_key, psychologist_id, enabled)
                 values (${crypto.randomUUID()}, 'pagamentos', ${ana.id}, false)`
         );
-        expect((await summaryOf(ana)).pendingPayments).toEqual({ total: 0, chargeCount: 0, toReceive: 0, items: [] });
+        expect((await summaryOf(ana)).pendingPayments).toEqual({ total: 0, chargeCount: 0, sessionsToReceive: 0, transactionsToReceive: 0, items: [] });
     });
 
     it("não mostra nada de outra psicóloga", async () => {
@@ -135,7 +136,7 @@ describe("resumo da tela de início", () => {
             patientCount: 0,
             monthIncome: 0,
             birthdays: empty,
-            pendingPayments: { ...empty, chargeCount: 0, toReceive: 0 },
+            pendingPayments: { ...empty, chargeCount: 0, sessionsToReceive: 0, transactionsToReceive: 0 },
             unsignedRecords: empty,
         });
     });

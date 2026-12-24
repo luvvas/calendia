@@ -54,6 +54,7 @@ const ptBR = {
         fileTooLarge: "O arquivo deve ter no máximo 10MB.",
     },
     appointment: {
+        missedCannotMove: "Uma falta não pode mudar de dia ou horário. Crie um novo agendamento.",
         endAfterStart: "O fim da sessão deve ser depois do início.",
         timeRange: "{{start}} às {{end}}",
         roomConflict: "das {{start}} às {{end}} ({{who}})",
@@ -82,6 +83,7 @@ const ptBR = {
     billing: {
         selectCharge: "Selecione ao menos uma cobrança.",
         chargeNotOpen: "Alguma cobrança selecionada não está mais em aberto. Atualize a tela e tente de novo.",
+        priceRequired: "Informe o valor da sessão deste paciente para cobrar.",
         linkedToPayment: "Esta receita veio de um pagamento de sessões. Para corrigir, desfaça o pagamento na aba Financeiro do paciente.",
     },
     clinic: {

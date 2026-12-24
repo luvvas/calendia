@@ -58,7 +58,9 @@ const inicio: Catalog<Resources["inicio"]> = {
     },
     payments: {
         title: "Pending payments",
-        description: "{{amount}} to receive in total.",
+        fromSessions: "{{amount}} from sessions",
+        fromTransactions: "{{amount}} from transactions",
+        nothingToReceive: "Nothing to receive.",
         action: "View all",
         emptyTitle: "No pending payments",
         emptyDescription: "Open session charges and pending transactions from Finances appear here.",

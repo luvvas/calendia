@@ -56,7 +56,9 @@ const inicio = {
     },
     payments: {
         title: "Pagamentos pendentes",
-        description: "{{amount}} a receber no total.",
+        fromSessions: "{{amount}} de sessões",
+        fromTransactions: "{{amount}} de lançamentos",
+        nothingToReceive: "Nada a receber.",
         action: "Ver todos",
         emptyTitle: "Nenhum pagamento pendente",
         emptyDescription: "Cobranças de sessões em aberto e lançamentos pendentes do Financeiro aparecem aqui.",

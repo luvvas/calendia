@@ -128,6 +128,11 @@ export const appointmentQueries = {
         return [...ownAppointments, ...sharedAppointments];
     },
 
+    async getOwn(psychologistId: string, id: string) {
+        const [row] = await selectOwn(psychologistId, eq(appointment.id, id));
+        return row ?? null;
+    },
+
     async seriesMembers(psychologistId: string, seriesId: string) {
         return db
             .select({ id: appointment.id, date: appointment.date, status: appointment.status, seriesId: appointment.seriesId })

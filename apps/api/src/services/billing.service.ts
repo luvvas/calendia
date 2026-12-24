@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "../db";
 import { appointment, charge, financialTransaction, patient, payment, type PaymentMethod } from "../db/schema";
 import { decryptField, encryptField } from "../lib/encryption";
@@ -28,15 +28,23 @@ type AppointmentSnapshot = {
     psychologistId: string;
     patientId: string;
     date: Date;
-    status: string;
+    billable: boolean;
 };
+
+const unchargedSessions = (psychologistId: string) =>
+    and(
+        eq(appointment.psychologistId, psychologistId),
+        eq(appointment.billable, true),
+        isNull(charge.id),
+        or(isNull(patient.valorSessao), gt(patient.valorSessao, "0"))
+    );
 
 const toNumber = (v: string | number | null | undefined) => Number(v ?? 0);
 
 export const billingService = {
     async syncChargeForAppointment(appt: AppointmentSnapshot) {
-        if (appt.status !== "completed") {
-            await this.removeOpenChargeForAppointment(appt.id);
+        if (!appt.billable) {
+            await db.delete(charge).where(and(eq(charge.appointmentId, appt.id), inArray(charge.status, ["open", "waived"])));
             return;
         }
 
@@ -84,6 +92,93 @@ export const billingService = {
 
     async removeOpenChargeForAppointment(appointmentId: string) {
         await db.delete(charge).where(and(eq(charge.appointmentId, appointmentId), eq(charge.status, "open")));
+    },
+
+    async chargeResult(psychologistId: string, appointmentId: string) {
+        const [row] = await db
+            .select({ billable: appointment.billable, valorSessao: patient.valorSessao, chargeStatus: charge.status })
+            .from(appointment)
+            .innerJoin(patient, eq(appointment.patientId, patient.id))
+            .leftJoin(charge, eq(charge.appointmentId, appointment.id))
+            .where(and(eq(appointment.id, appointmentId), eq(appointment.psychologistId, psychologistId)))
+            .limit(1);
+        return {
+            charged: row?.chargeStatus === "open",
+            missingPrice: !!row && row.billable && row.chargeStatus === null && row.valorSessao === null,
+        };
+    },
+
+    async uncharged(psychologistId: string) {
+        const rows = await db
+            .select({
+                id: appointment.id,
+                date: appointment.date,
+                patientId: patient.id,
+                nome: patient.nome,
+                valorSessao: patient.valorSessao,
+            })
+            .from(appointment)
+            .innerJoin(patient, eq(appointment.patientId, patient.id))
+            .leftJoin(charge, eq(charge.appointmentId, appointment.id))
+            .where(unchargedSessions(psychologistId))
+            .orderBy(asc(appointment.date), asc(appointment.startTime));
+        const byPatient = new Map<string, (typeof rows)[number][]>();
+        for (const row of rows) byPatient.set(row.patientId, [...(byPatient.get(row.patientId) ?? []), row]);
+        return [...byPatient.values()].map((sessions) => {
+            const { patientId, nome, valorSessao } = sessions[0]!;
+            return {
+                patientId,
+                nome: decryptField(nome),
+                valorSessao: valorSessao === null ? null : toNumber(valorSessao),
+                sessions: sessions.map(({ id, date }) => ({ id, date })),
+            };
+        });
+    },
+
+    async settleUncharged(
+        psychologistId: string,
+        { patientId, appointmentIds }: { patientId: string; appointmentIds: string[] },
+        status: "open" | "waived"
+    ) {
+        const sessions = await db
+            .select({
+                id: appointment.id,
+                date: appointment.date,
+                valorSessao: patient.valorSessao,
+                modeloCobranca: patient.modeloCobranca,
+            })
+            .from(appointment)
+            .innerJoin(patient, eq(appointment.patientId, patient.id))
+            .leftJoin(charge, eq(charge.appointmentId, appointment.id))
+            .where(
+                and(
+                    unchargedSessions(psychologistId),
+                    eq(appointment.patientId, patientId),
+                    inArray(appointment.id, appointmentIds)
+                )
+            );
+        if (status === "open" && sessions.some((session) => session.valorSessao === null)) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: t("billing.priceRequired") });
+        }
+        if (sessions.length === 0) return { sessions: 0 };
+
+        const created = await db
+            .insert(charge)
+            .values(
+                sessions.map((session) => ({
+                    id: crypto.randomUUID(),
+                    psychologistId,
+                    patientId,
+                    appointmentId: session.id,
+                    sessionDate: session.date,
+                    amount: String(toNumber(session.valorSessao)),
+                    dueDate: dueDateFor(session.modeloCobranca, session.date),
+                    status,
+                }))
+            )
+            .onConflictDoNothing()
+            .returning({ id: charge.id });
+        return { sessions: created.length };
     },
 
     async summary(psychologistId: string) {
@@ -267,14 +362,14 @@ export const billingService = {
                 .returning({ id: charge.id, appointmentId: charge.appointmentId });
             const appointmentIds = reopened.flatMap((c) => (c.appointmentId ? [c.appointmentId] : []));
             if (appointmentIds.length > 0) {
-                const notCompleted = await tx
+                const notBillable = await tx
                     .select({ id: appointment.id })
                     .from(appointment)
-                    .where(and(inArray(appointment.id, appointmentIds), ne(appointment.status, "completed")));
-                if (notCompleted.length > 0) {
+                    .where(and(inArray(appointment.id, appointmentIds), eq(appointment.billable, false)));
+                if (notBillable.length > 0) {
                     await tx.delete(charge).where(
                         and(
-                            inArray(charge.appointmentId, notCompleted.map((a) => a.id)),
+                            inArray(charge.appointmentId, notBillable.map((a) => a.id)),
                             eq(charge.status, "open")
                         )
                     );

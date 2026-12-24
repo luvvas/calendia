@@ -23,11 +23,23 @@ interface PendingPaymentsProps {
     payments: HomePendingPayment[];
     total: number;
     chargeCount: number;
-    totalToReceive: number;
+    sessionsToReceive: number;
+    transactionsToReceive: number;
 }
 
-export function PendingPayments({ payments, total, chargeCount, totalToReceive, isLoading }: PendingPaymentsProps) {
+export function PendingPayments({
+    payments,
+    total,
+    chargeCount,
+    sessionsToReceive,
+    transactionsToReceive,
+    isLoading,
+}: PendingPaymentsProps) {
     const { t } = useTranslation("inicio");
+    const toReceive = [
+        sessionsToReceive > 0 && t("payments.fromSessions", { amount: formatCurrency(sessionsToReceive) }),
+        transactionsToReceive > 0 && t("payments.fromTransactions", { amount: formatCurrency(transactionsToReceive) }),
+    ].filter(Boolean);
     const dueDate = dateFormat({ day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
     const visibleCharges = payments.filter((p) => p.source === "charge").length;
     const hiddenCharges = chargeCount - visibleCharges;
@@ -36,7 +48,7 @@ export function PendingPayments({ payments, total, chargeCount, totalToReceive, 
         <HomePanel
             isLoading={isLoading}
             title={t("payments.title")}
-            description={t("payments.description", { amount: formatCurrency(totalToReceive) })}
+            description={toReceive.length > 0 ? toReceive.join(" · ") : t("payments.nothingToReceive")}
             action={{ label: t("payments.action"), to: chargeCount > 0 ? RECEIVABLES_URL : FINANCE_URL }}
             isEmpty={payments.length === 0}
             empty={{

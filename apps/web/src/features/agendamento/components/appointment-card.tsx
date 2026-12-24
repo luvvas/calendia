@@ -7,7 +7,8 @@ import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { CalendarClock, Clock, DoorOpen, Repeat } from "lucide-react";
 import type { Appointment } from "../types";
 import { APPOINTMENT_TYPE_LABEL_KEYS } from "../types";
-import { isVideoCallAvailable } from "../lib/time";
+import { hasStarted, isVideoCallAvailable } from "../lib/time";
+import { SessionOutcome } from "./session-outcome";
 import { StatusBadge } from "./status-badge";
 import { VideoCallButton } from "./video-call-button";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,10 @@ const TYPE_DOT_COLORS: Record<Appointment["type"], string> = {
 export function AppointmentCard({ appointment, compact }: AppointmentCardProps) {
     const { t } = useTranslation("agendamento");
     const isOthers = !appointment.isMine;
+    const isAwaitingOutcome =
+        appointment.isMine &&
+        (appointment.status === "confirmado" || appointment.status === "pendente") &&
+        hasStarted(appointment.date, appointment.startTime);
     const canStartVideo =
         appointment.sessionType === "online" &&
         appointment.isMine &&
@@ -79,7 +84,9 @@ export function AppointmentCard({ appointment, compact }: AppointmentCardProps) 
         >
             <AppointmentDetails appointment={appointment} isOthers={isOthers} clampNotes />
 
-            {appointment.isMine && (
+            {isAwaitingOutcome && <SessionOutcome appointment={appointment} />}
+
+            {appointment.isMine && appointment.status !== "faltou" && (
                 <button
                     type="button"
                     data-reschedule-id={appointment.id}

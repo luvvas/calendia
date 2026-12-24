@@ -30,6 +30,7 @@ export const STATUS_OPTIONS = [
     { value: "confirmed", labelKey: "status.confirmed" },
     { value: "cancelled", labelKey: "status.cancelled" },
     { value: "completed", labelKey: "status.completed" },
+    { value: "missed", labelKey: "status.missed" },
 ] as const;
 
 export const createAppointmentSchema = (t: TFunction<"agendamento">) => z.object({
@@ -43,7 +44,7 @@ export const createAppointmentSchema = (t: TFunction<"agendamento">) => z.object
         .string()
         .min(1, t("validation.endTime"))
         .regex(TIME_24H_REGEX, t("validation.timeFormat")),
-    status: z.enum(["pending", "confirmed", "cancelled", "completed"]),
+    status: z.enum(["pending", "confirmed", "cancelled", "completed", "missed"]),
     sessionType: z.enum(["online", "in_person"]),
     type: z.enum(["individual", "casal", "infantil", "avaliacao"]),
     repeat: z.boolean(),

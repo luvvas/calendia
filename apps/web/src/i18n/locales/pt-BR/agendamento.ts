@@ -20,6 +20,7 @@ const agendamento = {
         confirmed: "Confirmado",
         cancelled: "Cancelado",
         completed: "Concluído",
+        missed: "Faltou",
     },
     type: {
         individual: "Individual",
@@ -78,7 +79,30 @@ const agendamento = {
         psychologist: "Psi: {{name}}",
         weekly: "Semanal",
     },
+    outcome: {
+        question: "Como foi a sessão?",
+        groupFor: "Como foi a sessão de {{name}}",
+        happened: "Aconteceu",
+        missed: "Faltou",
+        cancelled: "Cancelou",
+        saved: {
+            completed: "Sessão concluída.",
+            missed: "Falta registrada.",
+            cancelled: "Sessão cancelada.",
+        },
+        charged: "{{saved}} A cobrança já está em A receber.",
+        missingPrice: "{{saved}} Nada foi cobrado, porque {{name}} está sem valor de sessão.",
+        setPrice: "Informar valor",
+        undone: "Pronto, a sessão voltou como estava.",
+    },
+    missedDialog: {
+        title: "Cobrar esta falta?",
+        description: "{{name}} não veio. Se você cobra faltas, a sessão entra em A receber.",
+        charge: "Cobrar a falta",
+        free: "Não cobrar",
+    },
     form: {
+        missedHint: "Salvar por aqui não cobra a falta. Para cobrar, feche e use o botão Faltou no cartão da sessão.",
         patient: "Paciente",
         patientPlaceholder: "Selecione o paciente",
         noPatients: "Nenhum paciente cadastrado",

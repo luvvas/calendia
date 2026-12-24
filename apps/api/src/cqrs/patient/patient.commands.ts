@@ -148,6 +148,17 @@ export const patientCommands = {
         aggregate.clearUncommittedEvents();
     },
 
+    async setSessionPrice(command: { id: string; psychologistId: string; valorSessao: number }): Promise<void> {
+        const history = await cqrsEventStore.getEvents(command.id);
+        const aggregate = new PatientAggregate();
+        aggregate.loadFromHistory(history);
+        if (history.length === 0 || aggregate.state.isDeleted || aggregate.state.psychologistId !== command.psychologistId) {
+            throw notFound();
+        }
+        const { isDeleted: _isDeleted, createdAt: _createdAt, updatedAt: _updatedAt, ...current } = aggregate.state;
+        await this.update({ ...current, valorSessao: command.valorSessao });
+    },
+
     async delete(command: DeletePatientCommand): Promise<void> {
         const history = await cqrsEventStore.getEvents(command.id);
         if (history.length === 0) {

@@ -10,6 +10,7 @@ export const appointmentProjections = {
     init() {
         eventBus.subscribe("APPOINTMENT_SCHEDULED", this.handleAppointmentScheduled);
         eventBus.subscribe("APPOINTMENT_RESCHEDULED", this.handleAppointmentRescheduled);
+        eventBus.subscribe("APPOINTMENT_STATUS_CHANGED", this.handleAppointmentStatusChanged);
         eventBus.subscribe("APPOINTMENT_CANCELLED", this.handleAppointmentCancelled);
         eventBus.subscribe("APPOINTMENT_REMINDER_SENT", this.handleAppointmentReminderSent);
         console.log("📈 Appointment Projections subscribed to EventBus");
@@ -19,6 +20,7 @@ export const appointmentProjections = {
         const { id, psychologistId, patientId, date, startTime, endTime, status, sessionType, type, isRecurring, notes, meetingUrl, googleEventId } = event.data;
 
         const { reminderEnabled, reminderMinutesBefore, clinicId, roomId, seriesId } = event.data;
+        const billable = event.data.billable ?? status === "completed";
 
         await db.insert(appointment).values({
             id,
@@ -28,6 +30,7 @@ export const appointmentProjections = {
             startTime,
             endTime,
             status,
+            billable,
             sessionType,
             type,
             isRecurring,
@@ -43,7 +46,7 @@ export const appointmentProjections = {
             updatedAt: event.createdAt ?? new Date(),
         }).onConflictDoNothing();
 
-        await billingService.syncChargeForAppointment({ id, psychologistId, patientId, date: new Date(date), status });
+        await billingService.syncChargeForAppointment({ id, psychologistId, patientId, date: new Date(date), billable });
 
         console.log(`📈 Read Model Projected: Appointment Scheduled -> (${id})`);
     },
@@ -53,6 +56,7 @@ export const appointmentProjections = {
         const id = event.aggregateId;
 
         const { reminderEnabled, reminderMinutesBefore, clinicId, roomId, resetReminder } = event.data;
+        const billable = event.data.billable ?? status === "completed";
 
         await db
             .update(appointment)
@@ -62,6 +66,7 @@ export const appointmentProjections = {
                 startTime,
                 endTime,
                 status,
+                billable,
                 sessionType,
                 type,
                 ...(isRecurring === undefined ? {} : { isRecurring }),
@@ -88,11 +93,26 @@ export const appointmentProjections = {
                 psychologistId: row.psychologistId,
                 patientId,
                 date: new Date(date),
-                status,
+                billable,
             });
         }
 
         console.log(`📈 Read Model Projected: Appointment Rescheduled -> (${id})`);
+    },
+
+    async handleAppointmentStatusChanged(event: DomainEvent): Promise<void> {
+        const [row] = await db
+            .update(appointment)
+            .set({
+                status: event.data.status,
+                billable: event.data.billable,
+                updatedAt: event.createdAt ?? new Date(),
+            })
+            .where(eq(appointment.id, event.aggregateId))
+            .returning();
+        if (row) await billingService.syncChargeForAppointment(row);
+
+        console.log(`📈 Read Model Projected: Appointment Status Changed -> (${event.aggregateId})`);
     },
 
     async handleAppointmentReminderSent(event: DomainEvent): Promise<void> {

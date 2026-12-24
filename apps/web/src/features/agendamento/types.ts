@@ -1,6 +1,10 @@
-export type AppointmentStatus = "confirmado" | "pendente" | "cancelado" | "concluido";
+export type AppointmentStatus = "confirmado" | "pendente" | "cancelado" | "concluido" | "faltou";
 
-export type ApiAppointmentStatus = "pending" | "confirmed" | "cancelled" | "completed";
+export type ApiAppointmentStatus = "pending" | "confirmed" | "cancelled" | "completed" | "missed";
+
+export const OUTCOMES = ["concluido", "faltou", "cancelado"] as const satisfies readonly AppointmentStatus[];
+
+export type Outcome = (typeof OUTCOMES)[number];
 
 export const STATUS_FROM_API: Record<string, AppointmentStatus> = {
     confirmed: "confirmado",
@@ -11,6 +15,7 @@ export const STATUS_FROM_API: Record<string, AppointmentStatus> = {
     cancelado: "cancelado",
     completed: "concluido",
     concluido: "concluido",
+    missed: "faltou",
 };
 
 export const STATUS_TO_API: Record<AppointmentStatus, ApiAppointmentStatus> = {
@@ -18,6 +23,7 @@ export const STATUS_TO_API: Record<AppointmentStatus, ApiAppointmentStatus> = {
     pendente: "pending",
     cancelado: "cancelled",
     concluido: "completed",
+    faltou: "missed",
 };
 
 export interface Patient {

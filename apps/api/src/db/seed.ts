@@ -385,7 +385,7 @@ async function seedBilling(psychologistIds: string[], emailsById: Record<string,
             psychologistId: appointment.psychologistId,
             patientId: appointment.patientId,
             date: appointment.date,
-            status: appointment.status,
+            billable: appointment.billable,
         })
         .from(appointment)
         .leftJoin(charge, eq(charge.appointmentId, appointment.id))

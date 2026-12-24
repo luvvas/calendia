@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure } from "../trpc/index";
 import { appointmentCommands } from "../cqrs/appointment/appointment.commands";
+import { APPOINTMENT_STATUSES } from "../cqrs/appointment/appointment.aggregate";
 import { appointmentQueries } from "../cqrs/appointment/appointment.queries";
 import { googleCalendarService } from "../services/google-calendar.service";
 import { APPOINTMENT_SESSION_TYPES, APPOINTMENT_TYPES } from "../db/schema";
@@ -8,6 +9,8 @@ import { assertClinicMembership, assertPatientOwnership, assertRoomAccess } from
 import { optionalHttpUrl } from "../utils/url.utils";
 import { consumeOAuthState, issueOAuthState } from "../lib/oauth-state";
 import { TRPCError } from "@trpc/server";
+import { billingService } from "../services/billing.service";
+import { featureFlagService } from "../services/feature-flag.service";
 import { availabilityService } from "../services/availability.service";
 import { TIME_HHMM } from "../lib/work-schedule";
 import { MAX_REMINDER_MINUTES } from "../lib/reminder";
@@ -304,7 +307,15 @@ export const appointmentRouter = router({
 
             const sessions =
                 scope === "following" ? await appointmentSeriesService.sessionsFrom(psychologistId, input.id) : [];
-            const [current, ...later] = sessions;
+            const [current, ...rest] = sessions;
+            const later = rest.filter((session) => session.status !== "missed");
+            if (input.status === "missed") {
+                const stored = await appointmentQueries.getOwn(psychologistId, input.id);
+                const moved = stored && (dayOffset(stored.date, input.date) !== 0 || stored.startTime !== input.startTime);
+                if (stored?.status === "missed" && moved) {
+                    throw new TRPCError({ code: "BAD_REQUEST", message: t("appointment.missedCannotMove") });
+                }
+            }
 
             if (!current || later.length === 0) {
                 await assertSlotAccepted(psychologistId, { ...input, roomId: room.roomId }, input.id);
@@ -344,7 +355,29 @@ export const appointmentRouter = router({
                 })),
             });
 
-            return { success: true, updated: sessions.length };
+            return { success: true, updated: later.length + 1 };
+        }),
+
+    setStatus: protectedProcedure
+        .input(
+            z.object({
+                id: z.string().min(1),
+                status: z.enum(APPOINTMENT_STATUSES),
+                chargeMissed: z.boolean().optional(),
+            })
+        )
+        .mutation(async ({ ctx, input }) => {
+            const psychologistId = ctx.session.user.id;
+            const session = await appointmentQueries.getOwn(psychologistId, input.id);
+            if (!session) throw new TRPCError({ code: "NOT_FOUND", message: t("notFound.appointment") });
+            if (session.status === "cancelled" && input.status !== "cancelled") {
+                await assertSlotAccepted(psychologistId, { ...session, status: input.status, allowScheduleConflicts: true });
+            }
+            await appointmentCommands.changeStatus({ ...input, psychologistId });
+            if (!(await featureFlagService.isEnabled("pagamentos", psychologistId))) {
+                return { charged: false, missingPrice: false };
+            }
+            return billingService.chargeResult(psychologistId, input.id);
         }),
 
     checkSlots: protectedProcedure

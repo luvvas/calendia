@@ -86,6 +86,51 @@ test("pagamentos: sessão concluída vira cobrança, é cobrada, paga e gera rec
     await expect(page.getByRole("row", { name: /Em aberto|Vencido/ })).toContainText("R$ 200,00");
 });
 
+test("depois da sessão: aconteceu avisa a falta de valor, a cobrança nasce em A receber, e a falta pergunta se cobra", async ({ page, psychologist }) => {
+    const day = new Date();
+    day.setHours(0, 0, 0, 0);
+    const session = async (nome: string, startTime: string, endTime: string, extra = {}) => {
+        const { id: patientId } = await trpc<{ id: string }>(page, "patient.create", { nome, ...extra });
+        await trpc(page, "appointment.create", {
+            patientId,
+            date: day.toISOString(),
+            startTime,
+            endTime,
+            status: "confirmed",
+            sessionType: "in_person",
+            type: "individual",
+            allowScheduleConflicts: true,
+        });
+    };
+    await session("Olga Semvalor", "00:00", "00:01");
+    await session("Paulo Faltante", "00:01", "00:02", { valorSessao: "150" });
+
+    await page.goto("/agendamento");
+    await page.locator("#tab-day-view").click();
+    const paulo = page.getByRole("group", { name: "Como foi a sessão de Paulo Faltante" });
+    await paulo.getByRole("button", { name: "Aconteceu" }).click();
+    await expect(page.getByText("Sessão concluída. A cobrança já está em A receber.")).toBeVisible();
+    await expect(paulo).toHaveCount(0);
+    await page.getByRole("button", { name: "Desfazer" }).click();
+    await paulo.getByRole("button", { name: "Faltou" }).click();
+    await page.getByRole("dialog", { name: "Cobrar esta falta?" }).getByRole("button", { name: "Cobrar a falta" }).click();
+    await expect(page.getByText("Falta registrada. A cobrança já está em A receber.")).toBeVisible();
+
+    await page.getByRole("group", { name: /Olga Semvalor/ }).getByRole("button", { name: "Aconteceu" }).click();
+    await page.getByRole("button", { name: "Informar valor" }).click();
+    await expect(page).toHaveURL(/aba=receber$/);
+    const uncharged = page.getByRole("region", { name: "Sessões que ainda não foram cobradas" });
+    await uncharged.getByLabel("Valor da sessão (R$)").fill("200");
+    await uncharged.getByRole("button", { name: "Salvar e cobrar" }).click();
+    await expect(page.getByText("1 cobrança criada.")).toBeVisible();
+    await expect(uncharged).toHaveCount(0);
+    await expect(page.getByRole("row", { name: /Olga Semvalor/ })).toContainText("R$ 200,00");
+    await expect(page.getByRole("row", { name: /Paulo Faltante/ })).toContainText("R$ 150,00");
+
+    await page.goto("/inicio");
+    await expect(page.getByText("R$ 350,00 de sessões")).toBeVisible();
+});
+
 test("pagamentos desligado: sem aba A receber e /pagamentos cai no Financeiro comum", async ({ page, psychologist }) => {
     await trpc(page, "patient.create", { nome: `Sem Flag ${psychologist.email}` });
     await disableFlagFor(page, "pagamentos");

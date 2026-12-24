@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull, lte, ne } from "drizzle-orm";
+import { and, eq, gte, isNull, lte, notInArray } from "drizzle-orm";
 import { client, db } from "../db";
 import { appointment, patient, user } from "../db/schema";
 import { appointmentCommands } from "../cqrs/appointment/appointment.commands";
@@ -65,7 +65,7 @@ async function findDueReminders(now: Date): Promise<DueReminder[]> {
             and(
                 eq(appointment.reminderEnabled, true),
                 isNull(appointment.reminderSentAt),
-                ne(appointment.status, "cancelled"),
+                notInArray(appointment.status, ["cancelled", "missed"]),
                 gte(appointment.date, new Date(now.getTime() - 2 * DAY_MS)),
                 lte(appointment.date, new Date(now.getTime() + MAX_REMINDER_MINUTES * 60_000 + 2 * DAY_MS))
             )

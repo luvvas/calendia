@@ -134,7 +134,7 @@ async function createHistory(psychologistId: string, patientId: string, sessions
             });
         }
 
-        await billingService.syncChargeForAppointment({ id: appointmentId, psychologistId, patientId, date, status });
+        await billingService.syncChargeForAppointment({ id: appointmentId, psychologistId, patientId, date, billable: true });
         if (isLatest) continue;
         const [{ id: chargeId }] = await db
             .select({ id: charge.id })

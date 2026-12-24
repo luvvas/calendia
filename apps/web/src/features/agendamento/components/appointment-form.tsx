@@ -24,6 +24,7 @@ import {
     type AppointmentFormValues,
     type ReminderDefaults,
 } from "../appointment-schema";
+import { useFeatureFlag } from "@/lib/feature-flags";
 import { useSlotAvailability } from "../hooks/use-slot-availability";
 import { defaultTimeRange, isVideoCallAvailable } from "../lib/time";
 import { DateTimeFields } from "./date-time-fields";
@@ -101,6 +102,7 @@ function AppointmentFormFields({
     const { t } = useTranslation(["agendamento", "common"]);
     const schema = useMemo(() => createAppointmentSchema(t), [t]);
     const markSheetChanged = useMarkSheetChanged();
+    const paymentsEnabled = useFeatureFlag("pagamentos");
     const videoAppointmentId = videoCallAppointmentId(initialData);
 
     const { data: patients } = trpc.patient.list.useQuery();
@@ -144,6 +146,8 @@ function AppointmentFormFields({
     const roomError = errorFor?.key === slotKey && errorFor.kind === "room";
     const confirmError = errorFor?.key === slotKey && errorFor.kind === "confirm";
     const disabled = isSubmitting || readOnly;
+    const showsMissedHint =
+        paymentsEnabled && !!initialData?.id && !readOnly && status === "missed" && initialData.status !== "missed";
 
     const onSubmitForm = async (data: AppointmentFormValues) => {
         if (status !== "cancelled" && (needsRoom || roomBlocked)) {
@@ -277,6 +281,7 @@ function AppointmentFormFields({
                     options={STATUS_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
                     disabled={disabled}
                 />
+                {showsMissedHint && <p className="-mt-2 text-xs text-muted-foreground">{t("form.missedHint")}</p>}
 
                 {!initialData?.id && !readOnly && <RepeatFields control={control} errors={errors} disabled={disabled} />}
 

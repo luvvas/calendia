@@ -22,6 +22,7 @@ const agendamento: Catalog<Resources["agendamento"]> = {
         confirmed: "Confirmada",
         cancelled: "Cancelada",
         completed: "Completada",
+        missed: "Faltó",
     },
     type: {
         individual: "Individual",
@@ -80,7 +81,30 @@ const agendamento: Catalog<Resources["agendamento"]> = {
         psychologist: "Psi: {{name}}",
         weekly: "Semanal",
     },
+    outcome: {
+        question: "¿Cómo fue la sesión?",
+        groupFor: "Cómo fue la sesión de {{name}}",
+        happened: "Se realizó",
+        missed: "Faltó",
+        cancelled: "Canceló",
+        saved: {
+            completed: "Sesión completada.",
+            missed: "Falta registrada.",
+            cancelled: "Sesión cancelada.",
+        },
+        charged: "{{saved}} El cobro ya está en Por cobrar.",
+        missingPrice: "{{saved}} No se cobró nada, porque {{name}} no tiene valor de sesión.",
+        setPrice: "Indicar valor",
+        undone: "Listo, la sesión volvió a como estaba.",
+    },
+    missedDialog: {
+        title: "¿Cobrar esta falta?",
+        description: "{{name}} no vino. Si cobras las faltas, la sesión pasa a Por cobrar.",
+        charge: "Cobrar la falta",
+        free: "No cobrar",
+    },
     form: {
+        missedHint: "Guardar aquí no cobra la falta. Para cobrarla, cierra y usa el botón Faltó en la tarjeta de la sesión.",
         patient: "Paciente",
         patientPlaceholder: "Selecciona un paciente",
         noPatients: "No hay pacientes registrados",
