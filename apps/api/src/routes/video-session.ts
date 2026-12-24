@@ -4,13 +4,11 @@ import { videoSessionService } from "../services/video-session.service";
 import { protectedProcedure, publicProcedure, router } from "../trpc/index";
 import { createAuthToken, evictPatient } from "../ws/rooms";
 import { assertAppointmentOwnership } from "../lib/ownership";
+import { patientJoinUrl } from "../lib/patient-links";
 
-const PUBLIC_URL = process.env.PUBLIC_URL || "http://localhost:5173";
 const CF_TURN_KEY_ID = process.env.CF_TURN_KEY_ID;
 const CF_TURN_API_TOKEN = process.env.CF_TURN_API_TOKEN;
 const TURN_CREDENTIAL_TTL_SECONDS = 4 * 60 * 60;
-
-const patientJoinUrl = (patientToken: string) => `${PUBLIC_URL}/consulta/entrar/${patientToken}`;
 
 type IceServer = { urls: string | string[]; username?: string; credential?: string };
 

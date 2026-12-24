@@ -146,6 +146,7 @@ const agendamento = {
         seriesTooLong: "A série pode ter no máximo {{max}} semanas",
     },
     reminder: {
+        withLink: "O e-mail leva o link da videochamada.",
         title: "Lembrete por e-mail",
         description: "O paciente recebe um e-mail antes da sessão",
         noEmail: "Este paciente não tem e-mail cadastrado. O lembrete não será enviado.",

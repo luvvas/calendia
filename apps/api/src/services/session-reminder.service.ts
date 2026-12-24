@@ -5,7 +5,9 @@ import { appointmentCommands } from "../cqrs/appointment/appointment.commands";
 import { decryptField } from "../lib/encryption";
 import { localDateTime } from "../lib/work-schedule";
 import { MAX_REMINDER_MINUTES, isReminderDue } from "../lib/reminder";
+import { patientJoinUrl } from "../lib/patient-links";
 import { emailService } from "./email.service";
+import { videoSessionService } from "./video-session.service";
 
 export const REMINDER_LOCK_KEY = 7_391_204_518;
 export const REMINDER_INTERVAL_MS = 60_000;
@@ -14,6 +16,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface DueReminder {
     id: string;
+    psychologistId: string;
+    patientId: string;
     date: Date;
     startTime: string;
     startsAt: Date;
@@ -50,6 +54,8 @@ async function findDueReminders(now: Date): Promise<DueReminder[]> {
     const rows = await db
         .select({
             id: appointment.id,
+            psychologistId: appointment.psychologistId,
+            patientId: appointment.patientId,
             date: appointment.date,
             startTime: appointment.startTime,
             sessionType: appointment.sessionType,
@@ -81,6 +87,12 @@ function errorMessage(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
 }
 
+async function videoLink(reminder: DueReminder): Promise<string | null> {
+    if (reminder.sessionType !== "online" || reminder.meetingUrl) return reminder.meetingUrl;
+    const { patientToken } = await videoSessionService.link(reminder.psychologistId, reminder.id, reminder.patientId);
+    return patientJoinUrl(patientToken);
+}
+
 async function deliver(reminder: DueReminder, now: Date, result: ReminderCycleResult) {
     const to = decryptField(reminder.patientEmail)?.trim();
     if (!to) {
@@ -107,7 +119,7 @@ async function deliver(reminder: DueReminder, now: Date, result: ReminderCycleRe
             psychologistName: reminder.psychologistName,
             startsAt: reminder.startsAt,
             sessionType: reminder.sessionType,
-            meetingUrl: reminder.meetingUrl,
+            meetingUrl: await videoLink(reminder),
         });
     } catch (err) {
         result.failed++;
@@ -128,6 +140,7 @@ async function deliver(reminder: DueReminder, now: Date, result: ReminderCycleRe
     try {
         await appointmentCommands.markReminderSent({
             id: reminder.id,
+            patientId: reminder.patientId,
             sentAt: now,
             date: reminder.date,
             startTime: reminder.startTime,

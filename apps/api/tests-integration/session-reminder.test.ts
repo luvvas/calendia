@@ -2,8 +2,9 @@
 
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { sql } from "drizzle-orm";
-import { emailService, type SessionReminderEmail } from "../src/services/email.service";
+import { buildSessionReminder, emailService, type SessionReminderEmail } from "../src/services/email.service";
 import { REMINDER_LOCK_KEY, sessionReminderService } from "../src/services/session-reminder.service";
+import { videoSessionService } from "../src/services/video-session.service";
 import { localDateTime } from "../src/lib/work-schedule";
 import {
     appointmentInput,
@@ -104,6 +105,28 @@ describe("lembrete de sessão por e-mail", () => {
         await sessionReminderService.runCycle(new Date(startsAt.getTime() - 20 * MINUTE));
         expect(callsTo(spy, email)).toHaveLength(1);
         expect(await reminderEvents(id)).toBe(1);
+    });
+
+    it("sessão online sem link próprio leva o da videochamada do Calendia; presencial não leva link", async () => {
+        const online = await setup({ overrides: { sessionType: "online", meetingUrl: undefined } });
+        const inPerson = await setup({ overrides: { sessionType: "in_person", meetingUrl: undefined } });
+        const spy = stubSend();
+        for (const item of [online, inPerson]) {
+            await sessionReminderService.runCycle(new Date(item.startsAt.getTime() - 30 * MINUTE));
+        }
+
+        const [[sent]] = callsTo(spy, online.email);
+        const { url } = await online.ana.caller.videoSession.patientLink({ appointmentId: online.id });
+        expect(sent.meetingUrl).toBe(url);
+        const token = url.split("/consulta/entrar/")[1];
+        expect((await online.ana.caller.videoSession.validateToken({ token })).psychologistName).toBe("Ana");
+        expect(buildSessionReminder(sent).text).toContain(`Link da teleconsulta: ${url}`);
+
+        expect(callsTo(spy, inPerson.email)[0][0].meetingUrl).toBeNull();
+
+        const { id: psychologistId } = (await online.ana.caller.psychologist.me())!;
+        const other = await createPatient(online.ana);
+        await expect(videoSessionService.link(psychologistId, online.id, other)).rejects.toThrow("patient changed");
     });
 
     it("não reenvia quando o evento já registrou o envio, mesmo com a projeção atrasada", async () => {

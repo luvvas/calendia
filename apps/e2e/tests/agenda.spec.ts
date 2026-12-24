@@ -97,6 +97,7 @@ test("lembrete por e-mail: padrão no perfil e campo no agendamento", async ({ p
     await sheet.getByRole("button", { name: /^Mais opções/ }).click();
     await sheet.getByRole("combobox", { name: "Enviar" }).click();
     await page.getByRole("option", { name: "24 horas antes", exact: true }).click();
+    await expect(sheet.getByText("O e-mail leva o link da videochamada.")).toBeVisible();
     await sheet.getByRole("button", { name: "Salvar" }).click();
     await expect(page.getByText("Agendamento criado com sucesso!")).toBeVisible();
 

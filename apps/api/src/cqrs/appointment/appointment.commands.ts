@@ -76,6 +76,7 @@ interface Loaded {
 
 export interface ReminderSlot {
     id: string;
+    patientId: string;
     date: Date;
     startTime: string;
 }
@@ -216,13 +217,18 @@ export const appointmentCommands = {
 
     async assertReminderSendable(slot: ReminderSlot): Promise<void> {
         const aggregate = await loadAggregate(slot.id);
-        aggregate.assertReminderSendable({ date: slot.date, startTime: slot.startTime });
+        aggregate.assertReminderSendable({ patientId: slot.patientId, date: slot.date, startTime: slot.startTime });
     },
 
     async markReminderSent(command: MarkReminderSentCommand): Promise<void> {
         const aggregate = await loadAggregate(command.id);
         const expectedVersion = aggregate.version;
-        aggregate.markReminderSent({ sentAt: command.sentAt, date: command.date, startTime: command.startTime });
+        aggregate.markReminderSent({
+            sentAt: command.sentAt,
+            patientId: command.patientId,
+            date: command.date,
+            startTime: command.startTime,
+        });
         await commit([{ aggregate, expectedVersion }]);
     },
 

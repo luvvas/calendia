@@ -144,7 +144,7 @@ describe("AppointmentAggregate", () => {
 });
 
 describe("AppointmentAggregate: lembrete", () => {
-    const slot = { date: baseData().date, startTime: "09:00" };
+    const slot = { patientId: "patient-1", date: baseData().date, startTime: "09:00" };
 
     function withReminder() {
         const agg = new AppointmentAggregate();
@@ -166,6 +166,7 @@ describe("AppointmentAggregate: lembrete", () => {
     test("markReminderSent recusa outro horário, lembrete desligado e agendamento cancelado", () => {
         const agg = withReminder();
         expect(() => agg.markReminderSent({ sentAt: new Date(), ...slot, startTime: "08:00" })).toThrow("rescheduled");
+        expect(() => agg.markReminderSent({ sentAt: new Date(), ...slot, patientId: "patient-2" })).toThrow("patient changed");
 
         const off = new AppointmentAggregate();
         off.schedule(baseData());

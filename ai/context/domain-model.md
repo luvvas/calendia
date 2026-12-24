@@ -97,10 +97,11 @@ Session reminder (e-mail): the in-process scheduler
 appointment when `reminderEnabled`, `reminderSentAt` is null, the status is not
 `cancelled` or `missed`, and now is between `start - reminderMinutesBefore` and the start
 (start = São Paulo day of `date` + `startTime`). The e-mail carries only the
-psychologist's name, date, time, modality and the meeting link; never notes or
-clinical data. `reminderSentAt` is written only by the `APPOINTMENT_REMINDER_SENT`
+psychologist's name, date, time, modality and the video link; never notes or
+clinical data. The link of an online session is its `meetingUrl` or, when empty, the
+patient's Calendia call link (`videoSessionService.link`, the same one she sees in the form). `reminderSentAt` is written only by the `APPOINTMENT_REMINDER_SENT`
 event, after the SMTP server accepted the message. Before sending, the scheduler
-re-checks the aggregate (not cancelled, still enabled, not already sent, same slot),
+re-checks the aggregate (not cancelled, still enabled, not already sent, same slot and patient),
 so a stale projection or a just-moved session never gets a duplicate or wrong-time
 e-mail. Rescheduling to another day, start time or patient raises `APPOINTMENT_RESCHEDULED` with `resetReminder: true`, which clears
 `reminderSentAt` so the new time gets its own reminder. Patients without e-mail are
