@@ -174,6 +174,7 @@ const perfil: Catalog<Resources["perfil"]> = {
         removeImage: "Remove image",
         processing: "Processing...",
         attach: "Attach a screenshot · or paste it (Ctrl+V)",
+        screenshotHint: "Before sending, check that the image doesn't show patient data.",
         submit: "Send feedback",
     },
 };

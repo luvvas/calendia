@@ -36,6 +36,24 @@ export interface SessionReminderEmail {
     meetingUrl: string | null;
 }
 
+export interface FeedbackEmail {
+    category: string;
+    message: string;
+    page: string;
+    userName: string;
+    userEmail: string;
+    screenshotBase64?: string;
+}
+
+export const SCREENSHOT_DATA_URL = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+
+const FEEDBACK_CATEGORY_LABELS: Record<string, string> = {
+    confuso: "Está confuso",
+    nao_funciona: "Não funciona",
+    sugestao: "Sugestão",
+    outro: "Outro",
+};
+
 function escapeHtml(value: string): string {
     return value
         .replace(/&/g, "&amp;")
@@ -155,6 +173,44 @@ export function buildEmailChangeNotice(newEmail: string) {
     return { subject, text, html };
 }
 
+export function buildFeedback(feedback: FeedbackEmail) {
+    const category = FEEDBACK_CATEGORY_LABELS[feedback.category] ?? feedback.category;
+    const userName = singleLine(feedback.userName);
+    const page = singleLine(feedback.page);
+    const image = feedback.screenshotBase64?.match(SCREENSHOT_DATA_URL);
+    const attachments = image
+        ? [
+              {
+                  filename: `captura.${image[1] === "jpeg" ? "jpg" : image[1]}`,
+                  content: Buffer.from(image[2], "base64"),
+                  contentType: `image/${image[1]}`,
+              },
+          ]
+        : [];
+
+    const subject = `Feedback: ${category} (${userName})`;
+    const text = [
+        feedback.message,
+        "",
+        `Tela: ${page}`,
+        `Enviado por: ${userName} <${feedback.userEmail}>`,
+        `Captura de tela: ${image ? "em anexo" : "não enviada"}`,
+    ].join("\n");
+    const html = `
+<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#2a211c;">
+  <p style="margin:0 0 24px;font-size:22px;font-weight:700;color:#a95a45;">Calendia</p>
+  <h2 style="margin-bottom:8px;color:#2a211c;">${escapeHtml(category)}</h2>
+  <p style="color:#2a211c;line-height:1.6;white-space:pre-wrap;">${escapeHtml(feedback.message)}</p>
+  <p style="color:#5c4f45;font-size:0.85rem;line-height:1.6;">
+    <strong>Tela:</strong> ${escapeHtml(page)}<br />
+    <strong>Enviado por:</strong> ${escapeHtml(userName)} (${escapeHtml(feedback.userEmail)})<br />
+    <strong>Captura de tela:</strong> ${image ? "em anexo" : "não enviada"}
+  </p>
+</div>`;
+
+    return { subject, text, html, attachments };
+}
+
 export const emailService = {
     isConfigured(): boolean {
         return transporter !== null;
@@ -171,6 +227,19 @@ export const emailService = {
             subject,
             text,
             html,
+        });
+        return "sent";
+    },
+
+    async sendFeedback(feedback: FeedbackEmail): Promise<EmailOutcome> {
+        if (!transporter) {
+            return "not_configured";
+        }
+        await transporter.sendMail({
+            from: process.env.SMTP_FROM || DEFAULT_FROM,
+            to: CONTACT,
+            replyTo: { name: singleLine(feedback.userName), address: feedback.userEmail },
+            ...buildFeedback(feedback),
         });
         return "sent";
     },

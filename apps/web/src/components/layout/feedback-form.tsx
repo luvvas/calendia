@@ -13,6 +13,7 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { fitScreenshot } from "./feedback-image";
 
 const CATEGORIES = [
     { value: "confuso", labelKey: "feedback.confusing" },
@@ -39,13 +40,20 @@ function compressImage(file: File): Promise<string> {
         reader.onload = (e) => {
             img.src = e.target?.result as string;
             img.onload = () => {
-                const MAX = 800;
-                const ratio = Math.min(MAX / img.width, MAX / img.height, 1);
-                const canvas = document.createElement("canvas");
-                canvas.width = Math.round(img.width * ratio);
-                canvas.height = Math.round(img.height * ratio);
-                canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-                resolve(canvas.toDataURL("image/jpeg", 0.65));
+                try {
+                    resolve(
+                        fitScreenshot((maxSide, quality) => {
+                            const ratio = Math.min(maxSide / img.width, maxSide / img.height, 1);
+                            const canvas = document.createElement("canvas");
+                            canvas.width = Math.round(img.width * ratio);
+                            canvas.height = Math.round(img.height * ratio);
+                            canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            return canvas.toDataURL("image/jpeg", quality);
+                        })
+                    );
+                } catch (error) {
+                    reject(error);
+                }
             };
             img.onerror = reject;
         };
@@ -84,8 +92,8 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
             toast.success(t("feedback.sent"));
             onClose();
         },
-        onError: () => {
-            toast.error(t("feedback.sendError"));
+        onError: (error) => {
+            toast.error(error.data?.code === "TOO_MANY_REQUESTS" ? error.message : t("feedback.sendError"));
         },
     });
 
@@ -208,6 +216,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
                         {isCompressing ? t("feedback.processing") : t("feedback.attach")}
                     </button>
                 )}
+                <p className="text-xs text-muted-foreground">{t("feedback.screenshotHint")}</p>
                 <input
                     ref={fileInputRef}
                     type="file"

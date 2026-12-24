@@ -14,6 +14,7 @@ const es: Catalog = {
         empty: "No se encontró ningún registro finalizado ni documento para emitir.",
     },
     rateLimit: {
+        feedback: "Ya enviaste muchos comentarios hoy. Inténtalo de nuevo mañana.",
         recordIssue: "Demasiadas emisiones seguidas. Inténtalo de nuevo en 1 hora.",
         signIn: "Demasiados intentos de inicio de sesión. Inténtalo de nuevo en 15 minutos.",
         passwordReset: "Demasiadas solicitudes de recuperación de contraseña. Inténtalo de nuevo en 1 hora.",

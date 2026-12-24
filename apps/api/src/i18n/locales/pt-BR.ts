@@ -12,6 +12,7 @@ const ptBR = {
         empty: "Nenhum registro finalizado ou documento encontrado para emitir.",
     },
     rateLimit: {
+        feedback: "Você já enviou muitos feedbacks hoje. Tente novamente amanhã.",
         recordIssue: "Muitas emissões seguidas. Tente novamente em 1 hora.",
         signIn: "Muitas tentativas de login. Tente novamente em 15 minutos.",
         passwordReset: "Muitas solicitações de recuperação de senha. Tente novamente em 1 hora.",
