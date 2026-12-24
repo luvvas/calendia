@@ -33,7 +33,7 @@ Arquivos:
 - `apps/web/src/pages/privacy-policy.tsx` — texto que promete os 6 meses.
 - `ai/context/deployment.md` — Cloudflare Tunnel na frente da API; `scripts/backup-db.sh`
   como exemplo de rotina agendada.
-- Relacionada: `task-2fa-e-log-de-acesso.md` (log de **leitura de prontuário**, visível à
+- Relacionada: `task-log-de-acesso-prontuario.md` (log de **leitura de prontuário**, visível à
   psicóloga). São registros diferentes: esta é obrigação legal do provedor; aquela é
   transparência clínica para a psicóloga.
 

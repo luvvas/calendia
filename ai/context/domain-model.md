@@ -252,7 +252,7 @@ Table `app_access_log`, insert-only: `id`, `user_id` (text, nullable, **no FK**)
 `porta` (source port, null unless `ACCESS_LOG_PORT_HEADER` is set), `user_agent`
 (cut at 512 chars), `created_at`. It is the provider's legal access record (Marco
 Civil art. 5º, VIII, and art. 15), not the clinical-record read log planned in
-`task-2fa-e-log-de-acesso.md`.
+`task-log-de-acesso-prontuario.md`.
 
 - `login`: Better Auth `databaseHooks.session.create.after` (sign-in and sign-up,
   which also opens a session). Changing the password with "Sair dos outros
