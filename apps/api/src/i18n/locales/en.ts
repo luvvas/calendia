@@ -9,7 +9,12 @@ const en: Catalog = {
         wrongPassword: "The current password is incorrect.",
         emailInUse: "This email is already used by another Calendia account.",
     },
+    recordIssue: {
+        invalid: "Check the request details and the period.",
+        empty: "No finalized record or document found to issue.",
+    },
     rateLimit: {
+        recordIssue: "Too many records issued in a row. Try again in 1 hour.",
         signIn: "Too many sign-in attempts. Try again in 15 minutes.",
         passwordReset: "Too many password reset requests. Try again in 1 hour.",
         changePassword: "Too many password change attempts. Try again in 15 minutes.",

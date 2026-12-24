@@ -2,6 +2,7 @@ import {
     pgTable,
     text,
     timestamp,
+    date,
     boolean,
     integer,
     jsonb,
@@ -418,8 +419,10 @@ export const appAccessLog = pgTable(
 
 export const CLINICAL_RESOURCE_TYPES = ["prontuario", "documento"] as const;
 export type ClinicalResourceType = (typeof CLINICAL_RESOURCE_TYPES)[number];
-export const CLINICAL_ACCESS_ACTIONS = ["abriu"] as const;
+export const CLINICAL_ACCESS_ACTIONS = ["abriu", "emitiu", "emissao_falhou"] as const;
 export type ClinicalAccessAction = (typeof CLINICAL_ACCESS_ACTIONS)[number];
+export const RECORD_REQUESTERS = ["paciente", "representante", "judicial"] as const;
+export type RecordRequester = (typeof RECORD_REQUESTERS)[number];
 
 export const clinicalAccessLog = pgTable(
     "clinical_access_log",
@@ -434,6 +437,10 @@ export const clinicalAccessLog = pgTable(
         resourceType: text("resource_type").$type<ClinicalResourceType>().notNull(),
         resourceId: text("resource_id").notNull(),
         action: text("action").$type<ClinicalAccessAction>().notNull(),
+        requester: text("requester").$type<RecordRequester>(),
+        requestedOn: date("requested_on", { mode: "string" }),
+        periodFrom: date("period_from", { mode: "string" }),
+        periodTo: date("period_to", { mode: "string" }),
         createdAt: timestamp("created_at").notNull().defaultNow(),
     },
     (t) => [index("idx_clinical_access_log_patient").on(t.psychologistId, t.patientId, t.createdAt)]

@@ -12,6 +12,7 @@ import {
 import { logger } from "@/lib/logger";
 import { signOutAndReset } from "@/lib/session";
 import { trpc } from "@/lib/trpc";
+import { downloadResponse } from "@/utils/download";
 import { Download, KeyRound, Loader2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -52,16 +53,7 @@ export function ProfileSecuritySection() {
                 toast.error(body?.message ?? t("security.exportError"));
                 return;
             }
-            const blob = await response.blob();
-            const fileName =
-                /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1] ??
-                `calendia-export-${new Date().toISOString().slice(0, 10)}.zip`;
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = fileName;
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 0);
+            await downloadResponse(response, `calendia-export-${new Date().toISOString().slice(0, 10)}.zip`);
             toast.success(t("security.exported"));
         } catch (err) {
             logger.error("Erro ao exportar dados", err);

@@ -2,13 +2,20 @@ import { useTranslation } from "react-i18next";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSheet } from "@/components/layout/app-sheet";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AccessLog } from "./components/access-log";
 import { ClinicalRecordForm, type ClinicalRecordFormValues } from "./components/clinical-record-form";
+import { IssueRecordForm } from "./components/issue-record-form";
 import { PatientTimeline } from "./components/patient-timeline";
 import { trpc } from "@/lib/trpc";
 import { uploadFileToTarget } from "@/utils/upload";
-import { ArrowLeft, ClipboardList, History, Plus } from "lucide-react";
+import { ArrowLeft, ClipboardList, Ellipsis, FileOutput, History, Plus } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -27,6 +34,7 @@ export function PatientDetailsPage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const [isSheetOpen, setSheetOpen] = useState(false);
+    const [isIssueOpen, setIssueOpen] = useState(false);
     const [isAccessLogOpen, setAccessLogOpen] = useState(false);
     const [searchParams] = useSearchParams();
     const [activeTab, setActiveTab] = useState(() =>
@@ -122,16 +130,23 @@ export function PatientDetailsPage() {
                         </Button>
                         {currentTab === "prontuario" ? (
                             <>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setAccessLogOpen(true)}
-                                    className="gap-1.5"
-                                    aria-label={t("accessLog.title")}
-                                >
-                                    <History className="size-4" />
-                                    <span className="hidden sm:inline">{t("accessLog.title")}</span>
-                                </Button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="outline" size="sm" className="px-2" aria-label={t("issue.more")}>
+                                            <Ellipsis className="size-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-auto">
+                                        <DropdownMenuItem onSelect={() => setIssueOpen(true)}>
+                                            <FileOutput />
+                                            {t("issue.title")}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={() => setAccessLogOpen(true)}>
+                                            <History />
+                                            {t("accessLog.title")}
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                                 <Button size="sm" onClick={() => setSheetOpen(true)} className="gap-1.5">
                                     <Plus className="size-4" />
                                     {t("details.newRecord")}
@@ -186,6 +201,15 @@ export function PatientDetailsPage() {
                         patientId: id!,
                     }}
                 />
+            </AppSheet>
+
+            <AppSheet
+                open={isIssueOpen}
+                onOpenChange={setIssueOpen}
+                title={t("issue.title")}
+                description={t("issue.description")}
+            >
+                <IssueRecordForm patientId={patient.id} onClose={() => setIssueOpen(false)} />
             </AppSheet>
 
             <AppSheet

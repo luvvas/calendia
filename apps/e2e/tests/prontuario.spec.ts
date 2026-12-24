@@ -1,3 +1,5 @@
+import { readFile } from "fs/promises";
+import { unzipSync } from "fflate";
 import { expect, test, trpc } from "./fixtures";
 
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
@@ -31,7 +33,8 @@ test("registro de prontuário: rascunho, anexo em PDF e assinatura", async ({ pa
     expect(pdf.headers()["content-type"]).toBe("application/pdf");
     await page.getByRole("button", { name: "Voltar à Linha do Tempo" }).click();
 
-    await page.getByRole("button", { name: "Registro de acessos" }).click();
+    await page.getByRole("button", { name: "Mais opções" }).click();
+    await page.getByRole("menuitem", { name: "Registro de acessos" }).click();
     const accessLog = page.getByRole("dialog", { name: "Registro de acessos" });
     await expect(accessLog.getByRole("listitem")).toHaveCount(1);
     await expect(accessLog.getByRole("listitem")).toContainText("Evolução sessão 1");
@@ -41,6 +44,24 @@ test("registro de prontuário: rascunho, anexo em PDF e assinatura", async ({ pa
     await expect(page.getByText("Registro finalizado e assinado!")).toBeVisible();
     await expect(card.getByText("Assinado")).toBeVisible();
     await expect(card.getByRole("button", { name: "Assinar" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Mais opções" }).click();
+    await page.getByRole("menuitem", { name: "Emitir prontuário" }).click();
+    const issue = page.getByRole("dialog", { name: "Emitir prontuário" });
+    await expect(issue.getByRole("checkbox", { name: /Evolução sessão 1/ })).toBeChecked();
+    const downloading = page.waitForEvent("download");
+    await issue.getByRole("button", { name: "Emitir e baixar" }).click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toMatch(/^prontuario-carla-registro-\d{4}-\d{2}-\d{2}\.zip$/);
+    const files = unzipSync(new Uint8Array(await readFile(await download.path())));
+    expect(Object.keys(files).sort()).toEqual([
+        "capa-e-indice.pdf",
+        expect.stringMatching(/^prontuario\/\d{4}-\d{2}-\d{2}-evolucao-sessao-1-.+\.pdf$/),
+    ]);
+
+    await page.getByRole("button", { name: "Mais opções" }).click();
+    await page.getByRole("menuitem", { name: "Registro de acessos" }).click();
+    await expect(accessLog.getByText("Prontuário emitido", { exact: true })).toBeVisible();
 });
 
 test("paciente inexistente mostra a tela de não encontrado", async ({ page, psychologist }) => {

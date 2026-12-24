@@ -9,7 +9,12 @@ const es: Catalog = {
         wrongPassword: "La contraseña actual es incorrecta.",
         emailInUse: "Este correo ya lo usa otra cuenta de Calendia.",
     },
+    recordIssue: {
+        invalid: "Revisa los datos de la solicitud y el período.",
+        empty: "No se encontró ningún registro finalizado ni documento para emitir.",
+    },
     rateLimit: {
+        recordIssue: "Demasiadas emisiones seguidas. Inténtalo de nuevo en 1 hora.",
         signIn: "Demasiados intentos de inicio de sesión. Inténtalo de nuevo en 15 minutos.",
         passwordReset: "Demasiadas solicitudes de recuperación de contraseña. Inténtalo de nuevo en 1 hora.",
         changePassword: "Demasiados intentos de cambio de contraseña. Inténtalo de nuevo en 15 minutos.",

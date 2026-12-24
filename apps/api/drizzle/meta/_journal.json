@@ -232,6 +232,13 @@
       "when": 1798126001842,
       "tag": "0032_clinical_access_log",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798127779966,
+      "tag": "0033_record_issue",
+      "breakpoints": true
     }
   ]
 }

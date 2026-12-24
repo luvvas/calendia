@@ -7,7 +7,12 @@ const ptBR = {
         wrongPassword: "A senha atual está incorreta.",
         emailInUse: "Este e-mail já é usado por outra conta na Calendia.",
     },
+    recordIssue: {
+        invalid: "Confira os dados do pedido e o período.",
+        empty: "Nenhum registro finalizado ou documento encontrado para emitir.",
+    },
     rateLimit: {
+        recordIssue: "Muitas emissões seguidas. Tente novamente em 1 hora.",
         signIn: "Muitas tentativas de login. Tente novamente em 15 minutos.",
         passwordReset: "Muitas solicitações de recuperação de senha. Tente novamente em 1 hora.",
         changePassword: "Muitas tentativas de troca de senha. Tente novamente em 15 minutos.",

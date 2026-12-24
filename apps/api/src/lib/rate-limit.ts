@@ -55,6 +55,14 @@ export function registerAuthRateLimiters(app: Hono) {
         message: rateLimited("rateLimit.export"),
     });
 
+    const recordIssueRateLimiter = rateLimiter({
+        windowMs: 60 * 60 * 1000,
+        limit: 30,
+        keyGenerator: (c) => `record-issue:${getIp(c)}`,
+        standardHeaders: "draft-6",
+        message: rateLimited("rateLimit.recordIssue"),
+    });
+
     const authRateLimiter = rateLimiter({
         windowMs: 15 * 60 * 1000,
         limit: 30,
@@ -71,4 +79,5 @@ export function registerAuthRateLimiters(app: Hono) {
     app.use("/api/auth/change-email", changeEmailRateLimiter);
     app.use("/api/auth/*", authRateLimiter);
     app.use("/api/account/export", accountExportRateLimiter);
+    app.use("/api/patients/:id/record-issue", recordIssueRateLimiter);
 }

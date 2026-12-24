@@ -1,6 +1,6 @@
 # Task: Registro de acesso ao prontuário
 
-Status: ready — tabela própria confirmada pelo mantenedor em 24/12/2026.
+Status: done — PR #115 (24/12/2026).
 
 ## Goal
 
