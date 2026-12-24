@@ -45,7 +45,8 @@ ai/
 - `bun run db:studio`: open Drizzle Studio.
 - `bun run db:seed`: fill the development database with fictional data, dated relative to today
   (sessions from 14 days ago to 30 days ahead). "Marina Exemplo" is the complete patient for
-  demos: sessions, records that match her form answers, PDFs and charges.
+  demos: sessions, records that match her form answers, PDFs and charges. Run it on a freshly
+  recreated database (skill `recriar-ambiente`): on a populated one it duplicates patients and clinics.
 - `bun run db:seed:formularios`: only the example forms and answers, on a database already
   seeded; safe to repeat. Fills in Marina's history only while she has no sessions. Prints a link to answer as the patient.
 - `bun run beta:convidar <email...>` / `beta:desconvidar <email...>` / `beta:convidados`:
