@@ -1,6 +1,6 @@
 const agendamento = {
     page: {
-        title: "Agendamento",
+        title: "Agenda",
         description: "Gerencie suas sessões e horários",
         new: "Novo Agendamento",
         view: "Ver Agendamento",
@@ -16,7 +16,7 @@ const agendamento = {
         scheduleAnyway: "Agendar mesmo assim",
     },
     status: {
-        pending: "Pendente",
+        pending: "A confirmar",
         confirmed: "Confirmado",
         cancelled: "Cancelado",
         completed: "Concluído",
@@ -35,7 +35,7 @@ const agendamento = {
         today: "Sessões hoje",
         week: "Total na semana",
         confirmed: "Confirmadas na semana",
-        pending: "Pendentes na semana",
+        pending: "A confirmar na semana",
     },
     calendar: {
         previous: "Período anterior",
@@ -82,9 +82,11 @@ const agendamento = {
         patient: "Paciente",
         patientPlaceholder: "Selecione o paciente",
         noPatients: "Nenhum paciente cadastrado",
+        patientSearch: "Buscar paciente pelo nome",
+        patientNotFound: "Nenhum paciente com esse nome",
         type: "Tipo de sessão",
         typePlaceholder: "Tipo",
-        channel: "Canal de Atendimento",
+        channel: "Online ou presencial?",
         channelPlaceholder: "Canal",
         status: "Status",
         location: "Local",
@@ -211,6 +213,8 @@ const agendamento = {
         weeksRange: "De 1 a {{max}} semanas.",
     },
     google: {
+        short: "Google",
+        connectShort: "Conectar Google",
         sync: "Sincronizar Agenda",
         syncing: "Sincronizando...",
         moreOptions: "Mais opções do Google Agenda",

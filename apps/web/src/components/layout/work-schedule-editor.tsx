@@ -1,3 +1,4 @@
+import { useMarkSheetChanged } from "@/components/layout/app-sheet-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +22,7 @@ interface WorkScheduleEditorProps {
 
 export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps) {
     const { t } = useTranslation("perfil");
+    const markSheetChanged = useMarkSheetChanged();
     const enabled = value !== null;
 
     function updateDay(day: number, shifts: WorkShift[]) {
@@ -31,6 +33,7 @@ export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps)
 
     function copyMondayToWeekdays() {
         if (!value) return;
+        markSheetChanged();
         const monday = value.days[1];
         onChange({
             ...value,
@@ -158,7 +161,10 @@ export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps)
                                                             className="shrink-0 text-muted-foreground hover:text-destructive"
                                                             title={t("schedule.removeShift")}
                                                             aria-label={t("schedule.removeShiftOf", { number: i + 1, day: label })}
-                                                            onClick={() => updateDay(day, shifts.filter((_, j) => j !== i))}
+                                                            onClick={() => {
+                                                                markSheetChanged();
+                                                                updateDay(day, shifts.filter((_, j) => j !== i));
+                                                            }}
                                                         >
                                                             <Trash2 className="size-4" />
                                                         </Button>
@@ -170,7 +176,10 @@ export function WorkScheduleEditor({ value, onChange }: WorkScheduleEditorProps)
                                                         variant="outline"
                                                         size="sm"
                                                         className="w-full gap-1.5"
-                                                        onClick={() => updateDay(day, [...shifts, nextShift(shifts)])}
+                                                        onClick={() => {
+                                                            markSheetChanged();
+                                                            updateDay(day, [...shifts, nextShift(shifts)]);
+                                                        }}
                                                     >
                                                         <Plus className="size-4" />
                                                         {t("schedule.addShift")}

@@ -4,6 +4,7 @@ const common: Catalog<Resources["common"]> = {
     documentTitle: "Calendia — practice management for psychologists",
     loading: "Loading…",
     close: "Close",
+    discardChanges: "Close without saving? What you filled in will be lost.",
     reload: "Reload",
     backToHome: "Back to home",
     loadError: {
@@ -16,7 +17,6 @@ const common: Catalog<Resources["common"]> = {
     nav: {
         menu: "Menu",
         menuDescription: "App navigation menu.",
-        modules: "Modules",
         home: "Home",
         appointments: "Schedule",
         financial: "Finances",
@@ -78,7 +78,7 @@ const common: Catalog<Resources["common"]> = {
     csv: {
         drop: "Drop the file here",
         drag: "Drag the file into this area",
-        hint: "Drop your .csv file here to start mapping.",
+        hint: "Drop your spreadsheet here, saved as .csv. In Excel: File, Save As, CSV.",
         inUse: "(In use)",
         skip: "Skip column",
         required: "Required",

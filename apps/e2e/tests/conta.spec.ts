@@ -117,7 +117,7 @@ test("perfil: escolher um tema pronto, desligar ilustrações e voltar ao padrã
     const openTheme = async () => {
         await page.getByRole("button", { name: new RegExp(psychologist.name) }).click();
         const dialog = page.getByRole("dialog", { name: "Meu Perfil" });
-        await dialog.getByRole("tab", { name: "Customização" }).click();
+        await dialog.getByRole("tab", { name: "Aparência" }).click();
         return dialog;
     };
     await page.goto("/inicio");

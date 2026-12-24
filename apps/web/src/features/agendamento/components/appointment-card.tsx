@@ -110,10 +110,8 @@ function AppointmentDetails({ appointment, isOthers, clampNotes }: AppointmentDe
     const { t } = useTranslation("agendamento");
     return (
         <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-3">
-                <p className="min-w-0 truncate text-sm font-medium">{appointment.patient.name}</p>
-                <StatusBadge status={appointment.status} />
-            </div>
+            <p className="line-clamp-2 text-sm font-medium break-words">{appointment.patient.name}</p>
+            <StatusBadge status={appointment.status} />
             <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`size-1.5 shrink-0 rounded-full ${TYPE_DOT_COLORS[appointment.type]}`} />
                 <p className="text-xs text-muted-foreground">{t(APPOINTMENT_TYPE_LABEL_KEYS[appointment.type])}</p>
@@ -123,8 +121,8 @@ function AppointmentDetails({ appointment, isOthers, clampNotes }: AppointmentDe
                     </span>
                 )}
             </div>
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1 whitespace-nowrap">
                     <Clock className="size-3" />
                     {appointment.startTime} — {appointment.endTime}
                 </span>

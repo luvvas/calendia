@@ -4,6 +4,7 @@ const common: Catalog<Resources["common"]> = {
     documentTitle: "Calendia — gestión clínica para psicólogas",
     loading: "Cargando…",
     close: "Cerrar",
+    discardChanges: "¿Cerrar sin guardar? Se perderá lo que completaste.",
     reload: "Recargar",
     backToHome: "Volver al inicio",
     loadError: {
@@ -16,7 +17,6 @@ const common: Catalog<Resources["common"]> = {
     nav: {
         menu: "Menú",
         menuDescription: "Menú de navegación de la aplicación.",
-        modules: "Módulos",
         home: "Inicio",
         appointments: "Agenda",
         financial: "Finanzas",
@@ -78,7 +78,7 @@ const common: Catalog<Resources["common"]> = {
     csv: {
         drop: "Suelta el archivo aquí",
         drag: "Arrastra el archivo a esta área",
-        hint: "Suelta tu archivo .csv aquí para iniciar la asignación de columnas.",
+        hint: "Suelta aquí tu hoja de cálculo, guardada como .csv. En Excel: Archivo, Guardar como, CSV.",
         inUse: "(En uso)",
         skip: "Ignorar columna",
         required: "Obligatorios",

@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/select";
 import type { AppointmentFormValues, SelectOption } from "../appointment-schema";
 
-type SelectFieldName = "patientId" | "type" | "sessionType" | "status";
+type SelectFieldName = "type" | "sessionType" | "status";
 
 interface FormSelectFieldProps {
     control: Control<AppointmentFormValues>;
@@ -18,8 +18,6 @@ interface FormSelectFieldProps {
     placeholder: string;
     options: readonly SelectOption[];
     disabled: boolean;
-    emptyLabel?: string;
-    error?: string;
 }
 
 export function FormSelectField({
@@ -29,8 +27,6 @@ export function FormSelectField({
     placeholder,
     options,
     disabled,
-    emptyLabel,
-    error,
 }: FormSelectFieldProps) {
     return (
         <div className="grid gap-2">
@@ -49,16 +45,10 @@ export function FormSelectField({
                                     {option.label}
                                 </SelectItem>
                             ))}
-                            {emptyLabel && options.length === 0 && (
-                                <SelectItem value="no-options" disabled>
-                                    {emptyLabel}
-                                </SelectItem>
-                            )}
                         </SelectContent>
                     </Select>
                 )}
             />
-            <FieldError message={error} />
         </div>
     );
 }

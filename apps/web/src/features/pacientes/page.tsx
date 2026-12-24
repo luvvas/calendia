@@ -201,7 +201,7 @@ export function PacientesPage() {
                                 setSheetOpen(true);
                             }}
                             onDelete={handleDeletePatient}
-                            onViewProfile={(patient) => navigate(`/pacientes/${patient.id}`)}
+                            onOpen={(patient) => navigate(`/pacientes/${patient.id}`)}
                         />
                     </TabsContent>
 

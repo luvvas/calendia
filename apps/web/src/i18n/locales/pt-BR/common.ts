@@ -2,6 +2,7 @@ const common = {
     documentTitle: "Calendia — gestão clínica para psicólogas",
     loading: "Carregando…",
     close: "Fechar",
+    discardChanges: "Fechar sem salvar? O que você preencheu será perdido.",
     reload: "Recarregar",
     backToHome: "Voltar ao início",
     loadError: {
@@ -14,9 +15,8 @@ const common = {
     nav: {
         menu: "Menu",
         menuDescription: "Menu de navegação do app.",
-        modules: "Módulos",
         home: "Início",
-        appointments: "Agendamento",
+        appointments: "Agenda",
         financial: "Financeiro",
         documents: "Documentos",
         forms: "Formulários",
@@ -76,7 +76,7 @@ const common = {
     csv: {
         drop: "Solte o arquivo aqui",
         drag: "Arraste o arquivo para esta área",
-        hint: "Solte seu arquivo .csv aqui para iniciar o mapeamento.",
+        hint: "Solte sua planilha aqui, salva como .csv. No Excel: Arquivo, Salvar como, CSV.",
         inUse: "(Em uso)",
         skip: "Ignorar Coluna",
         required: "Obrigatórios",
