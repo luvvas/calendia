@@ -93,6 +93,9 @@ const en: Catalog = {
     record: {
         finalizedUpdate: "Finalized records cannot be changed.",
         finalizedDelete: "Finalized records cannot be deleted.",
+        emptyFinalize: "Write the text or attach a PDF before signing.",
+        fileDeleteFailed: "The PDF could not be deleted right now, so nothing was changed. Try again.",
+        unreadable: "This record could not be read. To protect its content, it cannot be edited or signed. Contact support.",
     },
     email: {
         greeting: "Hello!",

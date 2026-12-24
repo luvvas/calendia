@@ -37,7 +37,7 @@ describe("resumo da tela de início", () => {
         await ana.caller.financial.create({ ...tx, type: "expense", amount: 40, date: localDate(1), status: "pending" });
 
         const record = await ana.caller.clinicalRecord.create({ title: "Rascunho", patientId: joana, textContent: "conteúdo sigiloso" });
-        const signed = await ana.caller.clinicalRecord.create({ title: "Assinado", patientId: joana });
+        const signed = await ana.caller.clinicalRecord.create({ title: "Assinado", patientId: joana, textContent: "x" });
         await ana.caller.clinicalRecord.finalize({ id: signed.id });
 
         const summary = await summaryOf(ana);

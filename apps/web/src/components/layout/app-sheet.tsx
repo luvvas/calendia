@@ -20,6 +20,7 @@ interface AppSheetProps {
     title: string;
     description?: string;
     trigger?: React.ReactNode;
+    isSaving?: boolean;
     children: React.ReactNode;
 }
 
@@ -29,6 +30,7 @@ export function AppSheet({
     title,
     description,
     trigger,
+    isSaving = false,
     children,
 }: AppSheetProps) {
     const { t } = useTranslation();
@@ -42,6 +44,7 @@ export function AppSheet({
     }, [open]);
 
     const handleOpenChange = (next: boolean) => {
+        if (!next && isSaving) return;
         if (!next && changedRef.current && !window.confirm(t("discardChanges"))) return;
         onOpenChange(next);
     };

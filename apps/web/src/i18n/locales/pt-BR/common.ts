@@ -68,6 +68,7 @@ const common = {
         pdf: "Arquivo PDF",
         pdfOnly: "Por favor, selecione apenas arquivos PDF.",
         pdfTooLarge: "O arquivo deve ter no máximo 10MB.",
+        clear: "Tirar arquivo",
     },
     reminder: {
         send: "Enviar",

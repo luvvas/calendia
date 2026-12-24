@@ -209,7 +209,15 @@ include:
 
 Business rule:
 
-- Finalized clinical records cannot be updated or deleted.
+- The psychologist writes the note in the app (`textContent`, up to 100,000 characters); the PDF
+  is optional. The form requires one of the two and suggests a title when it is left blank.
+- Drafts can be edited and deleted. Replacing or removing the PDF, or deleting the draft, deletes
+  the file from storage unless another record or document uses it.
+- If storage fails while a PDF is removed or a draft is deleted, nothing changes and the user is told.
+- A record without text and without file cannot be finalized. One whose title or text no longer
+  decrypts (`isUnreadable`) cannot be edited or finalized, so its ciphertext is never overwritten.
+- Finalized clinical records cannot be updated or deleted. `update`, `finalize` and `delete` lock
+  the row, so an edit cannot land after the signature.
 - Finalizing sets `status` to `finalized` and `lockedAt` to the current time.
 
 ## Charge And Payment (billing)

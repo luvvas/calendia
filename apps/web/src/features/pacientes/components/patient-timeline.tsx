@@ -1,32 +1,23 @@
 import { useTranslation } from "react-i18next";
-import type { ParseKeys } from "i18next";
 import { EmptyArt } from "@/components/brand/empty-art";
 import { PaperFolder } from "@/components/brand/office-objects";
 import { useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { FileText, Lock, FileCheck, ClipboardCopy, Download, Eye, ArrowLeft, Paperclip, FileSpreadsheet, type LucideIcon } from "lucide-react";
+import { FileText, Lock, FileCheck, ClipboardCopy, Eye, Paperclip, Pencil, Trash2, FileSpreadsheet, type LucideIcon } from "lucide-react";
 
 type ClinicalRecord = RouterOutputs["clinicalRecord"]["list"][number];
 import { toast } from "sonner";
-import { safeUrl } from "@/utils/safe-url";
 import { format } from "date-fns";
 import { dateFnsLocale } from "@/i18n/date-fns-locale";
 import { Badge } from "@/components/ui/badge";
+import { CATEGORY_LABEL_KEYS } from "../record-title";
+import { RecordSheet } from "./record-sheet";
+import { RecordViewer } from "./record-viewer";
 
 interface PatientTimelineProps {
     patientId: string;
 }
-
-const CATEGORY_LABEL_KEYS: Record<string, Extract<ParseKeys<"pacientes">, `categories.${string}`>> = {
-    evolucao: "categories.progressNote",
-    contrato: "categories.contract",
-    atestado: "categories.certificate",
-    laudo: "categories.report",
-    documento_externo: "categories.externalDocument",
-    teste_psicologico: "categories.psychologicalTest",
-    outro: "categories.other",
-};
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
     evolucao: ClipboardCopy,
@@ -40,15 +31,12 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 
 export function PatientTimeline({ patientId }: PatientTimelineProps) {
     const { t } = useTranslation("pacientes");
-    const [viewingDoc, setViewingDoc] = useState<ClinicalRecord | null>(null);
+    const [viewing, setViewing] = useState<ClinicalRecord | null>(null);
+    const [editingId, setEditingId] = useState<string | null>(null);
 
     const utils = trpc.useUtils();
 
     const { data: records, isLoading } = trpc.clinicalRecord.list.useQuery({ patientId });
-    const { data: downloadData } = trpc.clinicalRecord.getDownloadUrl.useQuery(
-        { id: viewingDoc?.id || "" },
-        { enabled: !!viewingDoc }
-    );
 
     const finalizeMutation = trpc.clinicalRecord.finalize.useMutation({
         onSuccess: () => {
@@ -66,51 +54,24 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
         }
     };
 
-    const handleDownload = (content: string | null | undefined, title: string) => {
-        const url = safeUrl(content, { allowPdfDataUrl: true });
-        if (!url) return;
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `${title}.pdf`;
-        link.click();
+    const deleteMutation = trpc.clinicalRecord.delete.useMutation({
+        onSuccess: () => {
+            toast.success(t("timeline.deleted"));
+            utils.clinicalRecord.invalidate();
+        },
+        onError: (err) => toast.error(t("timeline.deleteError", { message: err.message })),
+    });
+    const isBusy = finalizeMutation.isPending || deleteMutation.isPending;
+
+    const handleDelete = (id: string, title: string) => {
+        if (window.confirm(t("timeline.deleteConfirm", { title }))) deleteMutation.mutate({ id });
     };
 
     if (isLoading) {
         return <div className="p-4 text-center text-muted-foreground">{t("timeline.loading")}</div>;
     }
 
-    if (viewingDoc) {
-        const documentUrl = safeUrl(downloadData?.url, { allowPdfDataUrl: true });
-
-        return (
-            <div className="flex flex-col h-full relative">
-                <div className="flex items-center justify-between mb-4 pb-4 border-b">
-                    <div className="flex items-center gap-3">
-                        <Button variant="outline" size="sm" onClick={() => setViewingDoc(null)} className="gap-1.5">
-                            <ArrowLeft className="w-4 h-4" /> {t("timeline.back")}
-                        </Button>
-                        <h3 className="font-medium text-lg">{viewingDoc.title}</h3>
-                    </div>
-                    <Button size="sm" onClick={() => handleDownload(documentUrl, viewingDoc.title)} className="gap-1.5">
-                        <Download className="size-4" /> {t("timeline.downloadPdf")}
-                    </Button>
-                </div>
-                <div className="flex-1 rounded-md overflow-hidden border bg-muted/20">
-                    {documentUrl ? (
-                        <iframe
-                            src={`${documentUrl}#toolbar=0`}
-                            className="w-full h-full border-none"
-                            title={viewingDoc.title}
-                        />
-                    ) : (
-                        <div className="flex items-center justify-center h-full text-muted-foreground">
-                            {t("timeline.noPdf")}
-                        </div>
-                    )}
-                </div>
-            </div>
-        );
-    }
+    if (viewing) return <RecordViewer record={viewing} onBack={() => setViewing(null)} />;
 
     return (
         <div className="flex flex-col h-full">
@@ -133,6 +94,7 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
                             const labelKey = CATEGORY_LABEL_KEYS[record.category];
                             const Icon = CATEGORY_ICONS[record.category] || FileText;
                             const isFinalized = record.status === "finalized";
+                            const hasContent = record.hasText || record.hasFile;
                             const dateStr = format(new Date(record.dateOfService), t("timeline.datePattern"), { locale: dateFnsLocale() });
 
                             return (
@@ -161,19 +123,47 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
                                                 <p className="text-sm text-muted-foreground">
                                                     {labelKey ? t(labelKey) : record.category} • {dateStr}
                                                 </p>
+                                                {!hasContent && (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        {isFinalized ? t("timeline.emptySigned") : t("timeline.emptyDraft")}
+                                                    </p>
+                                                )}
                                             </div>
 
-                                            <div className="flex items-center gap-2">
-                                                {record.hasFile && (
-                                                    <Button variant="secondary" size="sm" className="gap-1.5" onClick={() => setViewingDoc(record)}>
-                                                        <Eye className="w-4 h-4" /> {t("timeline.viewAttachment")}
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {hasContent && (
+                                                    <Button variant="secondary" size="sm" className="gap-1.5" onClick={() => setViewing(record)}>
+                                                        <Eye className="w-4 h-4" /> {t("timeline.open")}
                                                     </Button>
                                                 )}
                                                 {!isFinalized && (
+                                                    <>
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            className="gap-1.5"
+                                                            disabled={isBusy}
+                                                            onClick={() => setEditingId(record.id)}
+                                                        >
+                                                            <Pencil className="w-4 h-4" /> {t("timeline.edit")}
+                                                        </Button>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                                            disabled={isBusy}
+                                                            onClick={() => handleDelete(record.id, record.title)}
+                                                        >
+                                                            <Trash2 className="w-4 h-4" /> {t("timeline.delete")}
+                                                        </Button>
+                                                    </>
+                                                )}
+                                                {!isFinalized && hasContent && (
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
                                                         className="text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 gap-1.5"
+                                                        disabled={isBusy}
                                                         onClick={() => handleFinalize(record.id, record.title)}
                                                     >
                                                         <Lock className="w-4 h-4" /> {t("timeline.sign")}
@@ -188,6 +178,9 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
                     </div>
                 )}
             </div>
+            {editingId && (
+                <RecordSheet patientId={patientId} recordId={editingId} open onClose={() => setEditingId(null)} />
+            )}
         </div>
     );
 }

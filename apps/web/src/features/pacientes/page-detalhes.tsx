@@ -10,19 +10,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AccessLog } from "./components/access-log";
-import { ClinicalRecordForm, type ClinicalRecordFormValues } from "./components/clinical-record-form";
 import { IssueRecordForm } from "./components/issue-record-form";
 import type { SendingForm } from "./components/send-form";
 import { PatientTimeline } from "./components/patient-timeline";
+import { RecordSheet } from "./components/record-sheet";
 import { trpc } from "@/lib/trpc";
-import { uploadFileToTarget } from "@/utils/upload";
 import { ArrowLeft, ClipboardList, Ellipsis, FileOutput, History, Plus, Send } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFeatureFlag } from "@/lib/feature-flags";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
 
 const PatientForms = lazy(() =>
     import("./components/patient-forms").then((m) => ({ default: m.PatientForms }))
@@ -52,50 +50,11 @@ export function PatientDetailsPage() {
     const [sendingForm, setSendingForm] = useState<SendingForm | null>(null);
     const [isPaying, setIsPaying] = useState(false);
 
-    const utils = trpc.useUtils();
 
     const { data: patient, isLoading } = trpc.patient.getById.useQuery(
         { id: id! },
         { enabled: !!id }
     );
-
-    const createMutation = trpc.clinicalRecord.create.useMutation({
-        onSuccess: () => {
-            toast.success(t("details.recordCreated"));
-            utils.clinicalRecord.invalidate();
-            setSheetOpen(false);
-        },
-        onError: (err) => {
-            toast.error(t("details.recordCreateError", { message: err.message }));
-        },
-    });
-    const prepareUploadMutation = trpc.clinicalRecord.prepareUpload.useMutation();
-
-    const handleSave = async (data: ClinicalRecordFormValues) => {
-        const { file, ...metadata } = data;
-        const uploadMetadata = file
-            ? await (async () => {
-                const target = await prepareUploadMutation.mutateAsync({
-                    fileName: file.name,
-                    contentType: "application/pdf",
-                    fileSize: file.size,
-                });
-                await uploadFileToTarget(file, target);
-                return {
-                    storageKey: target.storageKey,
-                    fileName: file.name,
-                    mimeType: file.type,
-                    fileSize: file.size,
-                    fileUrl: undefined,
-                };
-            })()
-            : {};
-
-        await createMutation.mutateAsync({
-            ...metadata,
-            ...uploadMetadata,
-        });
-    };
 
     if (isLoading) {
         return (
@@ -115,8 +74,6 @@ export function PatientDetailsPage() {
             </div>
         );
     }
-
-    const formPatients = [{ id: patient.id, nome: patient.nome }];
 
     return (
         <div className="flex flex-col flex-1 h-full">
@@ -207,22 +164,7 @@ export function PatientDetailsPage() {
                 )}
             </div>
 
-            <AppSheet
-                open={isSheetOpen}
-                onOpenChange={setSheetOpen}
-                title={t("details.newRecord")}
-            >
-                <ClinicalRecordForm
-                    onSave={handleSave}
-                    onCancel={() => setSheetOpen(false)}
-                    patients={formPatients}
-                    initialData={{
-                        title: "",
-                        category: "evolucao",
-                        patientId: id!,
-                    }}
-                />
-            </AppSheet>
+            <RecordSheet patientId={patient.id} open={isSheetOpen} onClose={() => setSheetOpen(false)} />
 
             <AppSheet
                 open={isIssueOpen}

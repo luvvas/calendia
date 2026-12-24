@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import type { ChangeEvent } from "react";
-import { CheckCircle2, FileText, FileUp } from "lucide-react";
+import { useState, type ChangeEvent } from "react";
+import { CheckCircle2, FileText, FileUp, X } from "lucide-react";
 import { FileInput } from "@/components/file-input";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
 const PDF_MIME_TYPE = "application/pdf";
@@ -32,6 +33,7 @@ export function PdfFileField({
     onChange,
 }: PdfFileFieldProps) {
     const { t } = useTranslation();
+    const [inputKey, setInputKey] = useState(0);
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const selected = e.target.files?.[0];
         if (!selected) {
@@ -48,7 +50,24 @@ export function PdfFileField({
                 <FileUp className="size-3.5" />
                 {label ?? t("file.pdf")}
             </Label>
-            <FileInput id={id} accept={PDF_MIME_TYPE} onChange={handleChange} />
+            <div className="flex items-center gap-2">
+                <FileInput key={inputKey} id={id} accept={PDF_MIME_TYPE} onChange={handleChange} />
+                {(file || error) && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t("file.clear")}
+                        title={t("file.clear")}
+                        onClick={() => {
+                            setInputKey((key) => key + 1);
+                            onChange(null, null);
+                        }}
+                    >
+                        <X />
+                    </Button>
+                )}
+            </div>
             {file ? (
                 <p className="flex items-center gap-1 text-xs font-medium text-emerald-600">
                     <CheckCircle2 className="size-3" />

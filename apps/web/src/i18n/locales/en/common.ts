@@ -70,6 +70,7 @@ const common: Catalog<Resources["common"]> = {
         pdf: "PDF file",
         pdfOnly: "Please select PDF files only.",
         pdfTooLarge: "The file must be 10MB or smaller.",
+        clear: "Clear file",
     },
     reminder: {
         send: "Send",

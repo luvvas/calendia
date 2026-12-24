@@ -91,6 +91,9 @@ const ptBR = {
     record: {
         finalizedUpdate: "Registros finalizados não podem ser alterados.",
         finalizedDelete: "Registros finalizados não podem ser excluídos.",
+        emptyFinalize: "Escreva o texto ou anexe um PDF antes de assinar.",
+        fileDeleteFailed: "O PDF não pôde ser apagado agora, então nada foi alterado. Tente de novo.",
+        unreadable: "Não foi possível ler este registro. Para não perder o conteúdo, ele não pode ser editado nem assinado. Fale com o suporte.",
     },
     email: {
         greeting: "Olá!",

@@ -42,8 +42,7 @@ work, not a "fix" to slip in:
 
 Not covered yet (needs concurrency tests that are hard to make deterministic):
 
-- The clinical-record lock is check-then-write (UPDATE/DELETE don't filter by
-  `status`); FK cascades from patient/account deletion also remove finalized records.
+- FK cascades from patient/account deletion also remove finalized clinical records.
 - No unique index on `psychologist_clinic (clinic_id, psychologist_id)`; concurrent
   invites can duplicate.
 
