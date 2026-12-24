@@ -1,7 +1,8 @@
 # Task: Módulo de secretária
 
-Status: draft — plano técnico pronto; falta validar as decisões abaixo com as psicólogas
-antes de quebrar em tasks `ready`.
+Status: draft — sem demanda ainda (24/12/2026). Retomar quando uma psicóloga que tenha
+secretária pedir: implementar direto no sistema, sem protótipo, com as recomendações abaixo
+como padrão, começando só pela agenda (tasks 1 a 3 da quebra); financeiro depois.
 
 ## Goal
 

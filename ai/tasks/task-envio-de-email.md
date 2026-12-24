@@ -31,7 +31,7 @@ nunca chegou, e a senha teve de ser trocada à mão.
 - Vão depender:
   - troca de e-mail da psicóloga (o Better Auth confirma o endereço novo por e-mail);
   - convite de secretária (`task-modulo-secretaria.md`);
-  - instrumentos recorrentes (`task-instrumentos-recorrentes.md`).
+  - instrumentos recorrentes (`task-formularios-paciente.md`).
 - DNS da zona `calendia.app.br` (Cloudflare) já tem o Email Routing, que só **recebe**:
   3 MX, SPF `v=spf1 include:_spf.mx.cloudflare.net ~all` e DKIM `cf2024-1._domainkey`.
   `contato@` e `privacidade@` encaminham; `noreply@` descarta. Passo a passo de produção
