@@ -1,11 +1,12 @@
 import {
     DeleteObjectCommand,
     GetObjectCommand,
+    HeadObjectCommand,
     PutObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "crypto";
-import { mkdir, readFile, unlink, writeFile } from "fs/promises";
+import { access, mkdir, readFile, unlink, writeFile } from "fs/promises";
 import path from "path";
 import {
     assertOwnStorageKey,
@@ -195,6 +196,28 @@ export const storageService = {
             return new Uint8Array(await readFile(toLocalFilePath(storageKey)));
         } catch (err: any) {
             if (err?.code === "ENOENT") return null;
+            throw err;
+        }
+    },
+
+    async objectExists(storageKey: string, psychologistId: string): Promise<boolean> {
+        assertOwnStorageKey(psychologistId, storageKey);
+
+        if (getDriver() === "s3") {
+            try {
+                await getS3Client().send(new HeadObjectCommand({ Bucket: getBucketName(), Key: storageKey }));
+                return true;
+            } catch (err: any) {
+                if (err?.name === "NotFound" || err?.$metadata?.httpStatusCode === 404) return false;
+                throw err;
+            }
+        }
+
+        try {
+            await access(toLocalFilePath(storageKey));
+            return true;
+        } catch (err: any) {
+            if (err?.code === "ENOENT") return false;
             throw err;
         }
     },

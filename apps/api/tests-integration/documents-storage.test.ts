@@ -1,8 +1,9 @@
 /// <reference types="bun" />
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { existsSync } from "fs";
 import { sql } from "drizzle-orm";
+import { storageService } from "../src/services/storage.service";
 import { toLocalFilePath } from "../src/utils/storage.utils";
 import { PDF_BYTES, app, createPatient, db, expectTrpcError, get, signUp, uploadPdf } from "./setup/helpers";
 
@@ -137,6 +138,64 @@ describe("documentos", () => {
         await ana.caller.document.delete({ id: doc.id });
         expect(await ana.caller.document.getById({ id: doc.id })).toBeNull();
         expect(existsSync(filePath)).toBe(false);
+    });
+
+    it("trocar o PDF apaga o arquivo antigo; editar sem trocar mantém", async () => {
+        const ana = await signUp();
+        const oldKey = (await uploadPdf(ana)).target.storageKey;
+        const newKey = (await uploadPdf(ana)).target.storageKey;
+        const stored = () => [oldKey, newKey].map((key) => existsSync(toLocalFilePath(key)));
+        const doc = await ana.caller.document.create({ title: "Laudo", storageKey: oldKey });
+
+        await ana.caller.document.update({ id: doc.id, title: "Laudo revisado" });
+        await ana.caller.document.update({ id: doc.id, storageKey: oldKey });
+        expect(stored()).toEqual([true, true]);
+
+        await ana.caller.document.update({ id: doc.id, storageKey: newKey });
+        expect(stored()).toEqual([false, true]);
+        const read = await ana.caller.document.getDownloadUrl({ id: doc.id });
+        expect((await get(read!.url!)).status).toBe(200);
+    });
+
+    it("mantém o arquivo antigo se outro item o usa ou se o novo não chegou", async () => {
+        const ana = await signUp();
+        const patientId = await createPatient(ana);
+        const sharedKey = (await uploadPdf(ana)).target.storageKey;
+        const newKey = (await uploadPdf(ana)).target.storageKey;
+        const doc = await ana.caller.document.create({ title: "Laudo", storageKey: sharedKey });
+        await ana.caller.clinicalRecord.create({ title: "Sessão", patientId, storageKey: sharedKey });
+        await ana.caller.document.update({ id: doc.id, storageKey: newKey });
+        expect(existsSync(toLocalFilePath(sharedKey))).toBe(true);
+
+        const missing = await ana.caller.document.prepareUpload({ fileName: "a.pdf", contentType: "application/pdf", fileSize: 10 });
+        await ana.caller.document.update({ id: doc.id, storageKey: missing.storageKey });
+        expect(existsSync(toLocalFilePath(newKey))).toBe(true);
+    });
+
+    it("trocas simultâneas deixam só o arquivo que ficou no documento", async () => {
+        const ana = await signUp();
+        const keys: string[] = [];
+        for (let i = 0; i < 4; i++) keys.push((await uploadPdf(ana)).target.storageKey);
+        const doc = await ana.caller.document.create({ title: "Laudo", storageKey: keys[0] });
+        await Promise.all(keys.slice(1).map((storageKey) => ana.caller.document.update({ id: doc.id, storageKey })));
+        const [row] = await rows(sql`select storage_key from document where id = ${doc.id}`);
+        expect(keys.filter((key) => existsSync(toLocalFilePath(key)))).toEqual([row.storage_key]);
+    });
+
+    it("falha ao apagar o arquivo antigo não desfaz a troca", async () => {
+        const ana = await signUp();
+        const oldKey = (await uploadPdf(ana)).target.storageKey;
+        const newKey = (await uploadPdf(ana)).target.storageKey;
+        const doc = await ana.caller.document.create({ title: "Laudo", storageKey: oldKey });
+        const remove = spyOn(storageService, "deleteObject").mockRejectedValueOnce(new Error("indisponível"));
+        try {
+            await expect(ana.caller.document.update({ id: doc.id, storageKey: newKey })).resolves.toMatchObject({ success: true });
+            expect(remove).toHaveBeenCalledWith(oldKey, ana.id);
+        } finally {
+            remove.mockRestore();
+        }
+        const [row] = await rows(sql`select storage_key from document where id = ${doc.id}`);
+        expect(row.storage_key).toBe(newKey);
     });
 
     it("editar ou excluir documento inexistente é NOT_FOUND", async () => {
