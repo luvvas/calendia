@@ -184,7 +184,9 @@ See the `react-best-practices` skill.
 
 - `AgendamentoPage`: calendar views, stats, appointment CRUD, Google connect/sync.
 - `PacientesPage`: patient table, create/edit/delete, navigation to details.
-- `PatientDetailsPage`: overview, clinical timeline, new clinical record.
+- `PatientDetailsPage`: clinical timeline grouped by month (`record-months.ts`), new clinical record. Each record is an
+  `article` card with the day, category and status; `record-badges.tsx` holds the color and icon of each category and is
+  shared by the list and the reader. "Assinar" is the only filled button in a card.
 - `FinanceiroPage`: stats, charts, transaction CRUD, CSV import, monthly CSV export (`csv-export.ts`).
 - `DocumentosPage`: generic PDF library, view/download/edit/delete.
 - `FormulariosPage`: forms sent to the patient (flag `formularios`): list, archive, question editor. Sending and

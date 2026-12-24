@@ -226,6 +226,10 @@ const pacientes: Catalog<Resources["pacientes"]> = {
         document: "Document",
     },
     timeline: {
+        recordCount_one: "{{count}} record",
+        recordCount_other: "{{count}} records",
+        draftCount_one: "{{count}} draft to sign",
+        draftCount_other: "{{count}} drafts to sign",
         loading: "Loading clinical record...",
         datePattern: "d MMMM yyyy",
         finalized: "Record signed!",

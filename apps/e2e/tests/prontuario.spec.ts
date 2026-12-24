@@ -27,7 +27,7 @@ test("registro de prontuário: rascunho, anexo em PDF e assinatura", async ({ pa
     await sheet.getByRole("button", { name: /Salvar|Criar/ }).click();
     await expect(page.getByText("Registro criado com sucesso!")).toBeVisible();
 
-    const card = page.locator("div.rounded-lg.border").filter({ hasText: "Evolução sessão 1" });
+    const card = page.getByRole("article").filter({ hasText: "Evolução sessão 1" });
     await expect(card.getByText("Rascunho")).toBeVisible();
     await expect(card.getByText(/10 de março, 2026/)).toBeVisible();
 
@@ -74,7 +74,7 @@ test("evolução escrita no sistema: aviso de vazio, edição, leitura, assinatu
     const { id } = await trpc<{ id: string }>(page, "patient.create", { nome: "Dora Texto" });
     await trpc(page, "clinicalRecord.create", { title: "Rascunho vazio", patientId: id });
     await page.goto(`/pacientes/${id}`);
-    const cardOf = (title: string | RegExp) => page.locator("div.rounded-lg.border").filter({ hasText: title });
+    const cardOf = (title: string | RegExp) => page.getByRole("article").filter({ hasText: title });
     const sheet = page.getByRole("dialog");
 
     const empty = cardOf("Rascunho vazio");
@@ -112,7 +112,15 @@ test("evolução escrita no sistema: aviso de vazio, edição, leitura, assinatu
     await expect(page.getByRole("article")).toHaveText("Texto corrigido");
     await page.getByRole("button", { name: "Voltar à Linha do Tempo" }).click();
 
+    await page.route("**/trpc/clinicalRecord.finalize**", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+    });
     await card.getByRole("button", { name: "Assinar" }).click();
+    await card.getByRole("button", { name: "Abrir" }).click();
+    await expect(page.getByText("Rascunho", { exact: true })).toBeVisible();
+    await expect(page.getByText("Assinado", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Voltar à Linha do Tempo" }).click();
     await expect(card.getByText("Assinado")).toBeVisible();
     await expect(card.getByRole("button", { name: "Editar" })).toHaveCount(0);
     await expect(card.getByRole("button", { name: "Excluir" })).toHaveCount(0);

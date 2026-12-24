@@ -4,39 +4,33 @@ import { PaperFolder } from "@/components/brand/office-objects";
 import { useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { FileText, Lock, FileCheck, ClipboardCopy, Eye, Paperclip, Pencil, Trash2, FileSpreadsheet, type LucideIcon } from "lucide-react";
-
-type ClinicalRecord = RouterOutputs["clinicalRecord"]["list"][number];
+import { ClipboardCopy, Eye, Lock, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { dateFnsLocale } from "@/i18n/date-fns-locale";
-import { Badge } from "@/components/ui/badge";
-import { CATEGORY_LABEL_KEYS } from "../record-title";
+import { LoadError } from "@/components/load-error";
+import { Skeleton } from "@/components/ui/skeleton";
+import { dateFormat } from "@/i18n/format";
+import { cn } from "@/lib/utils";
+import { groupByMonth } from "../record-months";
+import { CategoryBadge, StatusBadge } from "./record-badges";
 import { RecordSheet } from "./record-sheet";
 import { RecordViewer } from "./record-viewer";
+
+type ClinicalRecord = RouterOutputs["clinicalRecord"]["list"][number];
 
 interface PatientTimelineProps {
     patientId: string;
 }
 
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-    evolucao: ClipboardCopy,
-    contrato: FileCheck,
-    atestado: FileText,
-    laudo: FileText,
-    documento_externo: Paperclip,
-    teste_psicologico: FileSpreadsheet,
-    outro: FileText,
-};
-
 export function PatientTimeline({ patientId }: PatientTimelineProps) {
     const { t } = useTranslation("pacientes");
-    const [viewing, setViewing] = useState<ClinicalRecord | null>(null);
+    const [viewingId, setViewingId] = useState<string | null>(null);
     const [editingId, setEditingId] = useState<string | null>(null);
 
     const utils = trpc.useUtils();
 
-    const { data: records, isLoading } = trpc.clinicalRecord.list.useQuery({ patientId });
+    const { data: records, isPending, refetch } = trpc.clinicalRecord.list.useQuery({ patientId });
 
     const finalizeMutation = trpc.clinicalRecord.finalize.useMutation({
         onSuccess: () => {
@@ -67,17 +61,29 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
         if (window.confirm(t("timeline.deleteConfirm", { title }))) deleteMutation.mutate({ id });
     };
 
-    if (isLoading) {
-        return <div className="p-4 text-center text-muted-foreground">{t("timeline.loading")}</div>;
+    if (isPending) {
+        return (
+            <div className="w-full max-w-5xl space-y-3" aria-label={t("timeline.loading")} aria-busy>
+                <Skeleton className="h-5 w-40" />
+                {[0, 1, 2].map((i) => (
+                    <Skeleton key={i} className="h-24 w-full rounded-xl" />
+                ))}
+            </div>
+        );
     }
 
-    if (viewing) return <RecordViewer record={viewing} onBack={() => setViewing(null)} />;
+    if (!records) return <LoadError onRetry={() => void refetch()} />;
+
+    const viewing = records.find((record) => record.id === viewingId);
+    if (viewing) return <RecordViewer record={viewing} onBack={() => setViewingId(null)} />;
+
+    const drafts = records.filter((record) => record.status !== "finalized").length;
 
     return (
-        <div className="flex flex-col h-full">
-            <div className="flex-1 overflow-y-auto pr-4 pb-12 pt-1">
-                {!records || records.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-12 text-center border rounded-lg border-dashed bg-muted/10">
+        <div className="h-full overflow-y-auto pb-12">
+            <div className="w-full max-w-5xl px-0.5">
+                {records.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card/50 px-6 py-12 text-center">
                         <EmptyArt
                             icon={ClipboardCopy}
                             iconClassName="w-12 h-12 text-muted-foreground opacity-20 mb-4"
@@ -89,98 +95,130 @@ export function PatientTimeline({ patientId }: PatientTimelineProps) {
                         </p>
                     </div>
                 ) : (
-                    <div className="relative border-l-2 border-muted ml-6 space-y-8 pb-8">
-                        {records.map((record) => {
-                            const labelKey = CATEGORY_LABEL_KEYS[record.category];
-                            const Icon = CATEGORY_ICONS[record.category] || FileText;
-                            const isFinalized = record.status === "finalized";
-                            const hasContent = record.hasText || record.hasFile;
-                            const dateStr = format(new Date(record.dateOfService), t("timeline.datePattern"), { locale: dateFnsLocale() });
-
-                            return (
-                                <div key={record.id} className="relative pl-8">
-                                    <div className="absolute -left-[21px] top-0 rounded-full bg-background p-1">
-                                        <div className="rounded-full bg-primary p-2">
-                                            <Icon className="w-4 h-4 text-primary-foreground" />
-                                        </div>
-                                    </div>
-
-                                    <div className="rounded-lg border bg-card text-card-foreground shadow-sm">
-                                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 p-4">
-                                            <div className="space-y-1">
-                                                <div className="flex items-center gap-2">
-                                                    <h4 className="font-semibold leading-none">{record.title}</h4>
-                                                    {isFinalized ? (
-                                                        <Badge variant="outline" className="text-[10px] h-5 border-emerald-500 text-emerald-600 bg-emerald-50/50">
-                                                            <Lock className="w-3 h-3 mr-1" /> {t("timeline.signed")}
-                                                        </Badge>
-                                                    ) : (
-                                                        <Badge variant="secondary" className="text-[10px] h-5">
-                                                            {t("timeline.draft")}
-                                                        </Badge>
-                                                    )}
-                                                </div>
-                                                <p className="text-sm text-muted-foreground">
-                                                    {labelKey ? t(labelKey) : record.category} • {dateStr}
-                                                </p>
-                                                {!hasContent && (
-                                                    <p className="text-sm text-muted-foreground">
-                                                        {isFinalized ? t("timeline.emptySigned") : t("timeline.emptyDraft")}
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                {hasContent && (
-                                                    <Button variant="secondary" size="sm" className="gap-1.5" onClick={() => setViewing(record)}>
-                                                        <Eye className="w-4 h-4" /> {t("timeline.open")}
-                                                    </Button>
-                                                )}
-                                                {!isFinalized && (
-                                                    <>
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            className="gap-1.5"
-                                                            disabled={isBusy}
-                                                            onClick={() => setEditingId(record.id)}
-                                                        >
-                                                            <Pencil className="w-4 h-4" /> {t("timeline.edit")}
-                                                        </Button>
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                                            disabled={isBusy}
-                                                            onClick={() => handleDelete(record.id, record.title)}
-                                                        >
-                                                            <Trash2 className="w-4 h-4" /> {t("timeline.delete")}
-                                                        </Button>
-                                                    </>
-                                                )}
-                                                {!isFinalized && hasContent && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 gap-1.5"
-                                                        disabled={isBusy}
-                                                        onClick={() => handleFinalize(record.id, record.title)}
-                                                    >
-                                                        <Lock className="w-4 h-4" /> {t("timeline.sign")}
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
+                    <>
+                        <p className="mb-5 text-sm text-muted-foreground">
+                            {t("timeline.recordCount", { count: records.length })}
+                            {drafts > 0 && (
+                                <span className="font-medium text-amber-800 dark:text-amber-300">
+                                    {" · "}
+                                    {t("timeline.draftCount", { count: drafts })}
+                                </span>
+                            )}
+                        </p>
+                        <div className="space-y-7">
+                            {groupByMonth(records).map((group) => (
+                                <section key={group.month} className="space-y-3">
+                                    <h3 className="flex items-center gap-3 text-sm font-semibold text-muted-foreground after:h-px after:flex-1 after:bg-border">
+                                        <span className="first-letter:uppercase">
+                                            {dateFormat({ month: "long", year: "numeric" }).format(group.records[0].dateOfService)}
+                                        </span>
+                                    </h3>
+                                    {group.records.map((record) => (
+                                        <RecordCard
+                                            key={record.id}
+                                            record={record}
+                                            isBusy={isBusy}
+                                            onOpen={() => setViewingId(record.id)}
+                                            onEdit={() => setEditingId(record.id)}
+                                            onDelete={() => handleDelete(record.id, record.title)}
+                                            onSign={() => handleFinalize(record.id, record.title)}
+                                        />
+                                    ))}
+                                </section>
+                            ))}
+                        </div>
+                    </>
                 )}
             </div>
             {editingId && (
                 <RecordSheet patientId={patientId} recordId={editingId} open onClose={() => setEditingId(null)} />
             )}
         </div>
+    );
+}
+
+interface RecordCardProps {
+    record: ClinicalRecord;
+    isBusy: boolean;
+    onOpen: () => void;
+    onEdit: () => void;
+    onDelete: () => void;
+    onSign: () => void;
+}
+
+function RecordCard({ record, isBusy, onOpen, onEdit, onDelete, onSign }: RecordCardProps) {
+    const { t } = useTranslation("pacientes");
+    const isFinalized = record.status === "finalized";
+    const hasContent = record.hasText || record.hasFile;
+
+    return (
+        <article
+            className={cn(
+                "flex gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-xs transition-shadow hover:shadow-md",
+                !isFinalized && "border-amber-500/40"
+            )}
+        >
+            <div aria-hidden className="flex h-14 w-13 shrink-0 flex-col items-center justify-center rounded-lg bg-secondary">
+                <span className="text-xl font-semibold leading-none">{record.dateOfService.getDate()}</span>
+                <span className="mt-1 text-xs leading-none text-muted-foreground">
+                    {dateFormat({ weekday: "short" }).format(record.dateOfService).replace(".", "")}
+                </span>
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 space-y-1.5">
+                    <h4 className="font-semibold leading-snug wrap-anywhere">{record.title}</h4>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                        <CategoryBadge category={record.category} />
+                        <StatusBadge status={record.status} />
+                        <time dateTime={format(record.dateOfService, "yyyy-MM-dd")} className="text-xs text-muted-foreground">
+                            {format(record.dateOfService, t("timeline.datePattern"), { locale: dateFnsLocale() })}
+                        </time>
+                    </div>
+                    {!hasContent && (
+                        <p className="text-sm text-muted-foreground">
+                            {isFinalized ? t("timeline.emptySigned") : t("timeline.emptyDraft")}
+                        </p>
+                    )}
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:-ml-1.5">
+                    {!isFinalized && (
+                        <>
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                aria-label={t("timeline.delete")}
+                                title={t("timeline.delete")}
+                                disabled={isBusy}
+                                onClick={onDelete}
+                            >
+                                <Trash2 className="size-4" />
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                className="text-muted-foreground"
+                                aria-label={t("timeline.edit")}
+                                title={t("timeline.edit")}
+                                disabled={isBusy}
+                                onClick={onEdit}
+                            >
+                                <Pencil className="size-4" />
+                            </Button>
+                        </>
+                    )}
+                    {hasContent && (
+                        <Button variant="outline" size="sm" className="gap-1.5" onClick={onOpen}>
+                            <Eye className="size-4" /> {t("timeline.open")}
+                        </Button>
+                    )}
+                    {!isFinalized && hasContent && (
+                        <Button size="sm" className="gap-1.5" disabled={isBusy} onClick={onSign}>
+                            <Lock className="size-4" /> {t("timeline.sign")}
+                        </Button>
+                    )}
+                </div>
+            </div>
+        </article>
     );
 }

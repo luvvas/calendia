@@ -226,6 +226,10 @@ const pacientes: Catalog<Resources["pacientes"]> = {
         document: "Documento",
     },
     timeline: {
+        recordCount_one: "{{count}} registro",
+        recordCount_other: "{{count}} registros",
+        draftCount_one: "{{count}} borrador por firmar",
+        draftCount_other: "{{count}} borradores por firmar",
         loading: "Cargando historia clínica...",
         datePattern: "d 'de' MMMM 'de' yyyy",
         finalized: "¡Registro firmado!",
