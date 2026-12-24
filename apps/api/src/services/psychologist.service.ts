@@ -8,6 +8,8 @@ import { documentService } from "./document.service";
 import { financialService } from "./financial.service";
 import { appointmentQueries } from "../cqrs/appointment/appointment.queries";
 import type { WorkSchedule } from "../lib/work-schedule";
+import { formRequestService } from "./form-request.service";
+import { formService } from "./form.service";
 import { billingService } from "./billing.service";
 import { decryptField, encryptField } from "../lib/encryption";
 
@@ -58,7 +60,7 @@ export const psychologistService = {
     },
 
     async exportData(id: string) {
-        const [psychologist, patients, clinicalRecords, allAppointments, financialTransactions, documents, billing] =
+        const [psychologist, patients, clinicalRecords, allAppointments, financialTransactions, documents, billing, forms, formRequests] =
             await Promise.all([
                 this.getById(id),
                 patientQueries.list(id),
@@ -67,6 +69,8 @@ export const psychologistService = {
                 financialService.list(id, {}),
                 documentService.list(id),
                 billingService.exportForPsychologist(id),
+                formService.exportForPsychologist(id),
+                formRequestService.exportForPsychologist(id),
             ]);
 
         const appointments = allAppointments.filter((a) => a.isOwn);
@@ -100,6 +104,8 @@ export const psychologistService = {
             appointments,
             charges: billing.charges,
             payments: billing.payments,
+            forms,
+            formRequests,
         };
     },
 

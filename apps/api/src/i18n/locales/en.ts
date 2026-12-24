@@ -22,7 +22,14 @@ const en: Catalog = {
         export: "Too many exports in a row. Try again in 1 hour.",
         default: "Too many requests. Try again in a moment.",
     },
+    form: {
+        copyTitle: "{{title}} (copy)",
+        archived: "This form is archived. Unarchive it to send it.",
+        alreadyAnswered: "This form has already been answered.",
+    },
     notFound: {
+        form: "Form not found.",
+        formRequest: "Sent form not found.",
         patient: "Patient not found.",
         appointment: "Appointment not found.",
         series: "Series not found.",
@@ -127,7 +134,7 @@ Generated on {{exportedAt}} (UTC).
 
 dados.json
   All account data in JSON: profile, patients, clinical records, documents,
-  appointments, financial entries, charges and payments.
+  appointments, financial entries, charges, payments, forms and answers.
   The "arquivo" fields point to the matching PDF inside this .zip.
 
 arquivos/pacientes/<paciente>/prontuario/

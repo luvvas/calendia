@@ -10,6 +10,7 @@ import {
     uniqueIndex,
     index,
 } from "drizzle-orm/pg-core";
+import type { FormQuestion, FormSnapshot } from "../lib/form-questions";
 import type { WorkSchedule } from "../lib/work-schedule";
 
 export const user = pgTable("user", {
@@ -444,4 +445,41 @@ export const clinicalAccessLog = pgTable(
         createdAt: timestamp("created_at").notNull().defaultNow(),
     },
     (t) => [index("idx_clinical_access_log_patient").on(t.psychologistId, t.patientId, t.createdAt)]
+);
+
+export const form = pgTable(
+    "form",
+    {
+        id: text("id").primaryKey(),
+        psychologistId: text("psychologist_id")
+            .notNull()
+            .references(() => user.id, { onDelete: "cascade" }),
+        title: text("title").notNull(),
+        questions: jsonb("questions").$type<FormQuestion[]>().notNull(),
+        archivedAt: timestamp("archived_at"),
+        createdAt: timestamp("created_at").notNull().defaultNow(),
+        updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    },
+    (t) => [index("idx_form_psychologist").on(t.psychologistId)]
+);
+
+export const formRequest = pgTable(
+    "form_request",
+    {
+        id: text("id").primaryKey(),
+        psychologistId: text("psychologist_id")
+            .notNull()
+            .references(() => user.id, { onDelete: "cascade" }),
+        patientId: text("patient_id")
+            .notNull()
+            .references(() => patient.id, { onDelete: "cascade" }),
+        formId: text("form_id").references(() => form.id, { onDelete: "set null" }),
+        snapshot: jsonb("snapshot").$type<FormSnapshot>().notNull(),
+        tokenHash: text("token_hash").notNull().unique(),
+        expiresAt: timestamp("expires_at").notNull(),
+        answers: text("answers"),
+        answeredAt: timestamp("answered_at"),
+        createdAt: timestamp("created_at").notNull().defaultNow(),
+    },
+    (t) => [index("idx_form_request_patient").on(t.psychologistId, t.patientId, t.createdAt)]
 );

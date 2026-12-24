@@ -1,10 +1,12 @@
 import { db } from "../db";
 import { auth } from "../lib/auth";
+import { clientIp } from "../lib/rate-limit";
 import { accessLogService } from "../services/access-log.service";
 
 export type Context = {
     db: typeof db;
     session: typeof auth.$Infer.Session | null;
+    ip?: string | null;
 };
 
 export async function createContext(opts: { headers: Headers }): Promise<Context> {
@@ -23,5 +25,6 @@ export async function createContext(opts: { headers: Headers }): Promise<Context
     return {
         db,
         session,
+        ip: clientIp((name) => opts.headers.get(name)),
     };
 }

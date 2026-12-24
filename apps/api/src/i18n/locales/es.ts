@@ -22,7 +22,14 @@ const es: Catalog = {
         export: "Demasiadas exportaciones seguidas. Inténtalo de nuevo en 1 hora.",
         default: "Demasiadas solicitudes. Inténtalo de nuevo en unos instantes.",
     },
+    form: {
+        copyTitle: "{{title}} (copia)",
+        archived: "Este formulario está archivado. Desarchívalo para enviarlo.",
+        alreadyAnswered: "Este formulario ya fue respondido.",
+    },
     notFound: {
+        form: "Formulario no encontrado.",
+        formRequest: "Envío no encontrado.",
         patient: "Paciente no encontrado.",
         appointment: "Cita no encontrada.",
         series: "Serie no encontrada.",
@@ -127,7 +134,7 @@ Generada el {{exportedAt}} (UTC).
 
 dados.json
   Todos los datos de la cuenta en JSON: perfil, pacientes, historias clínicas,
-  documentos, citas, movimientos financieros, cobros y pagos.
+  documentos, citas, movimientos financieros, cobros, pagos, formularios y respuestas.
   Los campos "arquivo" apuntan al PDF correspondiente dentro de este .zip.
 
 arquivos/pacientes/<paciente>/prontuario/
