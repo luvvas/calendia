@@ -13,11 +13,12 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { logger } from "@/lib/logger";
+import { trpc } from "@/lib/trpc";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { TFunction } from "i18next";
 import { Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import * as z from "zod/v3";
 
 const createGenericDocumentSchema = (t: TFunction<"documentos">) =>
@@ -25,7 +26,10 @@ const createGenericDocumentSchema = (t: TFunction<"documentos">) =>
         title: z.string().min(3, t("form.titleMin")),
         type: z.string().min(1, t("form.categoryRequired")),
         isTemplate: z.boolean(),
+        patientId: z.string().nullable(),
     });
+
+const NO_PATIENT = "none";
 
 type FormValues = z.infer<ReturnType<typeof createGenericDocumentSchema>>;
 
@@ -38,6 +42,7 @@ interface GenericDocumentFormProps {
         title: string;
         type: string;
         isTemplate: boolean;
+        patientId: string | null;
     };
 }
 
@@ -59,8 +64,15 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
             title: initialData?.title || "",
             type: initialData?.type || "outro",
             isTemplate: initialData?.isTemplate ?? false,
+            patientId: initialData?.patientId ?? null,
         },
     });
+    const isTemplate = useWatch({ control, name: "isTemplate" });
+    const { data: patients } = trpc.patient.list.useQuery();
+    const patientOptions = useMemo(
+        () => [...(patients ?? [])].sort((a, b) => (a.nome ?? "").localeCompare(b.nome ?? "", "pt-BR")),
+        [patients]
+    );
 
     const onSubmit = async (data: FormValues) => {
         if (!initialData && !pdfFile) {
@@ -72,6 +84,7 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
         try {
             await onSave({
                 ...data,
+                patientId: data.isTemplate ? null : data.patientId,
                 file: pdfFile || undefined,
             });
         } catch (error) {
@@ -134,6 +147,35 @@ export function GenericDocumentForm({ onSave, onCancel, initialData }: GenericDo
                         )}
                     />
                 </div>
+
+                {!isTemplate && (
+                    <div className="space-y-1.5">
+                        <Label htmlFor="patientId">{t("form.patient")}</Label>
+                        <Controller
+                            name="patientId"
+                            control={control}
+                            render={({ field }) => (
+                                <Select
+                                    onValueChange={(value) => field.onChange(value === NO_PATIENT ? null : value)}
+                                    value={field.value ?? NO_PATIENT}
+                                >
+                                    <SelectTrigger id="patientId">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={NO_PATIENT}>{t("form.noPatient")}</SelectItem>
+                                        {patientOptions.map((p) => (
+                                            <SelectItem key={p.id} value={p.id}>
+                                                {p.nome}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            )}
+                        />
+                        <p className="text-xs text-muted-foreground">{t("form.patientHint")}</p>
+                    </div>
+                )}
 
                 <PdfFileField
                     label={t("form.pdf")}

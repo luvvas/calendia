@@ -124,10 +124,7 @@ export const documentRouter = router({
             assertStorageKeyOwnership(ctx.session.user.id, data.storageKey);
             if (data.patientId) await assertPatientOwnership(data.patientId, ctx.session.user.id);
             try {
-                return await documentService.update(ctx.session.user.id, id, {
-                    ...data,
-                    patientId: data.patientId ?? undefined,
-                });
+                return await documentService.update(ctx.session.user.id, id, data);
             } catch (err: any) {
                 throw new TRPCError({ code: "NOT_FOUND", message: err.message });
             }

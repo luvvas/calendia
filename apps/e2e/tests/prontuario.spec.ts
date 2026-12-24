@@ -18,12 +18,18 @@ test("registro de prontuário: rascunho, anexo em PDF e assinatura", async ({ pa
     await expect(sheet.getByText("Título deve ter pelo menos 3 caracteres")).toBeVisible();
 
     await sheet.getByLabel("Título do Documento").fill("Evolução sessão 1");
+    await expect(sheet.getByLabel("Data do atendimento ou do documento")).not.toHaveValue("");
+    await sheet.getByLabel("Data do atendimento ou do documento").fill("01/01/2099");
+    await sheet.getByRole("button", { name: /Salvar|Criar/ }).click();
+    await expect(sheet.getByText("A data não pode ser no futuro")).toBeVisible();
+    await sheet.getByLabel("Data do atendimento ou do documento").fill("10/03/2026");
     await sheet.locator("#pdfFile").setInputFiles({ name: "sessao-1.pdf", mimeType: "application/pdf", buffer: PDF });
     await sheet.getByRole("button", { name: /Salvar|Criar/ }).click();
     await expect(page.getByText("Registro criado com sucesso!")).toBeVisible();
 
     const card = page.locator("div.rounded-lg.border").filter({ hasText: "Evolução sessão 1" });
     await expect(card.getByText("Rascunho")).toBeVisible();
+    await expect(card.getByText(/10 de março, 2026/)).toBeVisible();
 
     const pdfResponse = page.waitForResponse((r) => r.url().includes("/api/storage/local-download/"));
     await card.getByRole("button", { name: "Ver Anexo" }).click();
@@ -56,7 +62,7 @@ test("registro de prontuário: rascunho, anexo em PDF e assinatura", async ({ pa
     const files = unzipSync(new Uint8Array(await readFile(await download.path())));
     expect(Object.keys(files).sort()).toEqual([
         "capa-e-indice.pdf",
-        expect.stringMatching(/^prontuario\/\d{4}-\d{2}-\d{2}-evolucao-sessao-1-.+\.pdf$/),
+        expect.stringMatching(/^prontuario\/2026-03-10-evolucao-sessao-1-.+\.pdf$/),
     ]);
 
     await page.getByRole("button", { name: "Mais opções" }).click();

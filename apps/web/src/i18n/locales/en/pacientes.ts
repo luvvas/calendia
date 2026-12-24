@@ -17,7 +17,7 @@ const pacientes: Catalog<Resources["pacientes"]> = {
         tabList: "List",
         tabImport: "Import",
         importCount: "Import {{mapped}}/{{required}}",
-        deleteConfirm: 'Delete the patient "{{name}}"?',
+        deleteConfirm: 'Delete the patient "{{name}}"? Their clinical record, documents and files will be deleted and cannot be recovered here.',
     },
     toast: {
         created: "Patient added!",
@@ -164,6 +164,9 @@ const pacientes: Catalog<Resources["pacientes"]> = {
         patient: "Patient",
         patientPlaceholder: "Select a patient",
         patientRequired: "Patient is required",
+        date: "Session or document date",
+        dateRequired: "Enter the date",
+        dateFuture: "The date cannot be in the future",
         pdfRequired: "You need to select a PDF file.",
     },
     issue: {
@@ -176,7 +179,7 @@ const pacientes: Catalog<Resources["pacientes"]> = {
         requestedOn: "Request date",
         from: "From (optional)",
         to: "To (optional)",
-        periodHint: "Without dates, everything is included. The date shown on each item is used, which is when it was added to the system.",
+        periodHint: "Without dates, everything is included. The date shown on each item is used. Records created before the date field existed have the day they were added.",
         itemsHint: "Untick only psychological test material. The cover says that it exists.",
         periodInvalid: "The start date must be before the end date.",
         dateInvalid: "Enter the request date, up to today.",

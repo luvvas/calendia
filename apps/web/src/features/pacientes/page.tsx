@@ -33,6 +33,8 @@ export function PacientesPage() {
         utils.appointment.invalidate();
         utils.financial.invalidate();
         utils.billing.invalidate();
+        utils.document.invalidate();
+        utils.clinicalRecord.invalidate();
     };
 
     const createPatientMutation = trpc.patient.create.useMutation({
