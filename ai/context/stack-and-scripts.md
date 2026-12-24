@@ -43,9 +43,11 @@ ai/
 - `bun run db:migrate`: run Drizzle migrations through the API package.
 - `bun run db:push`: push schema changes through the API package.
 - `bun run db:studio`: open Drizzle Studio.
-- `bun run db:seed`: fill the development database with fictional data.
+- `bun run db:seed`: fill the development database with fictional data, dated relative to today
+  (sessions from 14 days ago to 30 days ahead). "Marina Exemplo" is the complete patient for
+  demos: sessions, records that match her form answers, PDFs and charges.
 - `bun run db:seed:formularios`: only the example forms and answers, on a database already
-  seeded; safe to repeat. Prints a link to answer as the patient.
+  seeded; safe to repeat. Fills in Marina's history only while she has no sessions. Prints a link to answer as the patient.
 - `bun run beta:convidar <email...>` / `beta:desconvidar <email...>` / `beta:convidados`:
   manage the beta invite list (`beta_invite`). In production run them inside the API
   container: `docker compose -f docker-compose.prod.yml exec api bun src/db/beta-invite.ts add <email>`.

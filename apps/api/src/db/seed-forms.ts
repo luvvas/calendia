@@ -1,17 +1,16 @@
 import "../load-env";
 import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { fileURLToPath } from "node:url";
-import { patientCommands } from "../cqrs/patient/patient.commands";
+import { appointmentProjections } from "../cqrs/appointment/appointment.projections";
 import { patientProjections } from "../cqrs/patient/patient.projections";
-import { patientQueries } from "../cqrs/patient/patient.queries";
 import { encrypt } from "../lib/encryption";
 import { formRequestService } from "../services/form-request.service";
 import { DEMO_ANSWERS, DEMO_FORMS } from "./demo-forms";
+import { DEMO_PATIENT, ensureDemoHistory } from "./demo-patient";
 import { db } from "./index";
 import { featureFlagOverride, form, formRequest, user } from "./schema";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DEMO_PATIENT = "Marina Exemplo";
 const WAITING_FORM = "antes-da-sessao";
 const EXPIRED_FORM = "sono";
 
@@ -44,18 +43,16 @@ export async function seedForms(psychologistIds: string[]) {
     }
 }
 
-async function ensureDemoPatient(psychologistId: string): Promise<string> {
+export async function ensureDemoPatient(psychologistId: string, now: Date): Promise<string> {
     const [seeded] = await db
         .select({ patientId: formRequest.patientId })
         .from(formRequest)
         .where(eq(formRequest.id, requestIdOf(psychologistId, DEMO_ANSWERS[0].key)));
-    if (seeded) return seeded.patientId;
-    const existing = (await patientQueries.list(psychologistId)).find((patient) => patient.nome === DEMO_PATIENT);
-    return existing?.id ?? patientCommands.create({ psychologistId, nome: DEMO_PATIENT });
+    return ensureDemoHistory(psychologistId, seeded?.patientId, now);
 }
 
 export async function seedDemoAnswers(psychologistId: string, now = new Date()): Promise<string> {
-    const patientId = await ensureDemoPatient(psychologistId);
+    const patientId = await ensureDemoPatient(psychologistId, now);
     const requestFor = (key: string, formKey: string, daysAgo: number) => {
         const { title, questions } = DEMO_FORMS.find((demo) => demo.key === formKey)!;
         const createdAt = new Date(now.getTime() - daysAgo * DAY_MS);
@@ -113,6 +110,7 @@ async function main() {
     if (!mainAccount) throw new Error(`Conta ${MAIN_EMAIL} não encontrada. Rode antes: bun run db:seed`);
 
     patientProjections.init();
+    appointmentProjections.init();
     await seedForms(accounts.map((account) => account.id));
     console.log(`  ✓ ${DEMO_FORMS.length} formulários e a flag formularios em ${accounts.length} conta(s) do seed`);
     printDemoAnswers(await seedDemoAnswers(mainAccount.id));

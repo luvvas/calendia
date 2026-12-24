@@ -44,3 +44,6 @@ scripts
 .vscode
 .idea
 .claude
+
+.storage
+**/.storage
