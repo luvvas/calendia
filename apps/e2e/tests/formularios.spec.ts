@@ -14,6 +14,7 @@ test("formulários: cria, envia o link, paciente responde sem login e a psicólo
     await page.goto("/inicio");
     await page.getByRole("link", { name: "Formulários" }).click();
     await expect(page.getByText("Nenhum formulário encontrado")).toBeVisible();
+    await expect(page.getByText("Experimental", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Novo Formulário" }).click();
     const sheet = page.getByRole("dialog");
     await sheet.getByRole("button", { name: "Salvar" }).click();

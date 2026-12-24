@@ -257,6 +257,14 @@ Tables `feature_flag` (`key`, `enabled`, `rollout_percent`) and
 `feature_flag_override` (per psychologist). Flags turn features on without a
 deploy; release flags are removed from the code once on for everyone.
 
+| Flag | Controls | State |
+|---|---|---|
+| `pagamentos` | "A receber" tab in Financeiro, Financeiro tab of the patient, charges on the home screen | on for everyone since `0031`; can still be turned off per account |
+| `formularios` | Formulários menu and tab of the patient, and the public links already sent | off; turned on per account |
+
+A screen whose flag is not on for everyone shows the "Experimental" badge (`isExperimental` in
+`AppHeader`). Remove the badge when the flag goes to everyone, and update this table.
+
 ## Beta Invites
 
 Table `beta_invite` (`email` lowercased, `created_at`). With `BETA_INVITE_ONLY=true`

@@ -4,6 +4,10 @@ const common = {
     close: "Fechar",
     reload: "Recarregar",
     backToHome: "Voltar ao início",
+    experimental: {
+        label: "Experimental",
+        hint: "Recurso em teste, liberado só para algumas contas. Pode mudar.",
+    },
     loadError: {
         title: "Não foi possível carregar os dados.",
         retry: "Tentar de novo",

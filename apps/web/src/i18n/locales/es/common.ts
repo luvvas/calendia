@@ -6,6 +6,10 @@ const common: Catalog<Resources["common"]> = {
     close: "Cerrar",
     reload: "Recargar",
     backToHome: "Volver al inicio",
+    experimental: {
+        label: "Experimental",
+        hint: "Función en prueba, disponible solo para algunas cuentas. Puede cambiar.",
+    },
     loadError: {
         title: "No pudimos cargar los datos.",
         retry: "Intentar de nuevo",

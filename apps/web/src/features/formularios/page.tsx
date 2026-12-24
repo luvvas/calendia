@@ -77,6 +77,7 @@ export function FormulariosPage() {
                 title={t("page.title")}
                 description={t("page.description")}
                 icon={ListChecks}
+                isExperimental
                 actions={
                     <Button size="sm" className="gap-1.5" onClick={() => setEditing("new")}>
                         <Plus className="size-4" />
