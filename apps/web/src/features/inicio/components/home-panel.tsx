@@ -52,7 +52,7 @@ export function HomePanel({ title, description, action, empty, isEmpty, isLoadin
     );
 }
 
-export function MoreItems({ count, to }: { count: number; to: string }) {
+export function MoreItems({ count, to, label }: { count: number; to: string; label?: string }) {
     const { t } = useTranslation("inicio");
     if (count <= 0) return null;
     return (
@@ -60,7 +60,7 @@ export function MoreItems({ count, to }: { count: number; to: string }) {
             to={to}
             className="block border-t px-4 py-2 text-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
         >
-            {t("more", { count })}
+            {label ?? t("more", { count })}
         </Link>
     );
 }
