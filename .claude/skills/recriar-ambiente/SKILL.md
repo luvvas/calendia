@@ -33,6 +33,12 @@ Tudo a partir da raiz do repositório.
    docker exec psy-manager-db sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE IF EXISTS \"$POSTGRES_DB\" WITH (FORCE)" -c "CREATE DATABASE \"$POSTGRES_DB\""'
    ```
 
+   Os PDFs locais do banco apagado ficam sem dono; remova-os também (nunca no R2):
+
+   ```bash
+   rm -rf apps/api/.storage/documents
+   ```
+
 3. Migrations e seed:
 
    ```bash
@@ -45,7 +51,7 @@ Tudo a partir da raiz do repositório.
    ```bash
    curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:3001/api/auth/sign-in/email \
      -H 'content-type: application/json' -H 'origin: http://localhost:5173' \
-     -d '{"email":"lucas@psymanager.com","password":"12345678"}'
+     -d '{"email":"lucas@calendia.com","password":"12345678"}'
    ```
 
    Só se a API de dev estiver rodando (porta 3001). `200` = ok; `429` = limite de tentativas
@@ -56,7 +62,7 @@ Tudo a partir da raiz do repositório.
 
 - Banco apagado e recriado, migrations aplicadas e o resumo que o seed imprime
   (pacientes, sessões, cobranças, pagamentos).
-- Logins: `lucas@psymanager.com` / `12345678` e as colegas `ana.seed`, `bruno.seed`,
+- Logins: `lucas@calendia.com` / `12345678` e as colegas `ana.seed`, `bruno.seed`,
   `carla.seed` `@psymanager.dev` / `Seed@12345` (flags `pagamentos` e `formularios` ligadas para todas).
 - Formulários de exemplo: o seed imprime um link para responder como paciente. Para criar só
   eles em um banco que já existe: `bun run db:seed:formularios` (pode repetir).
