@@ -95,3 +95,28 @@ test.describe("no celular", () => {
         await expect(page.getByRole("button", { name: "Novo Registro" })).toBeInViewport({ ratio: 1 });
     });
 });
+
+test("feedback: envia a mensagem com a captura e avisa ao passar do limite do dia", async ({ page, psychologist }) => {
+    await page.goto("/pacientes");
+    await page.getByRole("button", { name: "Enviar feedback" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Sugestão" }).click();
+    await dialog.getByPlaceholder(/Descreva o que aconteceu/).fill("Gostaria de filtrar por clínica");
+    const screenshot = await page.screenshot();
+    await dialog.locator("input[type=file]").setInputFiles({ name: "tela.png", mimeType: "image/png", buffer: screenshot });
+    await expect(dialog.getByAltText("Captura de tela anexada")).toBeVisible();
+    const request = page.waitForRequest((r) => r.url().includes("feedback.submit"));
+    await dialog.getByRole("button", { name: "Enviar feedback" }).click();
+    expect((await request).postData()).toContain("data:image/jpeg;base64,");
+    await expect(page.getByText("Obrigado pelo feedback!")).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+
+    for (let i = 0; i < 9; i++) {
+        await trpc(page, "feedback.submit", { message: "Mais um", page: "/pacientes", category: "outro" });
+    }
+    await page.getByRole("button", { name: "Enviar feedback" }).click();
+    await dialog.getByRole("button", { name: "Sugestão" }).click();
+    await dialog.getByPlaceholder(/Descreva o que aconteceu/).fill("Passou do limite");
+    await dialog.getByRole("button", { name: "Enviar feedback" }).click();
+    await expect(page.getByText("Você já enviou muitos feedbacks hoje. Tente novamente amanhã.")).toBeVisible();
+});

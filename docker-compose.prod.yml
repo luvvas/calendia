@@ -75,7 +75,6 @@ services:
       SMTP_FROM: ${SMTP_FROM}
       BETA_INVITE_ONLY: ${BETA_INVITE_ONLY:-true}
       ACCESS_LOG_PORT_HEADER: ${ACCESS_LOG_PORT_HEADER:-}
-      DISCORD_FEEDBACK_WEBHOOK_URL: ${DISCORD_FEEDBACK_WEBHOOK_URL}
 
   web:
     # nginx com o build do Vite; também faz proxy de /api, /trpc e /ws.

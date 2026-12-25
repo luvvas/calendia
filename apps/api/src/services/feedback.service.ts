@@ -1,74 +1,55 @@
-import { db } from "../db";
-import { feedback } from "../db/schema";
+import { TRPCError } from "@trpc/server";
 import { randomUUID } from "crypto";
+import { and, count, eq, gte } from "drizzle-orm";
+import { db } from "../db";
+import { feedback, user } from "../db/schema";
+import { t } from "../i18n";
+import { emailService, type FeedbackEmail } from "./email.service";
 
-const CATEGORY_LABELS: Record<string, string> = {
-    confuso: "Está confuso",
-    nao_funciona: "Não funciona",
-    sugestao: "Sugestão",
-    outro: "Outro",
-};
+export const MAX_FEEDBACK_PER_DAY = 10;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-const CATEGORY_COLORS: Record<string, number> = {
-    confuso: 0xf59e0b,
-    nao_funciona: 0xef4444,
-    sugestao: 0x6366f1,
-    outro: 0x6b7280,
-};
-
-async function notifyDiscord(data: {
-    message: string;
-    page: string;
-    category: string;
-    userName: string;
-    screenshotBase64?: string | null;
-}) {
-    const webhookUrl = process.env.DISCORD_FEEDBACK_WEBHOOK_URL;
-    if (!webhookUrl) return;
-
+async function notifyByEmail(id: string, data: FeedbackEmail) {
     try {
-        await fetch(webhookUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                embeds: [
-                    {
-                        title: `📣 ${CATEGORY_LABELS[data.category] ?? data.category}`,
-                        description: data.message,
-                        color: CATEGORY_COLORS[data.category] ?? 0x6b7280,
-                        fields: [
-                            { name: "Tela", value: data.page, inline: true },
-                            { name: "Usuário", value: data.userName, inline: true },
-                            {
-                                name: "Screenshot",
-                                value: data.screenshotBase64 ? "✅ Anexado (ver DB)" : "—",
-                                inline: true,
-                            },
-                        ],
-                        timestamp: new Date().toISOString(),
-                    },
-                ],
-            }),
-        });
-    } catch {
+        const outcome = await emailService.sendFeedback(data);
+        if (outcome === "not_configured") {
+            console.warn(`[feedback] SMTP não configurado. Feedback ${id} salvo só no banco.`);
+        }
+    } catch (err) {
+        console.error(`[feedback] Falha ao enviar o feedback ${id} por e-mail: ${err instanceof Error ? err.message : "erro desconhecido"}`);
     }
 }
 
 export const feedbackService = {
     async submit(
-        psychologistId: string,
-        userName: string,
+        psychologist: { id: string; name: string; email: string },
         data: { message: string; page: string; category: string; screenshotBase64?: string }
     ) {
-        await db.insert(feedback).values({
-            id: randomUUID(),
-            psychologistId,
-            message: data.message,
-            page: data.page,
-            category: data.category,
-            screenshotBase64: data.screenshotBase64 ?? null,
+        const id = randomUUID();
+        await db.transaction(async (tx) => {
+            await tx.select({ id: user.id }).from(user).where(eq(user.id, psychologist.id)).for("no key update");
+            const [recent] = await tx
+                .select({ total: count() })
+                .from(feedback)
+                .where(
+                    and(
+                        eq(feedback.psychologistId, psychologist.id),
+                        gte(feedback.createdAt, new Date(Date.now() - DAY_MS))
+                    )
+                );
+            if (recent.total >= MAX_FEEDBACK_PER_DAY) {
+                throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: t("rateLimit.feedback") });
+            }
+            await tx.insert(feedback).values({
+                id,
+                psychologistId: psychologist.id,
+                message: data.message,
+                page: data.page,
+                category: data.category,
+                screenshotBase64: data.screenshotBase64 ?? null,
+            });
         });
 
-        await notifyDiscord({ ...data, userName });
+        void notifyByEmail(id, { ...data, userName: psychologist.name, userEmail: psychologist.email });
     },
 };

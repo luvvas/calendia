@@ -19,7 +19,7 @@ import { createEmailSchema, createPasswordSchema } from "../constants";
 import { authErrorMessage } from "../error-message";
 import { AuthErrorBanner } from "./auth-shell";
 
-const CONSENT_VERSION = "2026-12";
+const CONSENT_VERSION = "2026-12-24";
 
 const createRegisterSchema = (t: TFunction<"auth">) =>
     z.object({

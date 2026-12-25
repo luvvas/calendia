@@ -77,7 +77,11 @@ bun run dev
   `docker compose -f docker-compose.prod.yml exec api bun src/db/beta-invite.ts add <email>`.
 - E-mail: sent through Resend (free plan: 3,000/month, 100/day) over SMTP from
   `noreply@calendia.app.br`, region `sa-east-1`. Forgot-password and session
-  reminders go out on their own. The `SMTP_*` values are in `PROD_ENV_FILE`; the
+  reminders go out on their own. In-app feedback goes to `contato@calendia.app.br`
+  with the screenshot attached and `Reply-To` set to whoever sent it; it is also kept
+  in the `feedback` table, so an SMTP failure loses nothing. Limit: 10 per
+  account per day, to protect the Resend quota. The mailbox copy is not removed with the
+  account: delete feedback e-mails within 30 days, the deadline the privacy policy promises. The `SMTP_*` values are in `PROD_ENV_FILE`; the
   password is a Resend API key with sending access to the domain only. Delivery logs
   are in the Resend dashboard (Emails). Without `SMTP_HOST` the API only logs
   `[email] SMTP não configurado` and sends nothing.

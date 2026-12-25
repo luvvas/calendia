@@ -99,6 +99,12 @@ export default function PrivacyPolicyPortuguese() {
                         plataforma e só são fornecidos mediante ordem judicial (art. 15, §3º).
                     </li>
                     <li>
+                        <strong className="text-foreground">Feedback:</strong>{" "}
+                        quando você usa &quot;Enviar feedback&quot;, a mensagem, a tela em que
+                        você estava, seu nome, seu e-mail e a captura de tela que você anexar. Não
+                        inclua dados de pacientes na mensagem nem na imagem.
+                    </li>
+                    <li>
                         <strong className="text-foreground">Relatórios de erro:</strong>{" "}
                         logs de falhas técnicas enviados ao Sentry, configurado sem envio de dados
                         pessoais identificáveis (<code>sendDefaultPii: false</code>; headers
@@ -187,8 +193,9 @@ export default function PrivacyPolicyPortuguese() {
                     </li>
                     <li>
                         <strong className="text-foreground">Resend:</strong> envio dos e-mails do
-                        sistema (redefinição de senha, troca de e-mail e lembretes de sessão),
-                        pela região de São Paulo. A empresa é dos EUA, o que pode envolver
+                        sistema (redefinição de senha, troca de e-mail e lembretes de sessão) e do
+                        feedback que você envia à nossa equipe, com a captura de tela anexada, pela
+                        região de São Paulo. A empresa é dos EUA, o que pode envolver
                         transferência internacional (art. 33, IX da LGPD).
                     </li>
                     <li>

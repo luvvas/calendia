@@ -14,6 +14,7 @@ const en: Catalog = {
         empty: "No finalized record or document found to issue.",
     },
     rateLimit: {
+        feedback: "You've already sent a lot of feedback today. Try again tomorrow.",
         recordIssue: "Too many records issued in a row. Try again in 1 hour.",
         signIn: "Too many sign-in attempts. Try again in 15 minutes.",
         passwordReset: "Too many password reset requests. Try again in 1 hour.",

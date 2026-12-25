@@ -30,7 +30,6 @@ Object.assign(process.env, {
     CF_TURN_API_TOKEN: "",
     SMTP_HOST: "",
     SENTRY_DSN: "",
-    DISCORD_FEEDBACK_WEBHOOK_URL: "",
 });
 
 if (process.env.INTEGRATION_VERBOSE !== "1") {

@@ -42,7 +42,6 @@ Object.assign(process.env, {
     CF_TURN_API_TOKEN: "",
     SMTP_HOST: "",
     SENTRY_DSN: "",
-    DISCORD_FEEDBACK_WEBHOOK_URL: "",
 });
 
 await import("../../api/src/index.ts");
