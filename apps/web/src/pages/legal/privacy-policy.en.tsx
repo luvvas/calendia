@@ -104,6 +104,12 @@ export default function PrivacyPolicyEnglish() {
                         provided under a court order (art. 15, §3).
                     </li>
                     <li>
+                        <strong className="text-foreground">Feedback:</strong>{" "}
+                        when you use &quot;Send feedback&quot;, the message, the screen you were on,
+                        your name, your email and any screenshot you attach. Do not include patient
+                        data in the message or the image.
+                    </li>
+                    <li>
                         <strong className="text-foreground">Error reports:</strong> logs of
                         technical failures sent to Sentry, configured not to send personally
                         identifiable data (<code>sendDefaultPii: false</code>; sensitive headers
@@ -194,7 +200,8 @@ export default function PrivacyPolicyEnglish() {
                     </li>
                     <li>
                         <strong className="text-foreground">Resend:</strong> sending of system
-                        emails (password reset, email change and session reminders), through the São
+                        emails (password reset, email change and session reminders) and of the
+                        feedback you send to our team, with the attached screenshot, through the São
                         Paulo region. The company is based in the US, which may involve an
                         international transfer (art. 33, IX of the LGPD).
                     </li>

@@ -172,6 +172,7 @@ const perfil = {
         removeImage: "Remover imagem",
         processing: "Processando...",
         attach: "Anexar screenshot · ou Cole (Ctrl+V)",
+        screenshotHint: "Antes de enviar, confira se a imagem não mostra dados de pacientes.",
         submit: "Enviar feedback",
     },
 } as const;
