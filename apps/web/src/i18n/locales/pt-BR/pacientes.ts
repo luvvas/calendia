@@ -224,6 +224,10 @@ const pacientes = {
         document: "Documento",
     },
     timeline: {
+        recordCount_one: "{{count}} registro",
+        recordCount_other: "{{count}} registros",
+        draftCount_one: "{{count}} rascunho para assinar",
+        draftCount_other: "{{count}} rascunhos para assinar",
         loading: "Carregando prontuário...",
         datePattern: "dd 'de' MMMM, yyyy",
         finalized: "Registro assinado!",
