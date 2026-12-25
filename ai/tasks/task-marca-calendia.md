@@ -1,6 +1,7 @@
 # Task: Marca Calendia
 
-Status: review — ícones, prévia de link e telas prontos; restam as decisões da seção 4 e o
+Status: review — ícones, prévia de link e telas no PR #97 (22/12/2026), prévia conferida no
+WhatsApp em 25/12/2026; restam as decisões da seção 4 e o
 que é fora do código (seção 6).
 
 ## Goal

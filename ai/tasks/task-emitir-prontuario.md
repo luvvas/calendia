@@ -1,6 +1,6 @@
 # Task: Emitir o prontuário completo do paciente
 
-Status: done — PR #116 (24/12/2026).
+Status: done — PR #116 (24/12/2026); testada em produção em 25/12/2026.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # Task: Registro de acesso ao prontuário
 
-Status: done — PR #115 (24/12/2026).
+Status: done — PR #115 (24/12/2026); testada em produção em 25/12/2026.
 
 ## Goal
 

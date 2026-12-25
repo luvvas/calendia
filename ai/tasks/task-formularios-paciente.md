@@ -1,7 +1,7 @@
 # Task: Formulários enviados ao paciente
 
-Status: review — revisada e liberada pelo mantenedor em 24/12/2026. Entrega 1 (backend): PR #119.
-Entrega 2 (web) em revisão. A flag segue desligada até a demonstração às psicólogas. Substitui `task-instrumentos-recorrentes.md`.
+Status: done — fase 1 nos PRs #119 (backend), #120 (telas) e #122 (exemplos), 24/12/2026. A flag
+`formularios` nasce desligada e espera a demonstração às psicólogas. A fase 2 só entra com demanda. Substitui `task-instrumentos-recorrentes.md`.
 
 ## Goal
 
