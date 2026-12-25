@@ -6,7 +6,7 @@ import { trpc, type RouterInputs, type RouterOutputs } from "@/lib/trpc";
 import { logger } from "@/lib/logger";
 import type { AppointmentFormValues } from "../appointment-schema";
 import { appointmentToPayload, seriesRepeatOf, toAppointmentPayload } from "../mappers";
-import { STATUS_FROM_API, STATUS_TO_API, type Appointment, type Outcome } from "../types";
+import { STATUS_FROM_API, STATUS_TO_API, type Appointment, type CardStatus } from "../types";
 import { formatWeekdayDate } from "../lib/dates";
 import { addDays, dayDiff, laterInSeries, weeklyDates, type SeriesRepeat } from "../lib/series";
 import { problemDates, useSeriesPrompts, type SeriesScope, type SlotCheckResults } from "../components/series-prompts";
@@ -20,7 +20,8 @@ const SAVED_KEYS = {
     concluido: "agendamento:outcome.saved.completed",
     faltou: "agendamento:outcome.saved.missed",
     cancelado: "agendamento:outcome.saved.cancelled",
-} as const satisfies Record<Outcome, string>;
+    confirmado: "agendamento:outcome.saved.confirmed",
+} as const satisfies Record<CardStatus, string>;
 
 class PrecheckFailed extends Error {}
 
@@ -262,7 +263,7 @@ export function useAppointmentActions() {
         }
     }
 
-    async function setOutcome(appointment: Appointment, outcome: Outcome, chargeMissed = false): Promise<boolean> {
+    async function setOutcome(appointment: Appointment, outcome: CardStatus, chargeMissed = false): Promise<boolean> {
         try {
             const { charged, missingPrice } = await statusMutation.mutateAsync({
                 id: appointment.id,
@@ -270,7 +271,7 @@ export function useAppointmentActions() {
                 chargeMissed,
             });
             const saved = i18n.t(SAVED_KEYS[outcome]);
-            if (missingPrice) {
+            if (missingPrice && outcome !== "confirmado") {
                 toast.warning(i18n.t("agendamento:outcome.missingPrice", { saved, name: appointment.patient.name }), {
                     duration: 10_000,
                     action: {

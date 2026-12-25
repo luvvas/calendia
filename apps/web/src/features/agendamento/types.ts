@@ -6,6 +6,10 @@ export const OUTCOMES = ["concluido", "faltou", "cancelado"] as const satisfies 
 
 export type Outcome = (typeof OUTCOMES)[number];
 
+export const CARD_STATUSES = [...OUTCOMES, "confirmado"] as const satisfies readonly AppointmentStatus[];
+
+export type CardStatus = (typeof CARD_STATUSES)[number];
+
 export const STATUS_FROM_API: Record<string, AppointmentStatus> = {
     confirmed: "confirmado",
     confirmado: "confirmado",

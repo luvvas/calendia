@@ -17,8 +17,8 @@ interface DateTimeFieldsProps {
 export function DateTimeFields({ control, errors, disabled, onStartChange, onEndChange }: DateTimeFieldsProps) {
     const { t } = useTranslation("agendamento");
     return (
-        <>
-            <div className="grid gap-2">
+        <div className="grid grid-cols-2 items-start gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_4.25rem_4.25rem] sm:grid-cols-3 sm:gap-3">
+            <div className="col-span-2 grid gap-2 min-[380px]:col-span-1">
                 <Label htmlFor="date">{t("form.date")}</Label>
                 <Controller
                     name="date"
@@ -29,40 +29,38 @@ export function DateTimeFields({ control, errors, disabled, onStartChange, onEnd
                 />
                 <FieldError message={errors.date?.message} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-2">
-                    <Label htmlFor="startTime">{t("form.start")}</Label>
-                    <Controller
-                        name="startTime"
-                        control={control}
-                        render={({ field }) => (
-                            <TimeInput
-                                id="startTime"
-                                disabled={disabled}
-                                {...field}
-                                onChange={(v) => onStartChange(v, field.onChange)}
-                            />
-                        )}
-                    />
-                    <FieldError message={errors.startTime?.message} />
-                </div>
-                <div className="grid gap-2">
-                    <Label htmlFor="endTime">{t("form.end")}</Label>
-                    <Controller
-                        name="endTime"
-                        control={control}
-                        render={({ field }) => (
-                            <TimeInput
-                                id="endTime"
-                                disabled={disabled}
-                                {...field}
-                                onChange={(v) => onEndChange(v, field.onChange)}
-                            />
-                        )}
-                    />
-                    <FieldError message={errors.endTime?.message} />
-                </div>
+            <div className="grid gap-2">
+                <Label htmlFor="startTime">{t("form.start")}</Label>
+                <Controller
+                    name="startTime"
+                    control={control}
+                    render={({ field }) => (
+                        <TimeInput
+                            id="startTime"
+                            disabled={disabled}
+                            {...field}
+                            onChange={(v) => onStartChange(v, field.onChange)}
+                        />
+                    )}
+                />
+                <FieldError message={errors.startTime?.message} />
             </div>
-        </>
+            <div className="grid gap-2">
+                <Label htmlFor="endTime">{t("form.end")}</Label>
+                <Controller
+                    name="endTime"
+                    control={control}
+                    render={({ field }) => (
+                        <TimeInput
+                            id="endTime"
+                            disabled={disabled}
+                            {...field}
+                            onChange={(v) => onEndChange(v, field.onChange)}
+                        />
+                    )}
+                />
+                <FieldError message={errors.endTime?.message} />
+            </div>
+        </div>
     );
 }

@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, List, CalendarRange } from "lucide-react";
+import { useCardFields } from "../hooks/use-card-fields";
+import { CardFieldsMenu } from "./card-fields-menu";
 import { WeeklyView } from "./weekly-view";
 import { DailyView } from "./daily-view";
 import { MonthlyView } from "./monthly-view";
@@ -51,6 +53,7 @@ export function CalendarDashboard({
     onOnlyMineChange,
 }: CalendarViewProps) {
     const { t } = useTranslation("agendamento");
+    const [hiddenFields, setFieldVisible] = useCardFields();
     const isReady = !isLoading && !onRetry;
     return (
         <div className="flex flex-col gap-4 flex-1 min-h-0">
@@ -120,6 +123,8 @@ export function CalendarDashboard({
                     </div>
                 )}
 
+                {view !== "mes" && <CardFieldsMenu hidden={hiddenFields} onVisibleChange={setFieldVisible} />}
+
                 <Tabs value={view} onValueChange={(v) => onViewChange(v as ViewMode)}>
                     <TabsList>
                         <TabsTrigger value="mes" className="gap-1.5" id="tab-month-view">
@@ -155,6 +160,7 @@ export function CalendarDashboard({
                         selectedDate={selectedDate}
                         onDayClick={onDayClick}
                         onMove={onMove}
+                        hiddenFields={hiddenFields}
                     />
                 )}
                 {isReady && view === "dia" && (
@@ -162,6 +168,7 @@ export function CalendarDashboard({
                         <DailyView
                             appointments={appointments}
                             selectedDate={selectedDate}
+                            hiddenFields={hiddenFields}
                         />
                     </div>
                 )}

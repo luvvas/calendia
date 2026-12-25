@@ -237,3 +237,52 @@ test("arrastar na semana remarca, com desfazer, e o botão Remarcar faz o mesmo 
     await expect(page.getByText(/Sessão movida para seg.*16:00/)).toBeVisible();
     expect((await current()).startTime).toBe("16:00");
 });
+
+test("cartão: confirmar com um clique e escolher o que aparece, lembrado ao reabrir", async ({ page, psychologist }) => {
+    const patient = await trpc<{ id: string }>(page, "patient.create", { nome: "Júlia Cartão" });
+    const tomorrow = addDays(new Date(), 1);
+    tomorrow.setHours(0, 0, 0, 0);
+    const { id } = await trpc<{ id: string }>(page, "appointment.create", {
+        patientId: patient.id,
+        date: tomorrow.toISOString(),
+        startTime: "10:00",
+        endTime: "10:50",
+        status: "pending",
+        sessionType: "in_person",
+        type: "individual",
+        notes: "Trazer o caderno",
+    });
+    const openTomorrow = async () => {
+        await page.goto("/agendamento");
+        await page.locator("#tab-day-view").click();
+        await page.locator("#btn-next").click();
+    };
+    const card = page.locator(`[data-appointment-id="${id}"]`);
+    const confirm = card.getByRole("button", { name: "Confirmado: sessão de Júlia Cartão" });
+
+    await openTomorrow();
+    await expect(card.getByText("A confirmar")).toBeVisible();
+    await confirm.click();
+    await expect(page.getByText("Sessão confirmada.")).toBeVisible();
+    await expect(confirm).toHaveCount(0);
+    await expect(card.getByText("Confirmado")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Desfazer" }).click();
+    await expect(confirm).toBeVisible();
+
+    await page.getByRole("button", { name: "Cartões" }).click();
+    for (const name of ["Status", "Observações", "Botão Confirmado"]) {
+        await page.getByRole("menuitemcheckbox", { name, exact: true }).click();
+    }
+    await page.keyboard.press("Escape");
+    const onlyChosen = async () => {
+        await expect(card.getByText("10:00 — 10:50")).toBeVisible();
+        await expect(card.getByText("Individual")).toBeVisible();
+        await expect(card.getByText("A confirmar")).toHaveCount(0);
+        await expect(card.getByText("Trazer o caderno")).toHaveCount(0);
+        await expect(confirm).toHaveCount(0);
+    };
+    await onlyChosen();
+    await openTomorrow();
+    await onlyChosen();
+});

@@ -29,14 +29,14 @@ export function FormSelectField({
     disabled,
 }: FormSelectFieldProps) {
     return (
-        <div className="grid gap-2">
+        <div className="grid min-w-0 gap-2">
             <Label htmlFor={name}>{label}</Label>
             <Controller
                 name={name}
                 control={control}
                 render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange} disabled={disabled}>
-                        <SelectTrigger id={name}>
+                        <SelectTrigger id={name} className="w-full min-w-0">
                             <SelectValue placeholder={placeholder} />
                         </SelectTrigger>
                         <SelectContent>

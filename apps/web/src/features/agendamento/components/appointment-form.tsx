@@ -165,24 +165,13 @@ function AppointmentFormFields({
     const showsPatientLink = sessionType === "online" && patientId === initialData?.patientId && canSharePatientLink(initialData);
     const moreSummary =
         [
-            isNew && status !== "pending" && t(STATUS_OPTIONS.find((option) => option.value === status)!.labelKey),
             type !== "individual" && t(TYPE_OPTIONS.find((option) => option.value === type)!.labelKey),
             reminderEnabled && t("reminder.title"),
             notes?.trim() && t("form.notes"),
             sessionType === "online" && meetingUrl?.trim() && t("form.ownVideoLink"),
         ]
             .filter(Boolean)
-            .join(" · ") || t(isNew ? "form.moreOptionsHint" : "form.moreOptionsHintEdit");
-    const statusField = (
-        <FormSelectField
-            control={control}
-            name="status"
-            label={t("form.status")}
-            placeholder={t("form.status")}
-            options={STATUS_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
-            disabled={disabled}
-        />
-    );
+            .join(" · ") || t("form.moreOptionsHint");
 
     const onInvalid = (invalid: typeof errors) => {
         if (invalid.meetingUrl) setShowsMore(true);
@@ -211,23 +200,42 @@ function AppointmentFormFields({
     return (
         <form noValidate onSubmit={handleSubmit(onSubmitForm, onInvalid)} className="flex flex-col h-full space-y-4">
             <div className="flex-1 space-y-4">
-                <div className="grid gap-2">
-                    <Label htmlFor="patientId">{t("form.patient")}</Label>
-                    <Controller
+                <div className="grid grid-cols-2 items-end gap-3 sm:items-start sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                    <div className="col-span-2 grid min-w-0 gap-2 sm:col-span-1">
+                        <Label htmlFor="patientId">{t("form.patient")}</Label>
+                        <Controller
+                            control={control}
+                            name="patientId"
+                            render={({ field }) => (
+                                <PatientPicker
+                                    id="patientId"
+                                    value={field.value}
+                                    options={patientOptions}
+                                    disabled={disabled}
+                                    onChange={field.onChange}
+                                />
+                            )}
+                        />
+                        <FieldError message={errors.patientId?.message} />
+                    </div>
+                    <FormSelectField
                         control={control}
-                        name="patientId"
-                        render={({ field }) => (
-                            <PatientPicker
-                                id="patientId"
-                                value={field.value}
-                                options={patientOptions}
-                                disabled={disabled}
-                                onChange={field.onChange}
-                            />
-                        )}
+                        name="sessionType"
+                        label={t("form.channel")}
+                        placeholder={t("form.channelPlaceholder")}
+                        options={SESSION_TYPE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+                        disabled={disabled}
                     />
-                    <FieldError message={errors.patientId?.message} />
+                    <FormSelectField
+                        control={control}
+                        name="status"
+                        label={t("form.status")}
+                        placeholder={t("form.status")}
+                        options={STATUS_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+                        disabled={disabled}
+                    />
                 </div>
+                {showsMissedHint && <p className="text-xs text-muted-foreground">{t("form.missedHint")}</p>}
 
                 <div className="grid grid-cols-1 gap-3">
                     <DateTimeFields
@@ -237,6 +245,17 @@ function AppointmentFormFields({
                         onStartChange={slot.handleStartChange}
                         onEndChange={slot.handleEndChange}
                     />
+
+                    {slot.clinicsWithRooms.length > 0 && (
+                        <LocationFields
+                            control={control}
+                            sessionType={sessionType}
+                            clinics={slot.clinicsWithRooms}
+                            selectedClinic={slot.selectedClinic}
+                            disabled={disabled}
+                            onClinicChange={slot.handleClinicChange}
+                        />
+                    )}
 
                     {!readOnly && slot.free && (
                         <FreeSlotsPicker
@@ -282,26 +301,6 @@ function AppointmentFormFields({
                     )}
                 </div>
 
-                <FormSelectField
-                    control={control}
-                    name="sessionType"
-                    label={t("form.channel")}
-                    placeholder={t("form.channelPlaceholder")}
-                    options={SESSION_TYPE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
-                    disabled={disabled}
-                />
-
-                {slot.clinicsWithRooms.length > 0 && (
-                    <LocationFields
-                        control={control}
-                        sessionType={sessionType}
-                        clinics={slot.clinicsWithRooms}
-                        selectedClinic={slot.selectedClinic}
-                        disabled={disabled}
-                        onClinicChange={slot.handleClinicChange}
-                    />
-                )}
-
                 {isNew && !readOnly && <RepeatFields control={control} errors={errors} disabled={disabled} />}
 
                 {initialData?.seriesId && (
@@ -311,11 +310,7 @@ function AppointmentFormFields({
                     </p>
                 )}
 
-                {!isNew && statusField}
-                {showsMissedHint && <p className="-mt-2 text-xs text-muted-foreground">{t("form.missedHint")}</p>}
-
                 <MoreOptions open={showsMore} onOpenChange={setShowsMore} summary={moreSummary}>
-                    {isNew && statusField}
                     <FormSelectField
                         control={control}
                         name="type"
