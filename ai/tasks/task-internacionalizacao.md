@@ -1,6 +1,6 @@
 # Task: Internacionalização (pt-BR, inglês, espanhol)
 
-Status: in progress
+Status: done — PRs #106, #107 e #108 (23/12/2026). A detecção do idioma do navegador é opcional.
 
 ## Andamento
 
