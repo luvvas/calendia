@@ -1,10 +1,13 @@
 import { useTranslation } from "react-i18next";
+import { format } from "date-fns";
 import { ArrowLeft, Download } from "lucide-react";
 import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { dateFnsLocale } from "@/i18n/date-fns-locale";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { safeUrl } from "@/utils/safe-url";
+import { CategoryBadge, StatusBadge } from "./record-badges";
 
 interface RecordViewerProps {
     record: RouterOutputs["clinicalRecord"]["list"][number];
@@ -26,26 +29,33 @@ export function RecordViewer({ record, onBack }: RecordViewerProps) {
     };
 
     return (
-        <div className="flex h-full flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-                <div className="flex min-w-0 flex-wrap items-center gap-3">
-                    <Button variant="outline" size="sm" onClick={onBack} className="gap-1.5">
-                        <ArrowLeft className="w-4 h-4" /> {t("timeline.back")}
-                    </Button>
-                    <h3 className="font-medium text-lg">{record.title}</h3>
-                </div>
+        <div className="flex h-full w-full max-w-5xl flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2 gap-1.5 text-muted-foreground">
+                    <ArrowLeft className="size-4" /> {t("timeline.back")}
+                </Button>
                 {record.hasFile && (
                     <Button size="sm" onClick={handleDownload} disabled={!fileUrl} className="gap-1.5">
                         <Download className="size-4" /> {t("timeline.downloadPdf")}
                     </Button>
                 )}
             </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+            <header className="space-y-2 border-b pb-4">
+                <h3 className="text-xl font-semibold leading-snug wrap-anywhere">{record.title}</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                    <CategoryBadge category={record.category} />
+                    <StatusBadge status={record.status} />
+                    <time dateTime={format(record.dateOfService, "yyyy-MM-dd")} className="text-sm text-muted-foreground">
+                        {format(record.dateOfService, t("timeline.datePattern"), { locale: dateFnsLocale() })}
+                    </time>
+                </div>
+            </header>
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-6">
                 {record.hasText &&
                     (text.data?.isUnreadable ? (
                         <p className="text-sm text-destructive">{t("timeline.unreadable")}</p>
                     ) : text.data ? (
-                        <article className="max-w-3xl shrink-0 whitespace-pre-wrap rounded-lg border bg-card p-5 text-base leading-relaxed wrap-anywhere">
+                        <article className="max-w-3xl shrink-0 whitespace-pre-wrap rounded-xl border bg-card px-5 py-6 text-base leading-7 shadow-xs sm:px-10 sm:py-8 wrap-anywhere">
                             {text.data.textContent}
                         </article>
                     ) : text.isPending ? (
