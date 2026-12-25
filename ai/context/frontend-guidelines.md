@@ -155,7 +155,8 @@ See the `react-best-practices` skill.
   via `components/csv-import/`, `DataTable` with `isLoading` and `id`-keyed rows.
 - Browser storage keys are versioned and wrapped in try/catch: `psy:theme:v1` (last
   applied theme, applied in `main.tsx` before the first paint and cleared on logout),
-  `psy:sidebar-width:v1`, `psy:locale:v1` (kept on logout), `agenda:only-mine:v1`, `agenda:series-ending-dismissed:v1`.
+  `psy:sidebar-width:v1`, `psy:locale:v1` (kept on logout), `agenda:only-mine:v1`, `agenda:card-hidden-fields:v1`
+  (what the agenda cards leave out; it stores the hidden fields, so a new field starts visible), `agenda:series-ending-dismissed:v1`.
 - No comments in source code (see `CLAUDE.md`).
 
 ## Auth
@@ -191,8 +192,8 @@ See the `react-best-practices` skill.
 - `DocumentosPage`: generic PDF library, view/download/edit/delete.
 - `FormulariosPage`: forms sent to the patient (flag `formularios`): list, archive, question editor. Sending and
   reading answers live in the patient page tab (`patient-forms.tsx`); the patient answers in `PublicFormPage` (`/formulario/:token`).
-- Appointment form: patient, date, time, online/in person, place and weekly repeat stay visible; type, reminder,
-  notes and external video link (plus status on a new session) go in `MoreOptions`, whose closed state summarizes what is filled in.
+- Appointment form: patient, online/in person, status, date, time, place and weekly repeat stay visible; type, reminder,
+  notes and external video link go in `MoreOptions`, whose closed state summarizes what is filled in.
 - Início shows `FirstSteps` until every step is done or she hides it (kept per user in `localStorage`). `openProfile(tab)`
   (`lib/profile-sheet.ts`) opens the profile on that tab from any page.
 - `ClinicasPage`: clinic CRUD and professional linking.

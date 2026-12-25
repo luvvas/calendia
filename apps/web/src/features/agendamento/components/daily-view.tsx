@@ -3,17 +3,20 @@ import { useMemo } from "react";
 import { BooksAndTea } from "@/components/brand/office-objects";
 import { Separator } from "@/components/ui/separator";
 import type { Appointment } from "../types";
+import type { HiddenCardFields } from "../lib/card-fields";
 import { formatFullDay, isSameDay } from "../lib/dates";
 import { AppointmentCard } from "./appointment-card";
 
 interface DailyListViewProps {
     appointments: Appointment[];
     selectedDate: Date;
+    hiddenFields: HiddenCardFields;
 }
 
 export function DailyView({
     appointments,
     selectedDate,
+    hiddenFields,
 }: DailyListViewProps) {
     const { t } = useTranslation("agendamento");
     const dayAppointments = useMemo(() => {
@@ -41,7 +44,7 @@ export function DailyView({
                 {dayAppointments.length > 0 ? (
                     <div className="flex flex-col gap-2 p-1.5">
                         {dayAppointments.map((apt) => (
-                            <AppointmentCard key={apt.id} appointment={apt} />
+                            <AppointmentCard key={apt.id} appointment={apt} hiddenFields={hiddenFields} />
                         ))}
                     </div>
                 ) : (

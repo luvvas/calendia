@@ -13,6 +13,7 @@ import {
     type DragStartEvent,
 } from "@dnd-kit/core";
 import type { Appointment } from "../types";
+import type { HiddenCardFields } from "../lib/card-fields";
 import { dayKey, getMonday, formatMonthShort, isSameDay, WEEKDAY_KEYS } from "../lib/dates";
 import { cn } from "@/lib/utils";
 import { AppointmentCard } from "./appointment-card";
@@ -22,11 +23,12 @@ interface WeeklyViewProps {
     selectedDate: Date;
     onDayClick: (date: Date) => void;
     onMove?: (appointment: Appointment, date: Date) => void;
+    hiddenFields: HiddenCardFields;
 }
 
 const CLICK_AFTER_DRAG_MS = 300;
 
-function DraggableCard({ appointment }: { appointment: Appointment }) {
+function DraggableCard({ appointment, hiddenFields }: { appointment: Appointment; hiddenFields: HiddenCardFields }) {
     const canMove = appointment.isMine && appointment.status !== "faltou";
     const { setNodeRef, listeners, isDragging } = useDraggable({
         id: appointment.id,
@@ -38,7 +40,7 @@ function DraggableCard({ appointment }: { appointment: Appointment }) {
             {...listeners}
             className={cn(canMove && "touch-manipulation", isDragging && "opacity-40")}
         >
-            <AppointmentCard appointment={appointment} />
+            <AppointmentCard appointment={appointment} hiddenFields={hiddenFields} />
         </div>
     );
 }
@@ -67,7 +69,7 @@ function formatDayNumber(date: Date): string {
     return date.getDate().toString().padStart(2, "0");
 }
 
-export function WeeklyView({ appointments, selectedDate, onDayClick, onMove }: WeeklyViewProps) {
+export function WeeklyView({ appointments, selectedDate, onDayClick, onMove, hiddenFields }: WeeklyViewProps) {
     const { t } = useTranslation("agendamento");
     const [dragging, setDragging] = useState<Appointment | null>(null);
     const lastDragEnd = useRef(0);
@@ -209,9 +211,9 @@ export function WeeklyView({ appointments, selectedDate, onDayClick, onMove }: W
                                 {dayAppointments.length > 0 ? (
                                     dayAppointments.map((apt) =>
                                         onMove ? (
-                                            <DraggableCard key={apt.id} appointment={apt} />
+                                            <DraggableCard key={apt.id} appointment={apt} hiddenFields={hiddenFields} />
                                         ) : (
-                                            <AppointmentCard key={apt.id} appointment={apt} />
+                                            <AppointmentCard key={apt.id} appointment={apt} hiddenFields={hiddenFields} />
                                         )
                                     )
                                 ) : (
@@ -230,7 +232,7 @@ export function WeeklyView({ appointments, selectedDate, onDayClick, onMove }: W
         <DragOverlay dropAnimation={null}>
             {dragging && (
                 <div className="w-56 rotate-1 cursor-grabbing">
-                    <AppointmentCard appointment={dragging} />
+                    <AppointmentCard appointment={dragging} hiddenFields={hiddenFields} />
                 </div>
             )}
         </DragOverlay>

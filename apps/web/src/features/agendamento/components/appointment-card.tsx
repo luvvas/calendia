@@ -7,7 +7,9 @@ import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { CalendarClock, Clock, DoorOpen, Repeat } from "lucide-react";
 import type { Appointment } from "../types";
 import { APPOINTMENT_TYPE_LABEL_KEYS } from "../types";
+import type { CardField, HiddenCardFields } from "../lib/card-fields";
 import { hasStarted, isVideoCallAvailable } from "../lib/time";
+import { ConfirmSession } from "./confirm-session";
 import { SessionOutcome } from "./session-outcome";
 import { StatusBadge } from "./status-badge";
 import { VideoCallButton } from "./video-call-button";
@@ -16,7 +18,10 @@ import { cn } from "@/lib/utils";
 interface AppointmentCardProps {
     appointment: Appointment;
     compact?: boolean;
+    hiddenFields?: HiddenCardFields;
 }
+
+const NOTHING_HIDDEN: HiddenCardFields = new Set();
 
 const TYPE_DOT_COLORS: Record<Appointment["type"], string> = {
     individual: "bg-emerald-500",
@@ -25,13 +30,16 @@ const TYPE_DOT_COLORS: Record<Appointment["type"], string> = {
     avaliacao: "bg-sky-500",
 };
 
-export function AppointmentCard({ appointment, compact }: AppointmentCardProps) {
+export function AppointmentCard({ appointment, compact, hiddenFields = NOTHING_HIDDEN }: AppointmentCardProps) {
     const { t } = useTranslation("agendamento");
     const isOthers = !appointment.isMine;
+    const shows = (field: CardField) => !hiddenFields.has(field);
+    const started = hasStarted(appointment.date, appointment.startTime);
+    const isAwaitingConfirmation = appointment.isMine && appointment.status === "pendente" && !started;
     const isAwaitingOutcome =
         appointment.isMine &&
         (appointment.status === "confirmado" || appointment.status === "pendente") &&
-        hasStarted(appointment.date, appointment.startTime);
+        started;
     const canStartVideo =
         appointment.sessionType === "online" &&
         appointment.isMine &&
@@ -83,11 +91,13 @@ export function AppointmentCard({ appointment, compact }: AppointmentCardProps) 
             )}
             data-appointment-id={appointment.id}
         >
-            <AppointmentDetails appointment={appointment} isOthers={isOthers} clampNotes />
+            <AppointmentDetails appointment={appointment} isOthers={isOthers} hiddenFields={hiddenFields} clampNotes />
 
-            {isAwaitingOutcome && <SessionOutcome appointment={appointment} />}
+            {shows("confirm") && isAwaitingConfirmation && <ConfirmSession appointment={appointment} />}
 
-            {appointment.isMine && appointment.status !== "faltou" && (
+            {shows("outcome") && isAwaitingOutcome && <SessionOutcome appointment={appointment} />}
+
+            {shows("reschedule") && appointment.isMine && appointment.status !== "faltou" && (
                 <button
                     type="button"
                     data-reschedule-id={appointment.id}
@@ -99,7 +109,7 @@ export function AppointmentCard({ appointment, compact }: AppointmentCardProps) 
                 </button>
             )}
 
-            {canStartVideo && (
+            {shows("video") && canStartVideo && (
                 <div className="mt-2 pt-2 border-t">
                     <VideoCallButton appointmentId={appointment.id} meetingUrl={appointment.meetingUrl} compact />
                 </div>
@@ -111,43 +121,58 @@ export function AppointmentCard({ appointment, compact }: AppointmentCardProps) 
 interface AppointmentDetailsProps {
     appointment: Appointment;
     isOthers: boolean;
+    hiddenFields?: HiddenCardFields;
     clampNotes?: boolean;
 }
 
-function AppointmentDetails({ appointment, isOthers, clampNotes }: AppointmentDetailsProps) {
+function AppointmentDetails({ appointment, isOthers, hiddenFields = NOTHING_HIDDEN, clampNotes }: AppointmentDetailsProps) {
     const { t } = useTranslation("agendamento");
+    const shows = (field: CardField) => !hiddenFields.has(field);
+    const psychologistName = isOthers ? appointment.psychologist?.name : undefined;
+    const cancelledWithoutBadge = appointment.status === "cancelado" && !shows("status");
     return (
         <div className="space-y-1.5">
-            <p className="line-clamp-2 text-sm font-medium break-words">{appointment.patient.name}</p>
-            <StatusBadge status={appointment.status} />
-            <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`size-1.5 shrink-0 rounded-full ${TYPE_DOT_COLORS[appointment.type]}`} />
-                <p className="text-xs text-muted-foreground">{t(APPOINTMENT_TYPE_LABEL_KEYS[appointment.type])}</p>
-                {isOthers && appointment.psychologist && (
-                    <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium leading-none text-primary">
-                        {t("card.psychologist", { name: appointment.psychologist.name })}
-                    </span>
-                )}
-            </div>
+            <p className={cn("line-clamp-2 text-sm font-medium break-words", cancelledWithoutBadge && "line-through")}>
+                {appointment.patient.name}
+            </p>
+            {cancelledWithoutBadge && <span className="sr-only">{t("status.cancelled")}</span>}
+            {shows("status") && <StatusBadge status={appointment.status} />}
+            {(shows("type") || psychologistName) && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                    {shows("type") && (
+                        <>
+                            <span className={`size-1.5 shrink-0 rounded-full ${TYPE_DOT_COLORS[appointment.type]}`} />
+                            <p className="text-xs text-muted-foreground">
+                                {t(APPOINTMENT_TYPE_LABEL_KEYS[appointment.type])}
+                            </p>
+                        </>
+                    )}
+                    {psychologistName && (
+                        <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium leading-none text-primary">
+                            {t("card.psychologist", { name: psychologistName })}
+                        </span>
+                    )}
+                </div>
+            )}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1 whitespace-nowrap">
                     <Clock className="size-3" />
                     {appointment.startTime} — {appointment.endTime}
                 </span>
-                {appointment.roomName && (
+                {shows("room") && appointment.roomName && (
                     <span className="flex min-w-0 items-center gap-1">
                         <DoorOpen className="size-3 shrink-0" />
                         <span className="truncate">{appointment.roomName}</span>
                     </span>
                 )}
-                {appointment.isRecurring && (
+                {shows("weekly") && appointment.isRecurring && (
                     <span className="flex items-center gap-1 text-primary/70">
                         <Repeat className="size-3" />
                         {t("card.weekly")}
                     </span>
                 )}
             </div>
-            {appointment.notes && (
+            {shows("notes") && appointment.notes && (
                 <p className={`border-t pt-1 text-xs italic text-muted-foreground/80 ${clampNotes ? "line-clamp-2" : ""}`}>
                     {appointment.notes}
                 </p>
